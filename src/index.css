@@ -1,0 +1,280 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --cafe-bg: #FFFFFF;
+    --cafe-card: #FFFFFF;
+    --cafe-border: transparent;
+    --cafe-text: #292524;
+    --cafe-text-muted: #78716C;
+  }
+
+  body {
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background-color: #FFFFFF;
+    color: #292524;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Ensure hand icon (pointer cursor) for all interactive elements */
+  button, a, [role="button"], .cursor-pointer {
+    cursor: pointer !important;
+  }
+
+  /* Prevent text wrapping and overlapping in all tables across the admin panel for cleaner mobile view */
+  th, td {
+    white-space: nowrap;
+    padding-left: 1rem;
+    padding-right: 1rem;
+  }
+}
+
+/* Custom smooth minimalist scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #E6DFD5;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #D4CBBD;
+}
+
+/* ==========================================================================
+   HIGH-LEVEL PROFESSIONAL ANIMATION SYSTEM & MICRO-INTERACTIONS
+   ========================================================================== */
+
+/* Keyframe Animations */
+@keyframes pageEnter {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes modalSpring {
+  0% {
+    opacity: 0;
+    transform: scale(0.95) translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes slideInFromRight {
+  0% {
+    opacity: 0;
+    transform: translateX(20px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes subtleFloat {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes gentlePulseGlow {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(217, 119, 6, 0.2);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(217, 119, 6, 0);
+  }
+}
+
+@keyframes emeraldPulseGlow {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.25);
+  }
+  50% {
+    box-shadow: 0 0 0 7px rgba(16, 185, 129, 0);
+  }
+}
+
+@keyframes shimmerSweep {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes chartBarGrow {
+  0% {
+    transform: scaleY(0);
+    opacity: 0.3;
+  }
+  100% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+/* Reusable Animation Utility Classes */
+.animate-page-enter {
+  animation: pageEnter 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-modal-spring {
+  animation: modalSpring 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-slide-in-right {
+  animation: slideInFromRight 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-float-subtle {
+  animation: subtleFloat 3.5s ease-in-out infinite;
+}
+
+.animate-live-pulse {
+  animation: gentlePulseGlow 2.4s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+.animate-emerald-pulse {
+  animation: emeraldPulseGlow 2.2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+.animate-bar-grow {
+  transform-origin: bottom;
+  animation: chartBarGrow 0.6s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Staggered Entrance Delays */
+.stagger-1 { animation-delay: 40ms !important; }
+.stagger-2 { animation-delay: 80ms !important; }
+.stagger-3 { animation-delay: 120ms !important; }
+.stagger-4 { animation-delay: 160ms !important; }
+.stagger-5 { animation-delay: 200ms !important; }
+.stagger-6 { animation-delay: 240ms !important; }
+
+/* Interactive Hover Elevation for Cards */
+.card-interactive {
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+              border-color 0.25s ease;
+}
+
+.card-interactive:hover {
+  transform: translateY(-2.5px);
+  box-shadow: 0 10px 24px -6px rgba(180, 83, 9, 0.08), 0 4px 10px -2px rgba(0, 0, 0, 0.03);
+}
+
+/* Smooth Button Press & Hover Micro-Interaction */
+.btn-interactive {
+  transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1),
+              box-shadow 0.18s cubic-bezier(0.16, 1, 0.3, 1),
+              filter 0.15s ease;
+}
+
+.btn-interactive:hover {
+  transform: translateY(-1px);
+}
+
+.btn-interactive:active {
+  transform: scale(0.96) translateY(0);
+}
+
+/* Shimmer Sheen effect for badges or hero highlights */
+.shimmer-effect {
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 255, 255, 0.45) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  background-size: 200% 100%;
+  animation: shimmerSweep 3.5s infinite;
+}
+
+/* Table Row Smooth Micro-Interaction */
+.table-row-interactive {
+  transition: background-color 0.18s ease, transform 0.15s ease;
+}
+
+.table-row-interactive:hover {
+  background-color: rgba(250, 247, 242, 0.95);
+}
+
+/* ============================================================
+   GLOBAL BORDER REMOVAL — Cards, Tables, Sidebar Active Tabs
+   ============================================================ */
+
+/* Remove borders from all rounded card containers except seat map cells */
+[class*="rounded-2xl"]:not(.seat-cell),
+[class*="rounded-xl"]:not(.seat-cell) {
+  border: none !important;
+}
+
+.seat-cell {
+  border-width: 1.5px !important;
+  border-style: solid !important;
+}
+@media (min-width: 640px) {
+  .seat-cell {
+    border-width: 2px !important;
+  }
+}
+
+/* Remove ALL borders from every table element including row dividers */
+table,
+thead,
+tbody,
+tfoot,
+tr,
+th,
+td {
+  border: none !important;
+  border-top: none !important;
+  border-bottom: none !important;
+  border-left: none !important;
+  border-right: none !important;
+}
+
+/* Kill Tailwind divide-y row separators inside tables */
+table tbody tr + tr,
+table tr + tr {
+  border-top: none !important;
+}
+
+/* Tailwind v4 divide-y uses border on direct children — remove all */
+.divide-y > * + *,
+[class*="divide-y"] > * + *,
+[class*="divide-stone"] > * + * {
+  border-top-width: 0 !important;
+  border-bottom-width: 0 !important;
+  border-color: transparent !important;
+}
+
+/* Remove borders from sidebar nav active tab buttons */
+nav button {
+  border: none !important;
+}
+
+/* Remove surrounding border from every table wrapper on the admin side.
+   Targets the outer rounded container that wraps overflow-x-auto > table. */
+div:has(> div.overflow-x-auto > table),
+div:has(> div.overflow-x-auto):has(table),
+div:has(> table) {
+  border: none !important;
+}
