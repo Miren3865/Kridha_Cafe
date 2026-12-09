@@ -4,90 +4,233 @@ import {
   BillData,
   printKotTicket,
   printBillTicket,
-  printTestKotTicket,
   printTestBillTicket,
 } from './kotGenerator';
 
 export interface PrintResponse {
   success: boolean;
   message: string;
+  mode?: 'local-service' | 'browser-dialog';
+}
+
+const LOCAL_DUAL_PRINTER_URL = 'http://localhost:8080';
+
+async function postToLocalPrinterService(
+  endpoint: string,
+  payload: Record<string, unknown>,
+  timeoutMs = 3500
+): Promise<{ ok: boolean; message?: string }> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    const response = await fetch(`${LOCAL_DUAL_PRINTER_URL}${endpoint}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      signal: controller.signal,
+    });
+
+    const data = await response.json().catch(() => null);
+    if (response.ok && data?.success) {
+      return { ok: true, message: data.message };
+    }
+    return { ok: false, message: data?.error || data?.message };
+  } catch {
+    return { ok: false };
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /**
- * Prints a Kitchen Order Ticket (KOT) directly via the browser (0 client files required).
+ * Checks if the Kridha Dual Printer Windows service (kridha-dual-printer.bat) is running locally.
  */
-export function sendKotToPrinter(
-  kotData: KotData,
-  _settings?: Partial<CafeSettings>,
-  onAfterPrint?: () => void
-): Promise<PrintResponse> {
-  printKotTicket(kotData, onAfterPrint);
-  return Promise.resolve({
-    success: true,
-    message: 'KOT print preview opened (select KITCHEN printer).',
-  });
+export async function checkLocalDualPrinterService(): Promise<{ online: boolean; model?: string }> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 1200);
+
+  try {
+    const response = await fetch(`${LOCAL_DUAL_PRINTER_URL}/health`, {
+      method: 'GET',
+      signal: controller.signal,
+    });
+    if (!response.ok) return { online: false };
+    const data = await response.json().catch(() => null);
+    return {
+      online: data?.status === 'online',
+      model: typeof data?.model === 'string' ? data.model : undefined,
+    };
+  } catch {
+    return { online: false };
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
-/**
- * Prints a Customer Bill receipt directly via the browser (0 client files required).
- */
-export function sendBillToPrinter(
-  billData: BillData,
-  settings?: Partial<CafeSettings>,
-  onAfterPrint?: () => void
-): Promise<PrintResponse> {
-  const enrichedBill: BillData = {
+function enrichBillData(billData: BillData, settings?: Partial<CafeSettings>): BillData {
+  return {
     ...billData,
     cafeName: billData.cafeName || settings?.cafeName,
     taxConfig: billData.taxConfig || settings?.taxConfig,
   };
-  printBillTicket(enrichedBill, onAfterPrint);
-  return Promise.resolve({
-    success: true,
-    message: 'Customer Bill print preview opened (select BILL printer).',
-  });
 }
 
 /**
- * Sequentially prints enabled order documents (KOT -> Bill) without Chrome dropping the second dialog.
+ * Prints a Kitchen Order Ticket (KOT) via the local Dual Printer service first,
+ * falling back to the browser print dialog if the local .bat helper is not running.
  */
-export function printOrderDocuments(
+export async function sendKotToPrinter(
+  kotData: KotData,
+  settings?: Partial<CafeSettings>,
+  onAfterPrint?: () => void
+): Promise<PrintResponse> {
+  const kitchenPrinterName = settings?.kitchenPrinterName?.trim() || 'KITCHEN';
+  const localRes = await postToLocalPrinterService('/print-kot', {
+    kitchenPrinterName,
+    kotData,
+  });
+
+  if (localRes.ok) {
+    onAfterPrint?.();
+    return {
+      success: true,
+      message: localRes.message || `KOT silently printed on ${kitchenPrinterName}.`,
+      mode: 'local-service',
+    };
+  }
+
+  printKotTicket(kotData, onAfterPrint);
+  return {
+    success: true,
+    message: `KOT print preview opened (select ${kitchenPrinterName} printer).`,
+    mode: 'browser-dialog',
+  };
+}
+
+/**
+ * Prints a Customer Bill receipt via the local Dual Printer service first,
+ * falling back to the browser print dialog if the local .bat helper is not running.
+ */
+export async function sendBillToPrinter(
+  billData: BillData,
+  settings?: Partial<CafeSettings>,
+  onAfterPrint?: () => void
+): Promise<PrintResponse> {
+  const billPrinterName = settings?.billPrinterName?.trim() || 'BILL';
+  const enrichedBill = enrichBillData(billData, settings);
+
+  const localRes = await postToLocalPrinterService('/print-bill', {
+    billPrinterName,
+    billData: enrichedBill,
+  });
+
+  if (localRes.ok) {
+    onAfterPrint?.();
+    return {
+      success: true,
+      message: localRes.message || `Customer Bill silently printed on ${billPrinterName}.`,
+      mode: 'local-service',
+    };
+  }
+
+  printBillTicket(enrichedBill, onAfterPrint);
+  return {
+    success: true,
+    message: `Customer Bill print preview opened (select ${billPrinterName} printer).`,
+    mode: 'browser-dialog',
+  };
+}
+
+/**
+ * Prints enabled order documents (KOT -> Bill).
+ * Uses silent dual-printer routing via localhost:8080 when kridha-dual-printer.bat is running,
+ * otherwise falls back to sequential browser print dialogs.
+ */
+export async function printOrderDocuments(
   kotData: KotData,
   billData: BillData,
   settings?: Partial<CafeSettings>
-): void {
+): Promise<void> {
   const wantKot = settings?.autoPrintKot !== false;
   const wantBill = settings?.autoPrintBill !== false;
+  if (!wantKot && !wantBill) return;
+
+  const billPrinterName = settings?.billPrinterName?.trim() || 'BILL';
+  const kitchenPrinterName = settings?.kitchenPrinterName?.trim() || 'KITCHEN';
+  const enrichedBill = enrichBillData(billData, settings);
+
+  const localRes = await postToLocalPrinterService('/print-both', {
+    billPrinterName,
+    kitchenPrinterName,
+    printKot: wantKot,
+    printBill: wantBill,
+    kotData,
+    billData: enrichedBill,
+  });
+
+  if (localRes.ok) return;
 
   if (wantKot && wantBill) {
-    sendKotToPrinter(kotData, settings, () => {
-      sendBillToPrinter(billData, settings);
+    printKotTicket(kotData, () => {
+      printBillTicket(enrichedBill);
     });
   } else if (wantKot) {
-    sendKotToPrinter(kotData, settings);
+    printKotTicket(kotData);
   } else if (wantBill) {
-    sendBillToPrinter(billData, settings);
+    printBillTicket(enrichedBill);
   }
 }
 
 /**
- * Triggers a test 80mm print slip for either BILL or KITCHEN directly in the browser.
+ * Single test print action that sends BOTH Customer Bill (BILL) and Kitchen KOT (KITCHEN).
+ * Uses kridha-dual-printer.bat silently if running, otherwise opens sequential browser dialogs.
  */
-export function sendTestPrintForRole(
-  role: 'bill' | 'kitchen',
+export async function sendTestPrintBoth(
   settings?: Partial<CafeSettings>
 ): Promise<PrintResponse> {
-  if (role === 'bill') {
-    printTestBillTicket();
-    return Promise.resolve({
+  const billPrinterName = settings?.billPrinterName?.trim() || 'BILL';
+  const kitchenPrinterName = settings?.kitchenPrinterName?.trim() || 'KITCHEN';
+
+  const localRes = await postToLocalPrinterService(
+    '/test-print',
+    { billPrinterName, kitchenPrinterName },
+    5000
+  );
+
+  if (localRes.ok) {
+    return {
       success: true,
-      message: `Opened 80mm Bill test slip — select "${settings?.billPrinterName || 'BILL'}" in Chrome print dialog.`,
-    });
+      message:
+        localRes.message ||
+        `Silent test print sent to both ${billPrinterName} and ${kitchenPrinterName}!`,
+      mode: 'local-service',
+    };
   }
 
-  printTestKotTicket();
-  return Promise.resolve({
-    success: true,
-    message: `Opened 80mm KOT test slip — select "${settings?.kitchenPrinterName || 'KITCHEN'}" in Chrome print dialog.`,
+  const testKot: KotData = {
+    orderNumber: 'TEST',
+    tableName: 'KITCHEN TEST',
+    customerName: 'TVS RP 3200 LITE (KITCHEN)',
+    items: [
+      {
+        menuItemId: 'test-kot',
+        name: 'KITCHEN KOT Printer OK',
+        price: 0,
+        quantity: 1,
+        notes: '80mm Roll Check',
+      },
+    ],
+    notes: 'Test KOT from Counter PC POS',
+  };
+
+  printKotTicket(testKot, () => {
+    printTestBillTicket();
   });
+
+  return {
+    success: true,
+    message: `Local .bat helper offline — opened browser test slips for ${kitchenPrinterName} then ${billPrinterName}. Run kridha-dual-printer.bat on PC for 1-click silent dual print.`,
+    mode: 'browser-dialog',
+  };
 }

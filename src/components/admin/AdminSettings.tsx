@@ -5,15 +5,15 @@ import {
   Check,
   Info,
   Printer,
-  Send,
   CheckCircle2,
   AlertCircle,
   ChevronDown,
   ChevronUp,
   Zap,
+  RefreshCw,
   Receipt,
 } from 'lucide-react';
-import { sendTestPrintForRole } from '../../utils/printerService';
+import { sendTestPrintBoth, checkLocalDualPrinterService } from '../../utils/printerService';
 
 export const AdminSettings: React.FC = () => {
   const { resetDemoData, settings, updateSettings, currentRole, isAutoPrintStation, toggleAutoPrintStation } = useCafe();
@@ -52,9 +52,17 @@ export const AdminSettings: React.FC = () => {
     }, 600);
   };
 
-  const handleTestPrint = async (role: 'bill' | 'kitchen') => {
+  const [localServiceStatus, setLocalServiceStatus] = useState<'unknown' | 'online' | 'offline'>('unknown');
+
+  const handleCheckLocalService = async () => {
+    const status = await checkLocalDualPrinterService();
+    setLocalServiceStatus(status.online ? 'online' : 'offline');
+  };
+
+  const handleTestPrintBoth = async () => {
     setTestPrintStatus({ loading: true });
-    const res = await sendTestPrintForRole(role, profile);
+    const res = await sendTestPrintBoth(profile);
+    setLocalServiceStatus(res.mode === 'local-service' ? 'online' : 'offline');
     setTestPrintStatus({
       loading: false,
       success: res.success,
@@ -62,7 +70,7 @@ export const AdminSettings: React.FC = () => {
     });
     setTimeout(() => {
       setTestPrintStatus(null);
-    }, 6000);
+    }, 7000);
   };
 
   return (
@@ -321,22 +329,34 @@ export const AdminSettings: React.FC = () => {
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                onClick={() => handleTestPrint('bill')}
+                onClick={handleTestPrintBoth}
                 disabled={testPrintStatus?.loading}
-                className="px-3.5 py-2.5 bg-amber-600 hover:bg-amber-700 active:scale-95 disabled:opacity-50 text-white font-extrabold text-xs rounded-xl shadow-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+                className="px-4 py-2.5 bg-stone-900 hover:bg-stone-800 active:scale-95 disabled:opacity-50 text-white font-extrabold text-xs rounded-xl shadow-xs flex items-center justify-center gap-2 transition-all cursor-pointer"
               >
-                <Receipt className="w-4 h-4" />
-                <span>Test BILL Print</span>
+                <Printer className="w-4 h-4 text-amber-400" />
+                <span>{testPrintStatus?.loading ? 'Printing BILL + KOT...' : 'Test Print (BILL + KOT)'}</span>
               </button>
 
               <button
                 type="button"
-                onClick={() => handleTestPrint('kitchen')}
-                disabled={testPrintStatus?.loading}
-                className="px-3.5 py-2.5 bg-stone-900 hover:bg-stone-800 active:scale-95 disabled:opacity-50 text-white font-extrabold text-xs rounded-xl shadow-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+                onClick={handleCheckLocalService}
+                title="Check if kridha-dual-printer.bat is running on this PC"
+                className={`px-3 py-2 rounded-xl text-[11px] font-bold border flex items-center gap-1.5 transition-colors cursor-pointer ${
+                  localServiceStatus === 'online'
+                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                    : localServiceStatus === 'offline'
+                    ? 'bg-amber-50 text-amber-700 border-amber-200'
+                    : 'bg-stone-50 text-stone-600 border-stone-200 hover:bg-stone-100'
+                }`}
               >
-                <Send className="w-4 h-4 text-amber-400" />
-                <span>Test KITCHEN KOT Print</span>
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>
+                  {localServiceStatus === 'online'
+                    ? 'Dual Print .bat: Connected'
+                    : localServiceStatus === 'offline'
+                    ? 'Dual Print .bat: Offline (Browser Fallback)'
+                    : 'Check .bat Printer Helper'}
+                </span>
               </button>
             </div>
 
@@ -367,7 +387,7 @@ export const AdminSettings: React.FC = () => {
             >
               <div className="flex items-center gap-2 text-stone-900 font-extrabold text-xs">
                 <Info className="w-4 h-4 text-amber-600 shrink-0" />
-                <span>Quick Setup Guide: Direct Web Printing (Zero Client Files)</span>
+                <span>Quick Setup Guide: Dual Printer Routing (BILL + KITCHEN via 1 .bat File)</span>
               </div>
               <div className="flex items-center gap-1.5 text-stone-500 text-[11px] font-bold">
                 <span>{showIpGuide ? 'Hide Steps' : 'View Steps'}</span>
@@ -378,9 +398,9 @@ export const AdminSettings: React.FC = () => {
             {showIpGuide && (
               <div className="p-4 pt-1 border-t border-stone-200/70 space-y-3 text-xs bg-white">
                 <ol className="list-decimal list-inside space-y-1.5 text-[11px] text-stone-700 leading-relaxed pt-2">
-                  <li>Open <code className="bg-stone-100 px-1 rounded font-mono">https://kridha-cafe.vercel.app/</code> directly in Google Chrome on the Counter PC — no local files or scripts needed.</li>
-                  <li>When placing an order, Chrome first opens the <strong>KOT</strong> 80mm slip (choose <strong>{profile.kitchenPrinterName || 'KITCHEN'}</strong>), and immediately after printing opens the <strong>Customer Bill</strong> slip (choose <strong>{profile.billPrinterName || 'BILL'}</strong>).</li>
-                  <li>In Chrome Print dialog → <strong>More settings</strong>, keep <strong>Paper size: 80mm</strong> (or Roll Paper 80 x 297mm) and <strong>Margins: None</strong> once — Chrome remembers it automatically.</li>
+                  <li>Keep both thermal printers installed in Windows <strong>Printers &amp; scanners</strong> as <strong>{profile.billPrinterName || 'BILL'}</strong> and <strong>{profile.kitchenPrinterName || 'KITCHEN'}</strong>.</li>
+                  <li>Copy the single <code className="bg-stone-100 px-1 rounded font-mono">kridha-dual-printer.bat</code> file onto the Counter PC and double-click it (uses built-in Windows PowerShell — no Node.js or extra files required).</li>
+                  <li>Click <strong>Test Print (BILL + KOT)</strong> above — Customer Receipt silently prints on <strong>{profile.billPrinterName || 'BILL'}</strong> and KOT silently prints on <strong>{profile.kitchenPrinterName || 'KITCHEN'}</strong> at the same time without Chrome Destination dialog.</li>
                 </ol>
               </div>
             )}
