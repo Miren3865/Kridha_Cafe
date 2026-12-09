@@ -366,7 +366,7 @@ function Build-BillBytes($data) {
 
     Draw-At $g 'BILL :' $fMetaB ($boxL + 12) ($B2 + 320) 120 'L'
     Draw-At $g $billNo $fMeta ($boxL + 96) ($B2 + 320) 120 'L'
-    Draw-At $g "Date :  $dateTimeStr" $fMeta ($boxL + 203) ($B2 + 320) 340 'L'
+    Draw-At $g "Date :  $dateTimeStr" $fMeta ($boxL + 189) ($B2 + 320) 340 'L'
 
     $g.DrawRectangle($linePen, $boxL, $B2, $boxW, 356)
 
@@ -383,6 +383,7 @@ function Build-BillBytes($data) {
     Draw-At $g 'AMT' $fTblHdr ($boxL + 404) $hdrY 100 'R'
     $y = $bT + 43
     $g.DrawLine($linePen, $boxL, $y, $boxR, $y)
+    $y += 6
 
     $inclusiveSum = 0.0
     $taxableSum = 0.0
@@ -402,7 +403,7 @@ function Build-BillBytes($data) {
 
       $nameW = 288
       $sz = $g.MeasureString($nameUpper, $fItem, $nameW, [System.Drawing.StringFormat]::GenericDefault)
-      $cy = $y + 16
+      $cy = $y + 14
       $sfN = [System.Drawing.StringFormat]::new()
       $sfN.Alignment = [System.Drawing.StringAlignment]::Near
       $g.DrawString($nameUpper, $fItem, [System.Drawing.Brushes]::Black, [System.Drawing.RectangleF]::new(($boxL + 4), ($cy - ($lineH / 2)), $nameW, ($sz.Height + 4)), $sfN)
@@ -411,11 +412,11 @@ function Build-BillBytes($data) {
       Draw-At $g $rateStr $fItem ($colRtR - 100) $cy 100 'R'
       Draw-At $g $amtStr $fItem ($colAmtR - 120) $cy 120 'R'
 
-      $y += [Math]::Max(32, ($sz.Height + 16))
+      $y += [Math]::Max(28, ($sz.Height + 12))
     }
 
     # line between items and TOTAL
-    $y += 2
+    $y += 6
     $g.DrawLine($linePen, $boxL, $y, $boxR, $y)
 
     $taxableTotal = [Math]::Round($taxableSum, 2)
