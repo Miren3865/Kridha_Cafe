@@ -344,30 +344,34 @@ function Build-BillBytes($data) {
     $fNetTot  = [System.Drawing.Font]::new('Segoe UI', 12.8, [System.Drawing.FontStyle]::Bold)
     $fFooter  = [System.Drawing.Font]::new('Segoe UI', 9, [System.Drawing.FontStyle]::Bold)
 
-    # ---------- TOP BOX ----------
-    Draw-At $g "Token No : $tokenNo" $fToken $boxL ($T + 49) $boxW 'C'
-    Draw-At $g $firmName $fFirm $boxL ($T + 125) $boxW 'C'
+    # ---------- BOX 1: TOKEN ----------
+    Draw-At $g "Token No : $tokenNo" $fToken $boxL ($T + 42) $boxW 'C'
+    $g.DrawRectangle($linePen, $boxL, $T, $boxW, 84)
+
+    # ---------- BOX 2: FIRM DETAILS ----------
+    $B2 = $T + 98
+    Draw-At $g $firmName $fFirm $boxL ($B2 + 42) $boxW 'C'
 
     $addrLines = @([regex]::Replace($addressRaw, 'Farm,\s*', "Farm,`n") -split "`n" | ForEach-Object { $_.Trim() } | Where-Object { $_ })
-    $ay = $T + 184
+    $ay = $B2 + 104
     foreach ($al in $addrLines) {
       Draw-At $g $al $fAddr $boxL $ay $boxW 'C'
-      $ay += 37
+      $ay += 42
     }
-    if ($phoneNo) { Draw-At $g "Phone No : $phoneNo" $fAddr $boxL ($T + 261) $boxW 'C' }
+    if ($phoneNo) { Draw-At $g "Phone No : $phoneNo" $fAddr $boxL ($B2 + 190) $boxW 'C' }
 
-    $g.DrawLine($linePen, $boxL, ($T + 278), $boxR, ($T + 278))
-    if ($gstNo) { Draw-At $g "GST NO : $gstNo" $fMeta ($boxL + 12) ($T + 304) 400 'L' }
-    $g.DrawLine($linePen, $boxL, ($T + 337), $boxR, ($T + 337))
+    $g.DrawLine($linePen, $boxL, ($B2 + 218), $boxR, ($B2 + 218))
+    if ($gstNo) { Draw-At $g "GST NO : $gstNo" $fMeta ($boxL + 12) ($B2 + 247) 400 'L' }
+    $g.DrawLine($linePen, $boxL, ($B2 + 284), $boxR, ($B2 + 284))
 
-    Draw-At $g 'BILL :' $fMetaB ($boxL + 12) ($T + 388) 120 'L'
-    Draw-At $g $billNo $fMeta ($boxL + 96) ($T + 388) 120 'L'
-    Draw-At $g "Date :  $dateTimeStr" $fMeta ($boxL + 203) ($T + 388) 340 'L'
+    Draw-At $g 'BILL :' $fMetaB ($boxL + 12) ($B2 + 320) 120 'L'
+    Draw-At $g $billNo $fMeta ($boxL + 96) ($B2 + 320) 120 'L'
+    Draw-At $g "Date :  $dateTimeStr" $fMeta ($boxL + 203) ($B2 + 320) 340 'L'
 
-    $g.DrawRectangle($linePen, $boxL, $T, $boxW, 416)
+    $g.DrawRectangle($linePen, $boxL, $B2, $boxW, 356)
 
     # ---------- BOTTOM BOX ----------
-    $bT = $T + 461
+    $bT = $T + 478
     $hdrY = $bT + 21
     $colQtC  = $boxL + 301
     $colRtR  = $boxL + 392
@@ -398,7 +402,7 @@ function Build-BillBytes($data) {
 
       $nameW = 288
       $sz = $g.MeasureString($nameUpper, $fItem, $nameW, [System.Drawing.StringFormat]::GenericDefault)
-      $cy = $y + 17
+      $cy = $y + 16
       $sfN = [System.Drawing.StringFormat]::new()
       $sfN.Alignment = [System.Drawing.StringAlignment]::Near
       $g.DrawString($nameUpper, $fItem, [System.Drawing.Brushes]::Black, [System.Drawing.RectangleF]::new(($boxL + 4), ($cy - ($lineH / 2)), $nameW, ($sz.Height + 4)), $sfN)
@@ -407,11 +411,11 @@ function Build-BillBytes($data) {
       Draw-At $g $rateStr $fItem ($colRtR - 100) $cy 100 'R'
       Draw-At $g $amtStr $fItem ($colAmtR - 120) $cy 120 'R'
 
-      $y += [Math]::Max(43, ($sz.Height + 26))
+      $y += [Math]::Max(32, ($sz.Height + 16))
     }
 
     # line between items and TOTAL
-    $y -= 5
+    $y += 2
     $g.DrawLine($linePen, $boxL, $y, $boxR, $y)
 
     $taxableTotal = [Math]::Round($taxableSum, 2)
