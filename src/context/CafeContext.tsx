@@ -26,7 +26,7 @@ import {
 import { INITIAL_USERS } from '../data/initialData';
 import { db, registerNewUser } from '../firebase';
 import { doc, collection, onSnapshot, setDoc, updateDoc, deleteDoc, deleteField, getDoc, getDocs, query, where } from 'firebase/firestore';
-import { getCafeBusinessDate, getCafeOrderPrefix, getCafeYesterdayDate } from '../utils/dateUtils';
+import { getCafeBusinessDate, getCafeYesterdayDate, getCalendarDate } from '../utils/dateUtils';
 import { getCategoryImageUrl, getMenuItemImage, getOrderItemImage } from '../utils/menuImages';
 import { KotData, BillData } from '../utils/kotGenerator';
 import { printOrderDocuments } from '../utils/printerService';
@@ -236,7 +236,9 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const isRemoteUpdate = useRef(false);
   const recentShiftOrdersRef = useRef<Order[]>([]);
-  const localMaxSeqByPrefixRef = useRef<Record<string, number>>({});
+  const localMaxTokenByDateRef = useRef<Record<string, number>>({});
+  const billCounterRef = useRef<number>(0);
+  const localMaxBillRef = useRef<number>(0);
   const [isSyncing, setIsSyncing] = useState(true);
   const [ordersReady, setOrdersReady] = useState(false);
   // Stays true until Firebase Auth resolves — prevents login-page flash on refresh
@@ -353,6 +355,12 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
         recentShiftOrdersRef.current = snap.docs.map((d) => ({ id: d.id, ...d.data() } as Order));
       });
       unsubs.push(unsubRecent);
+
+      // Persistent, never-resetting bill number counter
+      const unsubBill = onSnapshot(doc(db, 'counters', 'bill'), (snap) => {
+        billCounterRef.current = snap.exists() ? Number(snap.data().value) || 0 : 0;
+      });
+      unsubs.push(unsubBill);
 
       attachListener('notifications', setNotifications);
     }
@@ -501,6 +509,7 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
         const kotData: KotData = {
           orderNumber: order.orderNumber,
+          tokenNumber: order.tokenNumber,
           tableName: order.tableNumber,
           customerName: order.customerName || 'Guest',
           waiterName: order.waiterName,
@@ -571,37 +580,33 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const table = tables.find((t) => t.id === tableId);
     const tableNumStr = table ? table.name : 'Table';
 
-    // Base for order number in YYMMDD format and business date based on 5 PM - 5 AM shift
+    // Business date (5 PM - 5 AM shift) is used for reports; token resets at calendar midnight
     const now = new Date();
     const businessDate = getCafeBusinessDate(now);
-    const prefix = getCafeOrderPrefix(now);
-
-    let nextN = -1;
+    const tokenDate = getCalendarDate(now);
 
     const processGroup = (groupItems: OrderItem[], groupNotes: string | null) => {
       if (groupItems.length === 0) return;
 
-      if (nextN === -1) {
-        const allKnownOrders = [...orders, ...recentShiftOrdersRef.current];
-        const existingNs = allKnownOrders
-          .map((o) => {
-            const cleanNum = (o.orderNumber || '').replace('#', '');
-            if (!cleanNum.startsWith(prefix)) return NaN;
-            const numStr = cleanNum.slice(prefix.length);
-            return parseInt(numStr, 10);
-          })
-          .filter((n) => !isNaN(n));
+      const allKnownOrders = [...orders, ...recentShiftOrdersRef.current];
 
-        const firestoreMax = existingNs.length > 0 ? Math.max(...existingNs) : 0;
-        const localMax = localMaxSeqByPrefixRef.current[prefix] || 0;
-        nextN = Math.max(firestoreMax, localMax) + 1;
-      } else {
-        nextN++;
-      }
+      // Token: restarts from 1 every day at 12:00 AM
+      const tokenMax = allKnownOrders
+        .filter((o) => o.tokenDate === tokenDate && typeof o.tokenNumber === 'number')
+        .map((o) => o.tokenNumber as number);
+      const nextToken = Math.max(tokenMax.length ? Math.max(...tokenMax) : 0, localMaxTokenByDateRef.current[tokenDate] || 0) + 1;
+      localMaxTokenByDateRef.current[tokenDate] = nextToken;
 
-      localMaxSeqByPrefixRef.current[prefix] = Math.max(localMaxSeqByPrefixRef.current[prefix] || 0, nextN);
+      // Bill number: starts at 1 and continues forever
+      const billMax = allKnownOrders
+        .filter((o) => typeof o.billNumber === 'number')
+        .map((o) => o.billNumber as number);
+      const nextBill = Math.max(billMax.length ? Math.max(...billMax) : 0, billCounterRef.current, localMaxBillRef.current) + 1;
+      localMaxBillRef.current = nextBill;
+      setDoc(doc(db, 'counters', 'bill'), { value: nextBill }).catch(console.error);
 
-      const orderNumber = `${prefix}${nextN}`;
+      const nextN = nextBill;
+      const orderNumber = String(nextBill);
       const subtotal = groupItems.reduce((acc, item) => acc + item.price * item.quantity, 0);
       const tax = 0; // standard clean subtotal
       const total = subtotal + tax;
@@ -609,6 +614,9 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const newOrder: Order = {
         id: `ord-${Date.now()}-${nextN}`,
         orderNumber,
+        billNumber: nextBill,
+        tokenNumber: nextToken,
+        tokenDate,
         tableId,
         tableNumber: tableNumStr,
         customerName: customerName ? customerName.trim() : undefined,

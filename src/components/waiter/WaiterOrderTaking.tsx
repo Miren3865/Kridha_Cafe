@@ -228,6 +228,7 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
 
     const kotData: KotData = {
       orderNumber: orderNum,
+      tokenNumber: firstOrder?.tokenNumber,
       tableName: table.name,
       customerName: resolvedCustomer,
       waiterName: currentUser?.name,

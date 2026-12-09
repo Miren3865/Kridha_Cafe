@@ -46,3 +46,14 @@ export function getCafeOrderPrefix(d: Date = new Date()): string {
   const [year, month, day] = dateStr.split('-');
   return `${year.slice(-2)}${month}${day}`;
 }
+
+/**
+ * Calendar date (local, midnight-to-midnight) used for the daily token counter.
+ * Token numbers reset at 12:00 AM, unlike the 5 PM business date.
+ */
+export function getCalendarDate(d: Date = new Date()): string {
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}

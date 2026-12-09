@@ -241,6 +241,7 @@ const OrderDetailModal: React.FC<{ order: Order; onClose: () => void }> = ({ ord
                   onClick={() => {
                     const billData: BillData = {
                       orderNumber: order.orderNumber,
+                      tokenNumber: order.tokenNumber,
                       tableName: order.tableNumber,
                       customerName: order.customerName || 'Guest',
                       waiterName: order.waiterName,
@@ -265,6 +266,7 @@ const OrderDetailModal: React.FC<{ order: Order; onClose: () => void }> = ({ ord
                   onClick={() => {
                     const kotData: KotData = {
                       orderNumber: order.orderNumber,
+                      tokenNumber: order.tokenNumber,
                       tableName: order.tableNumber,
                       customerName: order.customerName || 'Guest',
                       waiterName: order.waiterName,

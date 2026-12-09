@@ -80,7 +80,10 @@ export type PaymentMethod = 'cash' | 'upi' | 'card';
 
 export interface Order {
   id: string;
-  orderNumber: string; // e.g. "#1042"
+  orderNumber: string; // bill number, continuous sequence (1, 2, 3 ...)
+  billNumber?: number;   // continuous, never resets
+  tokenNumber?: number;  // resets daily at 12:00 AM
+  tokenDate?: string;    // calendar date (YYYY-MM-DD) the token belongs to
   tableId: string;
   tableNumber: string; // "Table 04"
   customerName?: string;

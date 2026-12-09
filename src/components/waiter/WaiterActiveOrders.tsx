@@ -140,6 +140,7 @@ export const WaiterActiveOrders: React.FC<WaiterActiveOrdersProps> = ({ hideHead
                             e.stopPropagation();
                             const kotData: KotData = {
                               orderNumber: order.orderNumber,
+                              tokenNumber: order.tokenNumber,
                               tableName: order.tableNumber,
                               customerName: order.customerName || 'Guest',
                               waiterName: order.waiterName,
@@ -164,6 +165,7 @@ export const WaiterActiveOrders: React.FC<WaiterActiveOrdersProps> = ({ hideHead
                             e.stopPropagation();
                             const billData: BillData = {
                               orderNumber: order.orderNumber,
+                              tokenNumber: order.tokenNumber,
                               tableName: order.tableNumber,
                               customerName: order.customerName || 'Guest',
                               waiterName: order.waiterName,
