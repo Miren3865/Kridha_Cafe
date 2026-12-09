@@ -24,35 +24,25 @@ export interface Table {
   activeWaiterName?: string;
 }
 
-export type MenuItemCategory =
-  | 'All'
-  | 'Tea & Coffee'
-  | 'Snacks'
-  | 'Sandwich'
-  | 'Burger'
-  | 'Garlic Bread'
-  | 'Pizza'
-  | 'Hot Dog'
-  | 'Frankie'
-  | 'Maggi'
-  | 'Pasta'
-  | 'French Fries'
-  | 'Starter'
-  | 'Noodles'
-  | 'Mocktail'
-  | 'Soup'
-  | 'Rice'
-  | 'Shake'
-  | 'Cold Coffee'
-  | 'Soft Drink'
-  | 'Sizzling Brownie'
-  | 'Cheesecake'
-  | 'Cookie Tin'
-  | 'Coffee Tiramisu'
-  | 'Dessert Can'
-  | 'Chocolate Bowl'
-  | 'Bombolinis'
-  | 'Chocolate Bar';
+export const MENU_CATEGORIES = [
+  'Combo Offer',
+  'FARAL',
+  'American Thick Shake',
+  'Cold Coffee',
+  'Mojito',
+  'Ice Tea',
+  'Salad',
+  'Food',
+  'Hot Specials',
+  'Classic Shake',
+  'Cold Coco',
+  'Milkshake',
+  'Softy',
+  'Gelato',
+  'Fresh Juice',
+] as const;
+
+export type MenuItemCategory = 'All' | typeof MENU_CATEGORIES[number];
 
 export interface RecipeIngredient {
   stockItemId: string;

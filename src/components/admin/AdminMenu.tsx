@@ -1,41 +1,13 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useCafe } from '../../context/CafeContext';
-import { MenuItem, MenuItemCategory, RecipeIngredient } from '../../types';
+import { MenuItem, MenuItemCategory, MENU_CATEGORIES, RecipeIngredient } from '../../types';
 import { Plus, Check, X, Edit, ToggleLeft, ToggleRight, Coffee, Trash2 } from 'lucide-react';
 import { CustomSelect } from '../common/CustomSelect';
 import { useModalClose } from '../../hooks/useModalClose';
 import { getMenuItemImage, getCategoryImageUrl } from '../../utils/menuImages';
 
-const CATEGORIES: Exclude<MenuItemCategory, 'All'>[] = [
-  'Tea & Coffee',
-  'Snacks',
-  'Sandwich',
-  'Burger',
-  'Garlic Bread',
-  'Pizza',
-  'Hot Dog',
-  'Frankie',
-  'Maggi',
-  'Pasta',
-  'French Fries',
-  'Starter',
-  'Noodles',
-  'Mocktail',
-  'Soup',
-  'Rice',
-  'Shake',
-  'Cold Coffee',
-  'Soft Drink',
-  'Sizzling Brownie',
-  'Cheesecake',
-  'Cookie Tin',
-  'Coffee Tiramisu',
-  'Dessert Can',
-  'Chocolate Bowl',
-  'Bombolinis',
-  'Chocolate Bar',
-];
+const CATEGORIES: Exclude<MenuItemCategory, 'All'>[] = [...MENU_CATEGORIES];
 
 export const AdminMenu: React.FC = () => {
   const { menuItems, addMenuItem, updateMenuItem, toggleMenuItemAvailability, stockItems } = useCafe();
@@ -48,7 +20,7 @@ export const AdminMenu: React.FC = () => {
 
   // Form State
   const [name, setName] = useState('');
-  const [category, setCategory] = useState<Exclude<MenuItemCategory, 'All'>>('Tea & Coffee');
+  const [category, setCategory] = useState<Exclude<MenuItemCategory, 'All'>>(MENU_CATEGORIES[0]);
   const [image, setImage] = useState('');
   const [price, setPrice] = useState('');
   const [description, setDescription] = useState('');
@@ -64,7 +36,7 @@ export const AdminMenu: React.FC = () => {
   );
 
   const handleOpenAdd = () => {
-    const defaultCat = 'Tea & Coffee';
+    const defaultCat = MENU_CATEGORIES[0];
     setName('');
     setCategory(defaultCat);
     setImage(getCategoryImageUrl(defaultCat));

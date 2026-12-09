@@ -13,11 +13,49 @@ import {
   RefreshCw,
   Receipt,
 } from 'lucide-react';
+import { INITIAL_MENU } from '../../data/initialData';
 import { sendTestPrintBoth, checkLocalDualPrinterService } from '../../utils/printerService';
 
 export const AdminSettings: React.FC = () => {
-  const { resetDemoData, settings, updateSettings, isAutoPrintStation, toggleAutoPrintStation } = useCafe();
+  const { resetDemoData, showConfirm, settings, updateSettings, isAutoPrintStation, toggleAutoPrintStation } = useCafe();
   const [resetDone, setResetDone] = useState(false);
+  const [menuLoading, setMenuLoading] = useState(false);
+
+  const handleLoadKridhaMenu = () => {
+    showConfirm(
+      'Load Kridha Menu',
+      `This will DELETE all existing menu items and replace them with the ${INITIAL_MENU.length}-item Kridha menu (same categories, names and prices as kridhaempire.in). Orders, stock and settings are not affected.`,
+      async () => {
+        setMenuLoading(true);
+        try {
+          const { collection, getDocs, doc, writeBatch } = await import('firebase/firestore');
+          const { db } = await import('../../firebase');
+
+          const oldSnap = await getDocs(collection(db, 'menuItems'));
+          const ops: Array<{ type: 'delete' | 'set'; id: string; data?: unknown }> = [
+            ...oldSnap.docs.map((d) => ({ type: 'delete' as const, id: d.id })),
+            ...INITIAL_MENU.map((m) => ({ type: 'set' as const, id: m.id, data: m })),
+          ];
+          for (let i = 0; i < ops.length; i += 400) {
+            const batch = writeBatch(db);
+            ops.slice(i, i + 400).forEach((op) => {
+              const ref = doc(db, 'menuItems', op.id);
+              if (op.type === 'delete') batch.delete(ref);
+              else batch.set(ref, op.data as Record<string, unknown>);
+            });
+            await batch.commit();
+          }
+          alert(`Kridha menu loaded: ${INITIAL_MENU.length} items.`);
+        } catch (err) {
+          console.error(err);
+          alert('Failed to load Kridha menu');
+        } finally {
+          setMenuLoading(false);
+        }
+      },
+      { isDestructive: true, confirmText: 'Replace Menu' }
+    );
+  };
   const [showIpGuide, setShowIpGuide] = useState(false);
 
   const handleReset = () => {
@@ -430,6 +468,27 @@ export const AdminSettings: React.FC = () => {
             )}
           </div>
         </div>
+
+      {/* Load Kridha Menu Card */}
+      <div className="bg-white border border-stone-200/90 rounded-2xl p-5 shadow-xs space-y-4">
+        <div>
+          <h3 className="font-extrabold text-stone-900 text-sm flex items-center space-x-2">
+            <Coffee className="w-4 h-4 text-amber-600" />
+            <span>Load Kridha Menu</span>
+          </h3>
+          <p className="text-xs text-stone-500 mt-1 max-w-md">
+            Replaces the current menu with the full Kridha menu ({INITIAL_MENU.length} items) matching kridhaempire.in categories, names and prices.
+          </p>
+        </div>
+        <button
+          onClick={handleLoadKridhaMenu}
+          disabled={menuLoading}
+          className="px-4 py-2.5 bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-700 hover:to-amber-800 disabled:opacity-50 text-white font-bold text-xs rounded-xl shadow-xs flex items-center space-x-2 transition-colors active:scale-95 cursor-pointer"
+        >
+          <Check className="w-4 h-4" />
+          <span>{menuLoading ? 'Loading...' : 'Load Kridha Menu Now'}</span>
+        </button>
+      </div>
 
       {/* Seed Materials Card */}
               <div className="bg-white border border-stone-200/90 rounded-2xl p-5 shadow-xs space-y-4">

@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useCafe } from '../../context/CafeContext';
-import { Table, MenuItemCategory, OrderItem, PaymentMethod } from '../../types';
+import { Table, MenuItemCategory, MENU_CATEGORIES, OrderItem, PaymentMethod } from '../../types';
 import {
   Search,
   Plus,
@@ -30,36 +30,7 @@ interface WaiterOrderTakingProps {
   onOrderSent: () => void;
 }
 
-const CATEGORIES: MenuItemCategory[] = [
-  'All',
-  'Tea & Coffee',
-  'Snacks',
-  'Sandwich',
-  'Burger',
-  'Garlic Bread',
-  'Pizza',
-  'Hot Dog',
-  'Frankie',
-  'Maggi',
-  'Pasta',
-  'French Fries',
-  'Starter',
-  'Noodles',
-  'Mocktail',
-  'Soup',
-  'Rice',
-  'Shake',
-  'Cold Coffee',
-  'Soft Drink',
-  'Sizzling Brownie',
-  'Cheesecake',
-  'Cookie Tin',
-  'Coffee Tiramisu',
-  'Dessert Can',
-  'Chocolate Bowl',
-  'Bombolinis',
-  'Chocolate Bar',
-];
+const CATEGORIES: MenuItemCategory[] = ['All', ...MENU_CATEGORIES];
 
 export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
   table,

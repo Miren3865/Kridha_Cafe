@@ -1,36 +1,24 @@
 import { MenuItemCategory } from '../types';
 
 export const CATEGORY_IMAGE_MAP: Record<Exclude<MenuItemCategory, 'All'>, string> = {
-  'Tea & Coffee': '/images/Tea & Coffee.png',
-  'Snacks': '/images/Snacks.png',
-  'Sandwich': '/images/Sandwich.png',
-  'Burger': '/images/Burger.png',
-  'Garlic Bread': '/images/Garlic Bread.png',
-  'Pizza': '/images/Pizza.png',
-  'Hot Dog': '/images/Hot Dog.png',
-  'Frankie': '/images/Frankie.png',
-  'Maggi': '/images/Maggi.png',
-  'Pasta': '/images/Pasta.png',
-  'French Fries': '/images/French Fries.png',
-  'Starter': '/images/Starter.png',
-  'Noodles': '/images/Noodles.webp',
-  'Mocktail': '/images/Mocktail.png',
-  'Soup': '/images/Soup.webp',
-  'Rice': '/images/Rice.png',
-  'Shake': '/images/Shake.png',
-  'Cold Coffee': '/images/Cold Coffee.jpg',
-  'Soft Drink': '/images/Soft Drink.png',
-  'Sizzling Brownie': '/images/Sizzling Brownie.jpg',
-  'Cheesecake': '/images/CheeseCake.png',
-  'Cookie Tin': '/images/Cookie Tin.png',
-  'Coffee Tiramisu': '/images/Coffee Tiramisu.png',
-  'Dessert Can': '/images/Dessert Can.png',
-  'Chocolate Bowl': '/images/Chocolate Bowl.png',
-  'Bombolinis': '/images/Bombolinis.png',
-  'Chocolate Bar': '/images/Chocolate Bar.png',
+  'Combo Offer': '/images/menu/combo-offer.png',
+  'FARAL': '/images/menu/farali.png',
+  'American Thick Shake': '/images/menu/dryfruit-thickshake.png',
+  'Cold Coffee': '/images/menu/coffee.png',
+  'Mojito': '/images/menu/mojito.png',
+  'Ice Tea': '/images/menu/tea.png',
+  'Salad': '/images/menu/food.png',
+  'Food': '/images/menu/food.png',
+  'Hot Specials': '/images/menu/brownie.png',
+  'Classic Shake': '/images/menu/classic-shake.png',
+  'Cold Coco': '/images/menu/cold-coco.png',
+  'Milkshake': '/images/menu/fruit-milkshake.png',
+  'Softy': '/images/menu/softy.png',
+  'Gelato': '/images/menu/gelato.png',
+  'Fresh Juice': '/images/menu/fresh-juice.png',
 };
 
-export const DEFAULT_MENU_IMAGE = '/images/Snacks.png';
+export const DEFAULT_MENU_IMAGE = '/images/menu/food.png';
 
 /**
  * Returns the image URL for a given category name.
@@ -50,11 +38,6 @@ export function getCategoryImageUrl(category?: string | null): string {
     }
   }
 
-  if (normalized.includes('cheesecake')) return '/images/CheeseCake.png';
-  if (normalized.includes('cookie')) return '/images/Cookie Tin.png';
-  if (normalized.includes('coffee')) return '/images/Cold Coffee.jpg';
-  if (normalized.includes('tea')) return '/images/Tea & Coffee.png';
-  if (normalized.includes('brownie')) return '/images/Sizzling Brownie.jpg';
 
   return DEFAULT_MENU_IMAGE;
 }
@@ -105,25 +88,6 @@ export function getOrderItemImage(
         return CATEGORY_IMAGE_MAP[cat];
       }
     }
-    // Specific aliases for common dishes
-    if (nameLower.includes('burger')) return '/images/Burger.png';
-    if (nameLower.includes('fries') || nameLower.includes('fry')) return '/images/French Fries.png';
-    if (nameLower.includes('pizza')) return '/images/Pizza.png';
-    if (nameLower.includes('sandwich')) return '/images/Sandwich.png';
-    if (nameLower.includes('pasta')) return '/images/Pasta.png';
-    if (nameLower.includes('maggi') || nameLower.includes('noodles')) return '/images/Maggi.png';
-    if (nameLower.includes('coffee')) return '/images/Cold Coffee.jpg';
-    if (nameLower.includes('tea') || nameLower.includes('chai')) return '/images/Tea & Coffee.png';
-    if (nameLower.includes('shake')) return '/images/Shake.png';
-    if (nameLower.includes('mocktail')) return '/images/Mocktail.png';
-    if (nameLower.includes('cheesecake')) return '/images/CheeseCake.png';
-    if (nameLower.includes('brownie')) return '/images/Sizzling Brownie.jpg';
-    if (nameLower.includes('garlic bread')) return '/images/Garlic Bread.png';
-    if (nameLower.includes('frankie') || nameLower.includes('roll')) return '/images/Frankie.png';
-    if (nameLower.includes('hot dog')) return '/images/Hot Dog.png';
-    if (nameLower.includes('soup')) return '/images/Soup.webp';
-    if (nameLower.includes('rice')) return '/images/Rice.png';
-    if (nameLower.includes('starter')) return '/images/Starter.png';
   }
   return DEFAULT_MENU_IMAGE;
 }
