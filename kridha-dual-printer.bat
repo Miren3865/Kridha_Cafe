@@ -303,7 +303,7 @@ function Build-BillBytes($data) {
   $gstNo = if ($data.gstNumber) { (Sanitize-Ascii ([string]$data.gstNumber)).Trim() } else { '24ABCFK6606M1Z7' }
 
   $items = @($data.items)
-  $canvasH = [Math]::Max(1100, 720 + ($items.Count * 80))
+  $canvasH = [Math]::Max(1200, 820 + ($items.Count * 90))
   $canvas = [System.Drawing.Bitmap]::new($PAPER_WIDTH_PX, $canvasH)
   $canvas.SetResolution(203, 203)
   $g = [System.Drawing.Graphics]::FromImage($canvas)
@@ -313,20 +313,21 @@ function Build-BillBytes($data) {
     $g.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::AntiAliasGridFit
 
     $brush = [System.Drawing.Brushes]::Black
-    $linePen = [System.Drawing.Pen]::new([System.Drawing.Color]::Black, 2)
+    $linePen = [System.Drawing.Pen]::new([System.Drawing.Color]::Black, 1.5)
 
-    $boxL = 10
-    $boxR = $PAPER_WIDTH_PX - 10
+    # Outer left/right margins matching reference slip
+    $boxL = 18
+    $boxR = $PAPER_WIDTH_PX - 18
     $boxW = $boxR - $boxL
-    $boxTop = 10
+    $boxTop = 6
 
     $fToken   = [System.Drawing.Font]::new('Segoe UI', 14.5, [System.Drawing.FontStyle]::Bold)
-    $fFirm    = [System.Drawing.Font]::new('Segoe UI', 11.2, [System.Drawing.FontStyle]::Bold)
-    $fAddr    = [System.Drawing.Font]::new('Segoe UI', 8.4, [System.Drawing.FontStyle]::Regular)
+    $fFirm    = [System.Drawing.Font]::new('Segoe UI', 11.5, [System.Drawing.FontStyle]::Bold)
+    $fAddr    = [System.Drawing.Font]::new('Segoe UI', 8.5, [System.Drawing.FontStyle]::Regular)
     $fMeta    = [System.Drawing.Font]::new('Segoe UI', 8.8, [System.Drawing.FontStyle]::Regular)
     $fTblHdr  = [System.Drawing.Font]::new('Segoe UI', 9.2, [System.Drawing.FontStyle]::Bold)
     $fItem    = [System.Drawing.Font]::new('Segoe UI', 7.8, [System.Drawing.FontStyle]::Regular)
-    $fSubTot  = [System.Drawing.Font]::new('Segoe UI', 10.0, [System.Drawing.FontStyle]::Bold)
+    $fSubTot  = [System.Drawing.Font]::new('Segoe UI', 10.2, [System.Drawing.FontStyle]::Bold)
     $fTax     = [System.Drawing.Font]::new('Segoe UI', 7.8, [System.Drawing.FontStyle]::Regular)
     $fNetTot  = [System.Drawing.Font]::new('Segoe UI', 11.8, [System.Drawing.FontStyle]::Bold)
     $fFooter  = [System.Drawing.Font]::new('Segoe UI', 9.2, [System.Drawing.FontStyle]::Bold)
@@ -338,63 +339,73 @@ function Build-BillBytes($data) {
     $sfRight = [System.Drawing.StringFormat]::new()
     $sfRight.Alignment = [System.Drawing.StringAlignment]::Far
 
-    $y = $boxTop + 18.0
+    $y = $boxTop + 20.0
 
+    # --- TOP BOX ---
     # 1. Token No : X
     $rToken = [System.Drawing.RectangleF]::new($boxL, $y, $boxW, 48)
     $g.DrawString("Token No : $tokenNo", $fToken, $brush, $rToken, $sfCenter)
-    $y += 52
+    $y += 60
 
     # 2. KRIDHA EMPIRE LLP + Address + Phone
-    $rFirm = [System.Drawing.RectangleF]::new(($boxL + 6), $y, ($boxW - 12), 40)
+    $rFirm = [System.Drawing.RectangleF]::new(($boxL + 8), $y, ($boxW - 16), 40)
     $g.DrawString($firmName, $fFirm, $brush, $rFirm, $sfCenter)
-    $y += 38
+    $y += 48
 
     if ($addressRaw) {
       $addrLines = [regex]::Replace($addressRaw, 'Farm,\s*', "Farm,`n") -split "`n"
       foreach ($al in $addrLines) {
         $trimAl = $al.Trim()
         if ($trimAl) {
-          $sz = $g.MeasureString($trimAl, $fAddr, ($boxW - 20), $sfCenter)
-          $rAl = [System.Drawing.RectangleF]::new(($boxL + 10), $y, ($boxW - 20), ($sz.Height + 2))
+          $sz = $g.MeasureString($trimAl, $fAddr, ($boxW - 24), $sfCenter)
+          $rAl = [System.Drawing.RectangleF]::new(($boxL + 12), $y, ($boxW - 24), ($sz.Height + 2))
           $g.DrawString($trimAl, $fAddr, $brush, $rAl, $sfCenter)
-          $y += $sz.Height + 1
+          $y += $sz.Height + 2
         }
       }
     }
     if ($phoneNo) {
-      $rPh = [System.Drawing.RectangleF]::new(($boxL + 10), ($y + 2), ($boxW - 20), 28)
+      $rPh = [System.Drawing.RectangleF]::new(($boxL + 12), ($y + 2), ($boxW - 24), 28)
       $g.DrawString("Phone No : $phoneNo", $fAddr, $brush, $rPh, $sfCenter)
-      $y += 32
+      $y += 30
     }
     $y += 6
 
-    # Line under header
-    $g.DrawLine($linePen, $boxL, $y, $boxR, $y)
-    $y += 10
-
-    # 3. GST NO
-    if ($gstNo) {
-      $g.DrawString("GST NO : $gstNo", $fMeta, $brush, ($boxL + 10), $y)
-      $y += 38
-      $g.DrawLine($linePen, $boxL, $y, $boxR, $y)
-      $y += 14
-    }
-
-    # 4. BILL : 8286    Date :  09-Dec-26 / 2:46PM
-    $g.DrawString("BILL : $billNo", $fMeta, $brush, ($boxL + 10), $y)
-    $rDate = [System.Drawing.RectangleF]::new(($boxL + 165), $y, ($boxW - 180), 32)
-    $g.DrawString("Date :  $dateTimeStr", $fMeta, $brush, $rDate, $sfRight)
-    $y += 42
+    # Divider under header
     $g.DrawLine($linePen, $boxL, $y, $boxR, $y)
     $y += 8
 
+    # 3. GST NO (with generous bottom whitespace matching target layout)
+    if ($gstNo) {
+      $g.DrawString("GST NO : $gstNo", $fMeta, $brush, ($boxL + 10), $y)
+      $y += 58
+      $g.DrawLine($linePen, $boxL, $y, $boxR, $y)
+      $y += 28
+    } else {
+      $y += 14
+    }
+
+    # 4. BILL : 8286    Date : 09-Dec-26 / 2:46PM (at bottom of top box, Date positioned cleanly)
+    $g.DrawString("BILL : $billNo", $fMeta, $brush, ($boxL + 10), $y)
+    $g.DrawString("Date :  $dateTimeStr", $fMeta, $brush, ($boxL + 175), $y)
+    $y += 36
+
+    # Close Top Box
+    $topBoxH = $y - $boxTop
+    $g.DrawRectangle($linePen, $boxL, $boxTop, $boxW, $topBoxH)
+
+    # White gap between Top Box and Bottom Box
+    $y += 24
+    $botTop = $y
+    $y += 6
+
+    # --- BOTTOM BOX ---
     # 5. Table Header: DESCRIPTION   QT   RT.   AMT
     $colDescX = $boxL + 10
-    $colDescW = 305
-    $colQtR   = $boxL + 345
-    $colRtR   = $boxL + 435
-    $colAmtR  = $boxR - 8
+    $colDescW = 285
+    $colQtR   = $boxL + 332
+    $colRtR   = $boxL + 422
+    $colAmtR  = $boxR - 12
 
     $g.DrawString('DESCRIPTION', $fTblHdr, $brush, [System.Drawing.RectangleF]::new($colDescX, $y, $colDescW, 34), $sfCenter)
     $g.DrawString('QT', $fTblHdr, $brush, [System.Drawing.RectangleF]::new(($colQtR - 50), $y, 50, 34), $sfRight)
@@ -422,11 +433,11 @@ function Build-BillBytes($data) {
 
       $sz = $g.MeasureString($nameUpper, $fItem, $colDescW, $sfLeft)
       $g.DrawString($nameUpper, $fItem, $brush, [System.Drawing.RectangleF]::new($colDescX, $y, $colDescW, ($sz.Height + 4)), $sfLeft)
-      $g.DrawString([string]$qty, $fItem, $brush, [System.Drawing.RectangleF]::new(($colQtR - 50), $y, 50, 28), $sfRight)
-      $g.DrawString($rateStr, $fItem, $brush, [System.Drawing.RectangleF]::new(($colRtR - 85), $y, 85, 28), $sfRight)
-      $g.DrawString($amtStr, $fItem, $brush, [System.Drawing.RectangleF]::new(($colAmtR - 105), $y, 105, 28), $sfRight)
+      $g.DrawString([string]$qty, $fItem, $brush, [System.Drawing.RectangleF]::new(($colQtR - 50), $y, 50, 30), $sfRight)
+      $g.DrawString($rateStr, $fItem, $brush, [System.Drawing.RectangleF]::new(($colRtR - 85), $y, 85, 30), $sfRight)
+      $g.DrawString($amtStr, $fItem, $brush, [System.Drawing.RectangleF]::new(($colAmtR - 105), $y, 105, 30), $sfRight)
 
-      $y += [Math]::Max(32, ($sz.Height + 10))
+      $y += [Math]::Max(38, ($sz.Height + 14))
     }
 
     $taxableTotal = [Math]::Round($taxableSum, 2)
@@ -444,17 +455,17 @@ function Build-BillBytes($data) {
     $y += 6
     $g.DrawString('TOTAL', $fSubTot, $brush, ($boxL + 10), $y)
     $g.DrawString($taxableTotalStr, $fSubTot, $brush, [System.Drawing.RectangleF]::new(($colAmtR - 160), $y, 160, 34), $sfRight)
-    $y += 36
+    $y += 38
 
     $g.DrawString("+SGST @ $taxableLabelStr", $fTax, $brush, ($boxL + 10), $y)
-    $g.DrawString('2.5%', $fTax, $brush, [System.Drawing.RectangleF]::new(($boxL + 230), $y, 90, 26), $sfRight)
+    $g.DrawString('2.5%', $fTax, $brush, [System.Drawing.RectangleF]::new(($boxL + 220), $y, 90, 26), $sfRight)
     $g.DrawString($sgstStr, $fTax, $brush, [System.Drawing.RectangleF]::new(($colAmtR - 130), $y, 130, 26), $sfRight)
-    $y += 26
+    $y += 28
 
     $g.DrawString("+CGST @ $taxableLabelStr", $fTax, $brush, ($boxL + 10), $y)
-    $g.DrawString('2.5%', $fTax, $brush, [System.Drawing.RectangleF]::new(($boxL + 230), $y, 90, 26), $sfRight)
+    $g.DrawString('2.5%', $fTax, $brush, [System.Drawing.RectangleF]::new(($boxL + 220), $y, 90, 26), $sfRight)
     $g.DrawString($cgstStr, $fTax, $brush, [System.Drawing.RectangleF]::new(($colAmtR - 130), $y, 130, 26), $sfRight)
-    $y += 32
+    $y += 34
 
     # Line before NET TOTAL
     $g.DrawLine($linePen, $boxL, $y, $boxR, $y)
@@ -473,11 +484,11 @@ function Build-BillBytes($data) {
     $g.DrawString('Thank You...Visit Again', $fFooter, $brush, [System.Drawing.RectangleF]::new($boxL, $y, $boxW, 34), $sfCenter)
     $y += 38
 
-    # Draw outer bounding rectangle around entire bill
-    $boxH = $y - $boxTop
-    $g.DrawRectangle($linePen, $boxL, $boxTop, $boxW, $boxH)
+    # Close Bottom Box
+    $botBoxH = $y - $botTop
+    $g.DrawRectangle($linePen, $boxL, $botTop, $boxW, $botBoxH)
 
-    $finalH = [int][Math]::Ceiling($y + 12)
+    $finalH = [int][Math]::Ceiling($y + 10)
     $cropped = Crop-Bitmap $canvas $finalH
     try {
       $drawerKick = ($data.openCashDrawer -eq $true)

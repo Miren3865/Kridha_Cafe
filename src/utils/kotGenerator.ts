@@ -580,63 +580,65 @@ export function generateBillPrintHtml(data: BillData): string {
       width: 100%;
       max-width: 80mm;
       margin: 0 auto;
-      padding: 1.5mm 3mm;
+      padding: 1.5mm 4.5mm;
       font-family: "Segoe UI", Roboto, Arial, sans-serif;
       color: #000;
       background: #fff;
-      font-size: 11.5px;
+      font-size: 11px;
       line-height: 1.3;
     }
     .bill-box {
       width: 100%;
-      border: 1.2px solid #000;
+      border: 1px solid #000;
+    }
+    .bill-gap {
+      height: 3.5mm;
     }
     .sec-header {
       text-align: center;
-      padding: 8px 6px 5px 6px;
-      border-bottom: 1.2px solid #000;
+      padding: 10px 6px 6px 6px;
+      border-bottom: 1px solid #000;
     }
     .token-no {
-      font-size: 20px;
-      font-weight: 900;
-      margin-bottom: 6px;
+      font-size: 19px;
+      font-weight: 800;
+      margin-bottom: 10px;
       color: #000;
     }
     .firm-name {
-      font-size: 14.5px;
+      font-size: 14px;
       font-weight: 800;
       text-transform: uppercase;
-      margin-bottom: 4px;
+      margin-bottom: 8px;
       color: #000;
     }
     .firm-address {
-      font-size: 11px;
+      font-size: 10.8px;
       font-weight: 500;
       line-height: 1.35;
       color: #000;
     }
     .firm-phone {
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 500;
       margin-top: 2px;
       color: #000;
     }
     .sec-gst {
-      padding: 4px 6px;
-      border-bottom: 1.2px solid #000;
-      font-size: 11.5px;
-      font-weight: 600;
+      padding: 5px 6px 14px 6px;
+      border-bottom: 1px solid #000;
+      font-size: 11px;
+      font-weight: 500;
       color: #000;
     }
     .sec-bill-meta {
-      padding: 6px 6px;
-      border-bottom: 1.2px solid #000;
+      padding: 14px 6px 5px 6px;
       display: flex;
-      justify-content: space-between;
+      justify-content: flex-start;
       align-items: center;
-      font-size: 11.5px;
-      font-weight: 600;
-      gap: 4px;
+      font-size: 11px;
+      font-weight: 500;
+      gap: 24px;
       color: #000;
     }
     table.bill-table {
@@ -644,16 +646,16 @@ export function generateBillPrintHtml(data: BillData): string {
       border-collapse: collapse;
     }
     table.bill-table thead th {
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 800;
       text-transform: uppercase;
-      padding: 4px 4px;
-      border-bottom: 1.2px solid #000;
+      padding: 4px 5px;
+      border-bottom: 1px solid #000;
       color: #000;
     }
     table.bill-table tbody td {
-      padding: 3.5px 4px;
-      font-size: 10.8px;
+      padding: 4.5px 5px;
+      font-size: 10.2px;
       font-weight: 500;
       vertical-align: top;
       color: #000;
@@ -661,7 +663,7 @@ export function generateBillPrintHtml(data: BillData): string {
     .col-desc {
       text-align: left;
       word-break: break-word;
-      width: 52%;
+      width: 53%;
     }
     .col-qt {
       text-align: right;
@@ -670,7 +672,7 @@ export function generateBillPrintHtml(data: BillData): string {
     }
     .col-rt {
       text-align: right;
-      width: 18%;
+      width: 17%;
       white-space: nowrap;
     }
     .col-amt {
@@ -679,13 +681,13 @@ export function generateBillPrintHtml(data: BillData): string {
       white-space: nowrap;
     }
     .sec-totals {
-      padding: 4px 6px 5px 6px;
+      padding: 5px 6px 6px 6px;
     }
     .total-sub-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 13.5px;
+      font-size: 13px;
       font-weight: 800;
       margin-bottom: 3px;
       color: #000;
@@ -693,28 +695,28 @@ export function generateBillPrintHtml(data: BillData): string {
     .gst-row {
       display: grid;
       grid-template-columns: 1fr 48px 60px;
-      font-size: 10.5px;
+      font-size: 10px;
       font-weight: 500;
-      line-height: 1.35;
+      line-height: 1.4;
       color: #000;
     }
     .gst-pct { text-align: right; }
     .gst-val { text-align: right; }
     .sec-net-total {
-      border-top: 1.2px solid #000;
-      border-bottom: 1.2px solid #000;
-      padding: 4px 6px;
+      border-top: 1px solid #000;
+      border-bottom: 1px solid #000;
+      padding: 5px 6px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 15.5px;
-      font-weight: 900;
+      font-size: 15px;
+      font-weight: 800;
       color: #000;
     }
     .sec-footer {
       padding: 4px 6px 5px 6px;
       text-align: center;
-      font-size: 12.5px;
+      font-size: 12px;
       font-weight: 800;
       color: #000;
     }
@@ -735,7 +737,11 @@ export function generateBillPrintHtml(data: BillData): string {
       <span>BILL : ${escapeHtml(billNo)}</span>
       <span>Date : &nbsp;${escapeHtml(dateTimeStr)}</span>
     </div>
+  </div>
 
+  <div class="bill-gap"></div>
+
+  <div class="bill-box">
     <table class="bill-table">
       <thead>
         <tr>
