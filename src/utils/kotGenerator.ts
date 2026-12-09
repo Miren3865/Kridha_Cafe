@@ -17,7 +17,6 @@ export interface KotData {
   items: KotItem[] | OrderItem[];
   notes?: string;
   paymentMethod?: string;
-  brand?: 'JB Cafe' | 'KUNAFA' | string;
   date?: string;
   time?: string;
   isDuplicate?: boolean;

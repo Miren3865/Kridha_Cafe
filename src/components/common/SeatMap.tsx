@@ -156,12 +156,12 @@ export const SeatMap: React.FC<SeatMapProps> = ({
         <div className="min-w-[780px] sm:min-w-[820px] w-full px-2 sm:px-0">
 
           {/* ════════════════════════════════════════════════════════
-              KUNAFA SECTION (Tables & Counter)
+              COUNTER SECTION (Tables & Counter)
               8-column layout (matching floor plan):
                 Cols 1-2: Smoking (Sm-2, Sm-1)
                 Col 3: Jhula (J-9)
                 Col 4: C (C-3, C-4)
-                Cols 5-8: Kunafa Counter & Tables (P-6..P-1, C-2, C-1, J-6, J-5)
+                Cols 5-8: Counter & Tables (P-6..P-1, C-2, C-1, J-6, J-5)
           ════════════════════════════════════════════════════════ */}
           <div className="grid grid-cols-8 gap-3 sm:gap-4 md:gap-5 w-full mb-6">
 
@@ -191,11 +191,11 @@ export const SeatMap: React.FC<SeatMapProps> = ({
               ]}
             />
 
-            {/* Col 5-8: Kunafa Counter badge + P / C / J tables */}
+            {/* Col 5-8: Counter badge + P / C / J tables */}
             <div className="col-span-4 flex flex-col items-center w-full">
-              {/* Kunafa counter badge */}
+              {/* Counter badge */}
               <div className="inline-flex items-center justify-center gap-1.5 px-4 py-1 rounded-lg border-2 border-rose-400 bg-rose-50 text-rose-900 text-xs font-black select-none cursor-default mb-1 w-full max-w-sm text-center shadow-xs">
-                🧁 Kunafa Counter
+                🧁 Counter
               </div>
 
               <div className="grid grid-cols-4 gap-3 sm:gap-4 md:gap-5 w-full">
@@ -222,7 +222,7 @@ export const SeatMap: React.FC<SeatMapProps> = ({
           </div>
 
           {/* ════════════════════════════════════════════════════════
-              JB CAFE FLOOR
+              KRIDHA CAFE FLOOR
               8-column layout (matching floor plan):
                 Col 1: Garden Left (G-6, G-5)
                 Col 2: Garden Main (G-7, J-10 above G-4, G-4 → G-1)
@@ -314,10 +314,10 @@ export const SeatMap: React.FC<SeatMapProps> = ({
             />
           </div>
 
-          {/* JB Counter — centered like in the image */}
+          {/* Counter — centered like in the image */}
           <div className="flex justify-center mt-5 mb-2">
             <div className="inline-flex items-center gap-2 px-8 py-2.5 rounded-xl border-2 border-amber-400 bg-amber-50 text-amber-900 text-xs sm:text-sm font-black select-none cursor-default tracking-widest shadow-xs">
-              🍽️  C O U N T E R  ( J B )
+              🍽️  C O U N T E R
             </div>
           </div>
 

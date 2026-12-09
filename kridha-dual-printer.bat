@@ -121,9 +121,255 @@ public class KridhaRasterRenderer {
     return cmd.ToArray();
   }
 }
+public class KridhaQr {
+  static readonly int[] EccPerBlock = new int[] { 10,16,26,18,24,16,18,22,22,26 };
+  static readonly int[] NumBlocks = new int[] { 1,1,1,2,2,4,4,4,5,5 };
+
+  static int RawModules(int v) {
+    int r = (16 * v + 128) * v + 64;
+    if (v >= 2) {
+      int a = v / 7 + 2;
+      r -= (25 * a - 10) * a - 55;
+      if (v >= 7) r -= 36;
+    }
+    return r;
+  }
+
+  static int Mul(int x, int y) {
+    int z = 0;
+    for (int i = 7; i >= 0; i--) {
+      z = (z << 1) ^ ((z >> 7) * 0x11D);
+      z ^= ((y >> i) & 1) * x;
+    }
+    return z & 0xFF;
+  }
+
+  static byte[] Rs(byte[] data, int d) {
+    int[] div = new int[d];
+    div[d - 1] = 1;
+    int root = 1;
+    for (int i = 0; i < d; i++) {
+      for (int j = 0; j < d; j++) {
+        div[j] = Mul(div[j], root);
+        if (j + 1 < d) div[j] ^= div[j + 1];
+      }
+      root = Mul(root, 2);
+    }
+    int[] res = new int[d];
+    foreach (byte b in data) {
+      int f = b ^ res[0];
+      for (int i = 0; i < d - 1; i++) res[i] = res[i + 1];
+      res[d - 1] = 0;
+      for (int i = 0; i < d; i++) res[i] ^= Mul(div[i], f);
+    }
+    byte[] o = new byte[d];
+    for (int i = 0; i < d; i++) o[i] = (byte)res[i];
+    return o;
+  }
+
+  static bool[,] mod;
+  static bool[,] fn;
+  static int size;
+
+  static void SetFn(int x, int y, bool dark) {
+    mod[y, x] = dark;
+    fn[y, x] = true;
+  }
+
+  static void DrawFormat(int mask) {
+    int data = (0 << 3) | mask; // ECC level M = 0
+    int rem = data;
+    for (int i = 0; i < 10; i++) rem = (rem << 1) ^ ((rem >> 9) * 0x537);
+    int bits = ((data << 10) | rem) ^ 0x5412;
+    for (int i = 0; i <= 5; i++) SetFn(8, i, ((bits >> i) & 1) != 0);
+    SetFn(8, 7, ((bits >> 6) & 1) != 0);
+    SetFn(8, 8, ((bits >> 7) & 1) != 0);
+    SetFn(7, 8, ((bits >> 8) & 1) != 0);
+    for (int i = 9; i < 15; i++) SetFn(14 - i, 8, ((bits >> i) & 1) != 0);
+    for (int i = 0; i < 8; i++) SetFn(size - 1 - i, 8, ((bits >> i) & 1) != 0);
+    for (int i = 8; i < 15; i++) SetFn(8, size - 15 + i, ((bits >> i) & 1) != 0);
+    SetFn(8, size - 8, true);
+  }
+
+  static void DrawFinder(int cx, int cy) {
+    for (int dy = -4; dy <= 4; dy++) {
+      for (int dx = -4; dx <= 4; dx++) {
+        int dist = Math.Max(Math.Abs(dx), Math.Abs(dy));
+        int xx = cx + dx, yy = cy + dy;
+        if (xx >= 0 && xx < size && yy >= 0 && yy < size) SetFn(xx, yy, dist != 2 && dist != 4);
+      }
+    }
+  }
+
+  static void DrawAlign(int cx, int cy) {
+    for (int dy = -2; dy <= 2; dy++)
+      for (int dx = -2; dx <= 2; dx++)
+        SetFn(cx + dx, cy + dy, Math.Max(Math.Abs(dx), Math.Abs(dy)) != 1);
+  }
+
+  static int[] AlignPos(int v) {
+    if (v == 1) return new int[0];
+    int n = v / 7 + 2;
+    int step = (v * 8 + n * 3 + 5) / (n * 4 - 4) * 2;
+    if ((v * 8 + n * 3 + 5) % (n * 4 - 4) != 0) step += 2;
+    int[] r = new int[n];
+    r[0] = 6;
+    int pos = size - 7;
+    for (int i = n - 1; i >= 1; i--) { r[i] = pos; pos -= step; }
+    return r;
+  }
+
+  static bool MaskBit(int m, int x, int y) {
+    switch (m) {
+      case 0: return (x + y) % 2 == 0;
+      case 1: return y % 2 == 0;
+      case 2: return x % 3 == 0;
+      case 3: return (x + y) % 3 == 0;
+      case 4: return (x / 3 + y / 2) % 2 == 0;
+      case 5: return x * y % 2 + x * y % 3 == 0;
+      case 6: return (x * y % 2 + x * y % 3) % 2 == 0;
+      default: return ((x + y) % 2 + x * y % 3) % 2 == 0;
+    }
+  }
+
+  static void ApplyMask(int m) {
+    for (int y = 0; y < size; y++)
+      for (int x = 0; x < size; x++)
+        if (!fn[y, x] && MaskBit(m, x, y)) mod[y, x] = !mod[y, x];
+  }
+
+  static int Penalty() {
+    int p = 0;
+    for (int pass = 0; pass < 2; pass++) {
+      for (int a = 0; a < size; a++) {
+        int run = 1;
+        for (int b = 1; b < size; b++) {
+          bool cur = pass == 0 ? mod[a, b] : mod[b, a];
+          bool prev = pass == 0 ? mod[a, b - 1] : mod[b - 1, a];
+          if (cur == prev) { run++; if (run == 5) p += 3; else if (run > 5) p++; }
+          else run = 1;
+        }
+      }
+    }
+    for (int y = 0; y < size - 1; y++)
+      for (int x = 0; x < size - 1; x++) {
+        bool c = mod[y, x];
+        if (c == mod[y, x + 1] && c == mod[y + 1, x] && c == mod[y + 1, x + 1]) p += 3;
+      }
+    int dark = 0;
+    for (int y = 0; y < size; y++) for (int x = 0; x < size; x++) if (mod[y, x]) dark++;
+    int total = size * size;
+    int k = (Math.Abs(dark * 20 - total * 10) + total - 1) / total - 1;
+    p += k * 10;
+    return p;
+  }
+
+  public static bool[,] Encode(string text) {
+    byte[] bytes = System.Text.Encoding.UTF8.GetBytes(text);
+    int v = 0;
+    for (int ver = 1; ver <= 10; ver++) {
+      int cap = RawModules(ver) / 8 - EccPerBlock[ver - 1] * NumBlocks[ver - 1];
+      int ccBits = ver <= 9 ? 8 : 16;
+      if (4 + ccBits + 8 * bytes.Length <= cap * 8) { v = ver; break; }
+    }
+    if (v == 0) throw new Exception("QR payload too long");
+    int rawCw = RawModules(v) / 8;
+    int eccLen = EccPerBlock[v - 1];
+    int nBlocks = NumBlocks[v - 1];
+    int dataCw = rawCw - eccLen * nBlocks;
+
+    List<int> bits = new List<int>();
+    Action<int, int> put = delegate(int val, int len) {
+      for (int i = len - 1; i >= 0; i--) bits.Add((val >> i) & 1);
+    };
+    put(4, 4);
+    put(bytes.Length, v <= 9 ? 8 : 16);
+    foreach (byte b in bytes) put(b, 8);
+    int term = Math.Min(4, dataCw * 8 - bits.Count);
+    put(0, term);
+    while (bits.Count % 8 != 0) bits.Add(0);
+    int padB = 0xEC;
+    while (bits.Count < dataCw * 8) { put(padB, 8); padB ^= 0xEC ^ 0x11; }
+    byte[] data = new byte[dataCw];
+    for (int i = 0; i < bits.Count; i++) data[i >> 3] |= (byte)(bits[i] << (7 - (i & 7)));
+
+    int numShort = nBlocks - rawCw % nBlocks;
+    int shortLen = rawCw / nBlocks;
+    List<byte[]> blocks = new List<byte[]>();
+    int k = 0;
+    for (int i = 0; i < nBlocks; i++) {
+      int datLen = shortLen - eccLen + (i < numShort ? 0 : 1);
+      byte[] dat = new byte[datLen];
+      Array.Copy(data, k, dat, 0, datLen);
+      k += datLen;
+      byte[] ecc = Rs(dat, eccLen);
+      byte[] blk = new byte[shortLen + 1];
+      Array.Copy(dat, 0, blk, 0, datLen);
+      Array.Copy(ecc, 0, blk, shortLen + 1 - eccLen, eccLen);
+      blocks.Add(blk);
+    }
+    List<byte> all = new List<byte>();
+    for (int i = 0; i < shortLen + 1; i++) {
+      for (int j = 0; j < nBlocks; j++) {
+        if (i != shortLen - eccLen || j >= numShort) all.Add(blocks[j][i]);
+      }
+    }
+    byte[] fin = all.ToArray();
+
+    size = v * 4 + 17;
+    mod = new bool[size, size];
+    fn = new bool[size, size];
+    for (int i = 0; i < size; i++) { SetFn(6, i, i % 2 == 0); SetFn(i, 6, i % 2 == 0); }
+    DrawFinder(3, 3); DrawFinder(size - 4, 3); DrawFinder(3, size - 4);
+    int[] ap = AlignPos(v);
+    for (int i = 0; i < ap.Length; i++)
+      for (int j = 0; j < ap.Length; j++) {
+        if ((i == 0 && j == 0) || (i == 0 && j == ap.Length - 1) || (i == ap.Length - 1 && j == 0)) continue;
+        DrawAlign(ap[i], ap[j]);
+      }
+    DrawFormat(0);
+    if (v >= 7) {
+      int rem = v;
+      for (int i = 0; i < 12; i++) rem = (rem << 1) ^ ((rem >> 11) * 0x1F25);
+      int vb = (v << 12) | rem;
+      for (int i = 0; i < 18; i++) {
+        bool bit = ((vb >> i) & 1) != 0;
+        int a = size - 11 + i % 3, b = i / 3;
+        SetFn(a, b, bit); SetFn(b, a, bit);
+      }
+    }
+
+    int idx = 0;
+    for (int right = size - 1; right >= 1; right -= 2) {
+      if (right == 6) right = 5;
+      for (int vert = 0; vert < size; vert++) {
+        for (int j = 0; j < 2; j++) {
+          int x = right - j;
+          bool upward = ((right + 1) & 2) == 0;
+          int y = upward ? size - 1 - vert : vert;
+          if (!fn[y, x] && idx < fin.Length * 8) {
+            mod[y, x] = ((fin[idx >> 3] >> (7 - (idx & 7))) & 1) != 0;
+            idx++;
+          }
+        }
+      }
+    }
+
+    int best = 0, bestP = int.MaxValue;
+    for (int m = 0; m < 8; m++) {
+      ApplyMask(m); DrawFormat(m);
+      int p = Penalty();
+      if (p < bestP) { bestP = p; best = m; }
+      ApplyMask(m);
+    }
+    ApplyMask(best); DrawFormat(best);
+    return mod;
+  }
+}
 "@
 
 $PAPER_WIDTH_PX = 576
+$UPI_ID_DEFAULT = 'vyapar.178777295867@hdfcbank'
 $PrinterCache = @{}
 
 function Sanitize-Ascii([string]$text) {
@@ -315,7 +561,7 @@ function Build-BillBytes($data) {
   $gstNo = if ($data.gstNumber) { (Sanitize-Ascii ([string]$data.gstNumber)).Trim() } else { '24ABCFK6606M1Z7' }
 
   $items = @($data.items)
-  $canvasH = [Math]::Max(1300, 980 + ($items.Count * 100))
+  $canvasH = [Math]::Max(1800, 1450 + ($items.Count * 100))
   $canvas = [System.Drawing.Bitmap]::new($PAPER_WIDTH_PX, $canvasH)
   $canvas.SetResolution(203, 203)
   $g = [System.Drawing.Graphics]::FromImage($canvas)
@@ -462,6 +708,31 @@ function Build-BillBytes($data) {
     $y = $yc + 24
 
     $g.DrawRectangle($linePen, $boxL, $bT, $boxW, ($y - $bT))
+
+    # ---------- BOX 4: UPI PAYMENT QR (amount pre-filled) ----------
+    $upiId = if ($data.upiId) { (Sanitize-Ascii ([string]$data.upiId)).Trim() } else { $UPI_ID_DEFAULT }
+    $upiUrl = "upi://pay?pa=$upiId&pn=" + [Uri]::EscapeDataString($firmName) + "&am=$netTotalStr&cu=INR&tn=" + [Uri]::EscapeDataString("Bill $billNo")
+    $qr = [KridhaQr]::Encode($upiUrl)
+    $qn = $qr.GetLength(0)
+    $qs = [int][Math]::Min(6, [Math]::Floor(300 / $qn))
+    $qpx = $qn * $qs
+    $qT = $y + 14
+    Draw-At $g 'SCAN & PAY' $fFooter $boxL ($qT + 26) $boxW 'C'
+    $qx = $boxL + [int](($boxW - $qpx) / 2)
+    $qy = $qT + 64
+    $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::None
+    $g.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::Half
+    for ($qrow = 0; $qrow -lt $qn; $qrow++) {
+      for ($qcol = 0; $qcol -lt $qn; $qcol++) {
+        if ($qr[$qrow, $qcol]) {
+          $g.FillRectangle([System.Drawing.Brushes]::Black, ($qx + $qcol * $qs), ($qy + $qrow * $qs), $qs, $qs)
+        }
+      }
+    }
+    $yc = $qy + $qpx + 30
+    Draw-At $g "Pay Rs. $netTotalStr" $fFooter $boxL $yc $boxW 'C'
+    $y = $yc + 26
+    $g.DrawRectangle($linePen, $boxL, $qT, $boxW, ($y - $qT))
 
     $finalH = [int][Math]::Ceiling($y + 12)
     $cropped = Crop-Bitmap $canvas $finalH

@@ -52,20 +52,17 @@ type AdminTab =
   | 'settings';
 
 export const AdminView: React.FC = () => {
-  const { currentUser, logout, stockItems, orders, filteredOrders, currentRole, showConfirm } = useCafe();
+  const { currentUser, logout, stockItems, orders, currentRole, showConfirm } = useCafe();
   const [activeTab, setActiveTab] = useState<AdminTab>(
     () => (localStorage.getItem('adminActiveTab') as AdminTab) || 'dashboard'
   );
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [posSubTab, setPosSubTab] = useState<'floor' | 'orders'>('floor');
   const [posSelectedTable, setPosSelectedTable] = useState<Table | null>(null);
-  const [posBrand, setPosBrand] = useState<'JB Cafe' | 'KUNAFA'>(
-    currentRole === 'admin_kunafa' ? 'KUNAFA' : 'JB Cafe'
-  );
 
   // Badge indicators
   const lowStockCount = stockItems.filter((s) => s.status === 'low' || s.status === 'out').length;
-  const activeOrdersCount = filteredOrders.filter(
+  const activeOrdersCount = orders.filter(
     (o) => o.status === 'new' || o.status === 'preparing' || o.status === 'ready'
   ).length;
   const counterActiveOrdersCount = orders.filter(
@@ -205,7 +202,7 @@ export const AdminView: React.FC = () => {
             <img src="/logo.png" alt="Logo" className="w-full h-full object-contain p-0.5" />
           </div>
           <div>
-            <span className="font-extrabold text-sm tracking-tight text-stone-900">JB PAVILION & CAFE</span>
+            <span className="font-extrabold text-sm tracking-tight text-stone-900">KRIDHA CAFE</span>
             <span className="text-[10px] text-amber-700/80 block -mt-0.5 uppercase tracking-widest font-bold">Artisanal Cafe Central</span>
           </div>
         </div>
@@ -228,27 +225,16 @@ export const AdminView: React.FC = () => {
         <div className="px-5 py-4 border-b border-stone-200 bg-stone-50/50 hidden md:block">
           <div className="text-[10px] font-bold text-amber-800/60 uppercase tracking-widest">Navigation</div>
           <div className="text-xs font-semibold text-stone-800 mt-0.5">
-            {currentRole === 'admin_kunafa' ? (
-              <span className="flex items-center space-x-1">
-                <span>KUNAFA Admin</span>
-                <span className="text-[9px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded-full font-bold border border-amber-200">KUNAFA</span>
-              </span>
-            ) : (
-              <span className="flex items-center space-x-1.5">
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                <span className="font-bold text-stone-900">Admin Management</span>
-              </span>
-            )}
+            <span className="flex items-center space-x-1.5">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+              <span className="font-bold text-stone-900">Admin Management</span>
+            </span>
           </div>
         </div>
 
         {/* 12 Navigation Items with distinctive pastel accents */}
         <nav className="flex-1 overflow-y-auto py-3 px-3 space-y-1">
           {NAV_ITEMS.map((item) => {
-            if (currentRole === 'admin_kunafa' && (item.id === 'tables' || item.id === 'salary')) {
-              return null;
-            }
-
             const isActive = activeTab === item.id;
 
             return (
@@ -330,8 +316,6 @@ export const AdminView: React.FC = () => {
             {posSelectedTable ? (
               <WaiterOrderTaking
                 table={posSelectedTable}
-                selectedBrand={currentRole === 'admin_kunafa' ? 'KUNAFA' : posBrand}
-                onBrandChange={currentRole === 'admin' ? setPosBrand : undefined}
                 onBack={() => setPosSelectedTable(null)}
                 onOrderSent={() => {
                   setPosSelectedTable(null);
@@ -405,8 +389,8 @@ export const AdminView: React.FC = () => {
         {activeTab === 'stock' && <AdminStock />}
         {activeTab === 'raw-material' && <AdminRawMaterial />}
         {activeTab === 'menu' && <AdminMenu />}
-        {activeTab === 'tables' && currentRole !== 'admin_kunafa' && <AdminTables />}
-        {activeTab === 'salary' && currentRole !== 'admin_kunafa' && <AdminSalary />}
+        {activeTab === 'tables' && <AdminTables />}
+        {activeTab === 'salary' && <AdminSalary />}
         {activeTab === 'users' && <AdminUsers />}
         {activeTab === 'reports' && <AdminReports />}
         {activeTab === 'settings' && <AdminSettings />}

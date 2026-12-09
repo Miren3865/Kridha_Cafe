@@ -16,8 +16,7 @@ import {
 import { sendTestPrintBoth, checkLocalDualPrinterService } from '../../utils/printerService';
 
 export const AdminSettings: React.FC = () => {
-  const { resetDemoData, settings, updateSettings, currentRole, isAutoPrintStation, toggleAutoPrintStation } = useCafe();
-  const isKunafaAdmin = currentRole === 'admin_kunafa';
+  const { resetDemoData, settings, updateSettings, isAutoPrintStation, toggleAutoPrintStation } = useCafe();
   const [resetDone, setResetDone] = useState(false);
   const [showIpGuide, setShowIpGuide] = useState(false);
 
@@ -87,15 +86,13 @@ export const AdminSettings: React.FC = () => {
             <Coffee className="w-4 h-4 text-amber-600" />
             <span>Café Profile</span>
           </h3>
-          {!isKunafaAdmin && (
-            <button
+                      <button
               onClick={handleSaveProfile}
               disabled={isSaving}
               className="px-4 py-1.5 bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-700 hover:to-amber-800 disabled:opacity-50 text-white font-bold text-xs rounded-xl shadow-xs transition-colors"
             >
               {isSaving ? 'Saving...' : 'Save Settings'}
             </button>
-          )}
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
@@ -105,8 +102,7 @@ export const AdminSettings: React.FC = () => {
               type="text"
               value={profile.cafeName}
               onChange={(e) => setProfile({ ...profile, cafeName: e.target.value })}
-              disabled={isKunafaAdmin}
-              className={`w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl font-bold text-stone-800 focus:outline-hidden focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition-all ${isKunafaAdmin ? 'opacity-70 cursor-not-allowed' : ''}`}
+              className={`w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl font-bold text-stone-800 focus:outline-hidden focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition-all`}
             />
           </div>
 
@@ -131,8 +127,7 @@ export const AdminSettings: React.FC = () => {
                     reader.readAsDataURL(file);
                   }
                 }}
-                disabled={isKunafaAdmin}
-                className={`w-full text-sm text-stone-600 file:mr-3 file:py-1.5 file:px-4 file:rounded-full file:border file:border-amber-300 file:text-xs file:font-bold file:bg-amber-100 file:text-amber-900 hover:file:bg-amber-200 file:cursor-pointer transition-all ${isKunafaAdmin ? 'opacity-70 cursor-not-allowed' : ''}`}
+                className={`w-full text-sm text-stone-600 file:mr-3 file:py-1.5 file:px-4 file:rounded-full file:border file:border-amber-300 file:text-xs file:font-bold file:bg-amber-100 file:text-amber-900 hover:file:bg-amber-200 file:cursor-pointer transition-all`}
               />
             </div>
           </div>
@@ -143,8 +138,7 @@ export const AdminSettings: React.FC = () => {
               type="text"
               value={profile.currencySymbol}
               onChange={(e) => setProfile({ ...profile, currencySymbol: e.target.value })}
-              disabled={isKunafaAdmin}
-              className={`w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl font-bold text-stone-800 focus:outline-hidden focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition-all ${isKunafaAdmin ? 'opacity-70 cursor-not-allowed' : ''}`}
+              className={`w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl font-bold text-stone-800 focus:outline-hidden focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition-all`}
             />
           </div>
 
@@ -154,8 +148,7 @@ export const AdminSettings: React.FC = () => {
               type="text"
               value={profile.outletTerminal}
               onChange={(e) => setProfile({ ...profile, outletTerminal: e.target.value })}
-              disabled={isKunafaAdmin}
-              className={`w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl font-medium text-stone-700 focus:outline-hidden focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition-all ${isKunafaAdmin ? 'opacity-70 cursor-not-allowed' : ''}`}
+              className={`w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl font-medium text-stone-700 focus:outline-hidden focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition-all`}
             />
           </div>
 
@@ -165,9 +158,8 @@ export const AdminSettings: React.FC = () => {
               type="text"
               value={profile.cafePhone ?? ''}
               onChange={(e) => setProfile({ ...profile, cafePhone: e.target.value })}
-              disabled={isKunafaAdmin}
               placeholder="9723442203"
-              className={`w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl font-bold text-stone-800 focus:outline-hidden focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition-all ${isKunafaAdmin ? 'opacity-70 cursor-not-allowed' : ''}`}
+              className={`w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl font-bold text-stone-800 focus:outline-hidden focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition-all`}
             />
           </div>
 
@@ -177,9 +169,8 @@ export const AdminSettings: React.FC = () => {
               type="text"
               value={profile.gstNumber ?? ''}
               onChange={(e) => setProfile({ ...profile, gstNumber: e.target.value })}
-              disabled={isKunafaAdmin}
               placeholder="24ABCFK6606M1Z7"
-              className={`w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl font-mono font-bold text-stone-800 focus:outline-hidden focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition-all ${isKunafaAdmin ? 'opacity-70 cursor-not-allowed' : ''}`}
+              className={`w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl font-mono font-bold text-stone-800 focus:outline-hidden focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition-all`}
             />
           </div>
 
@@ -189,9 +180,8 @@ export const AdminSettings: React.FC = () => {
               type="text"
               value={profile.cafeAddress ?? ''}
               onChange={(e) => setProfile({ ...profile, cafeAddress: e.target.value })}
-              disabled={isKunafaAdmin}
               placeholder="51/54, Dharmanandan Farm, Dabholi Char Rasta, Ved Road, Surat"
-              className={`w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl font-medium text-stone-700 focus:outline-hidden focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition-all ${isKunafaAdmin ? 'opacity-70 cursor-not-allowed' : ''}`}
+              className={`w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl font-medium text-stone-700 focus:outline-hidden focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition-all`}
             />
           </div>
 
@@ -201,16 +191,14 @@ export const AdminSettings: React.FC = () => {
               type="text"
               value={profile.taxConfig}
               onChange={(e) => setProfile({ ...profile, taxConfig: e.target.value })}
-              disabled={isKunafaAdmin}
-              className={`w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl font-medium text-stone-700 focus:outline-hidden focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition-all ${isKunafaAdmin ? 'opacity-70 cursor-not-allowed' : ''}`}
+              className={`w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl font-medium text-stone-700 focus:outline-hidden focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition-all`}
             />
           </div>
         </div>
       </div>
 
       {/* TVS RP 3200 LITE Thermal Printer Card */}
-      {!isKunafaAdmin && (
-        <div className="bg-white border border-stone-200/90 rounded-2xl p-6 shadow-xs space-y-6">
+              <div className="bg-white border border-stone-200/90 rounded-2xl p-6 shadow-xs space-y-6">
           {/* Header */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-stone-100">
             <div className="flex items-start gap-3.5">
@@ -442,11 +430,9 @@ export const AdminSettings: React.FC = () => {
             )}
           </div>
         </div>
-      )}
 
-      {/* Seed Materials Card - Hidden for Kunafa Admin */}
-      {!isKunafaAdmin && (
-        <div className="bg-white border border-stone-200/90 rounded-2xl p-5 shadow-xs space-y-4">
+      {/* Seed Materials Card */}
+              <div className="bg-white border border-stone-200/90 rounded-2xl p-5 shadow-xs space-y-4">
           <div className="flex items-start justify-between">
             <div>
               <h3 className="font-extrabold text-stone-900 text-sm flex items-center space-x-2">
@@ -511,7 +497,6 @@ export const AdminSettings: React.FC = () => {
             <span>Seed Materials Now</span>
           </button>
         </div>
-      )}
 
     </div>
   );

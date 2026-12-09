@@ -7,7 +7,7 @@ import { CustomSelect } from '../common/CustomSelect';
 import { useModalClose } from '../../hooks/useModalClose';
 
 export const AdminUsers: React.FC = () => {
-  const { users, addUser, updateUser, deleteUser, toggleUserStatus, showConfirm, currentRole } = useCafe();
+  const { users, addUser, updateUser, deleteUser, toggleUserStatus, showConfirm } = useCafe();
 
   const [showAddModal, setShowAddModal] = useState(false);
   const [editingUserId, setEditingUserId] = useState<string | null>(null);
@@ -17,7 +17,6 @@ export const AdminUsers: React.FC = () => {
   const [password, setPassword] = useState('');
   const [phone, setPhone] = useState('');
   const [role, setRole] = useState<UserRole>('waiter');
-  const [brand, setBrand] = useState<'JB Cafe' | 'KUNAFA'>('JB Cafe');
 
   const handleCloseModal = () => {
     setShowAddModal(false);
@@ -34,15 +33,12 @@ export const AdminUsers: React.FC = () => {
     setIsSubmitting(true);
     try {
       const trimmedPhone = phone.trim();
-      const brandPayload = ['waiter', 'others'].includes(role) ? { brand } : { brand: undefined };
-
       const ok = editingUserId
         ? await updateUser(editingUserId, {
             name: name.trim(),
             email: email.trim(),
             phone: trimmedPhone || undefined,
             role,
-            ...brandPayload,
           })
         : await addUser(
             {
@@ -51,7 +47,6 @@ export const AdminUsers: React.FC = () => {
               ...(trimmedPhone ? { phone: trimmedPhone } : {}),
               role,
               status: 'active',
-              ...(['waiter', 'others'].includes(role) ? { brand } : {}),
             },
             password
           );
@@ -75,7 +70,6 @@ export const AdminUsers: React.FC = () => {
     setEmail(usr.email);
     setPhone(usr.phone || '');
     setRole(usr.role);
-    setBrand(usr.brand || (currentRole === 'admin_kunafa' ? 'KUNAFA' : 'JB Cafe'));
     setShowAddModal(true);
   };
 
@@ -86,7 +80,6 @@ export const AdminUsers: React.FC = () => {
     setPassword('');
     setPhone('');
     setRole('waiter');
-    setBrand(currentRole === 'admin_kunafa' ? 'KUNAFA' : 'JB Cafe');
     setShowAddModal(true);
   };
 
@@ -97,12 +90,6 @@ export const AdminUsers: React.FC = () => {
           label: 'Admin',
           icon: <Shield className="w-3.5 h-3.5 text-purple-600" />,
           cls: 'bg-purple-50 text-purple-800 border-purple-200',
-        };
-      case 'admin_kunafa':
-        return {
-          label: 'Admin (KUNAFA)',
-          icon: <Shield className="w-3.5 h-3.5 text-rose-600" />,
-          cls: 'bg-rose-50 text-rose-800 border-rose-200',
         };
       case 'cook':
         return {
@@ -131,12 +118,7 @@ export const AdminUsers: React.FC = () => {
     }
   };
 
-  const displayedUsers = users.filter((usr) => {
-    if (currentRole === 'admin_kunafa') {
-      return usr.role === 'admin_kunafa' || usr.brand === 'KUNAFA';
-    }
-    return true;
-  });
+  const displayedUsers = users;
 
   return (
     <div className="space-y-6">
@@ -166,7 +148,6 @@ export const AdminUsers: React.FC = () => {
                 <th className="pb-2.5">Staff Name</th>
                 <th className="pb-2.5">Email / Login ID</th>
                 <th className="pb-2.5">Role</th>
-                {currentRole !== 'admin_kunafa' && <th className="pb-2.5">Brand</th>}
                 <th className="pb-2.5">Status</th>
                 <th className="pb-2.5 text-right">Actions</th>
               </tr>
@@ -193,21 +174,6 @@ export const AdminUsers: React.FC = () => {
                         <span>{roleBadge.label}</span>
                       </span>
                     </td>
-                    {currentRole !== 'admin_kunafa' && (
-                      <td className="py-3">
-                        {['waiter', 'others'].includes(usr.role) ? (
-                          <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold border uppercase tracking-wider ${
-                            usr.brand === 'KUNAFA' 
-                              ? 'bg-rose-50 text-rose-700 border-rose-200' 
-                              : 'bg-amber-50 text-amber-700 border-amber-200'
-                          }`}>
-                            {usr.brand || 'JB Cafe'}
-                          </span>
-                        ) : (
-                          <span className="text-stone-300">-</span>
-                        )}
-                      </td>
-                    )}
                     <td className="py-3">
                       <span
                         className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
@@ -345,29 +311,11 @@ export const AdminUsers: React.FC = () => {
                     options={[
                       { value: 'waiter', label: 'Waiter (Mobile Terminal)' },
                       { value: 'others', label: 'Others (Limited Access)' },
-                      ...(currentRole !== 'admin_kunafa'
-                        ? [
-                            { value: 'admin', label: 'Admin (Full Management)' },
-                            { value: 'admin_kunafa', label: 'Admin (KUNAFA)' },
-                          ]
-                        : []),
+                      { value: 'admin', label: 'Admin (Full Management)' },
                     ]}
                   />
                 </div>
 
-                {['waiter', 'others'].includes(role) && currentRole !== 'admin_kunafa' && (
-                  <div>
-                    <label className="block font-semibold text-stone-700 mb-1">Associated Brand *</label>
-                    <CustomSelect
-                      value={brand}
-                      onChange={(val) => setBrand(val as 'JB Cafe' | 'KUNAFA')}
-                      options={[
-                        { value: 'JB Cafe', label: 'JB Cafe' },
-                        { value: 'KUNAFA', label: 'KUNAFA' },
-                      ]}
-                    />
-                  </div>
-                )}
 
                 <div>
                   <label className="block font-semibold text-stone-700 mb-1">Phone Number (Optional)</label>

@@ -16,12 +16,9 @@ import { getCafeBusinessDate, getCafeYesterdayDate } from '../../utils/dateUtils
 type DateFilter = 'All Time' | 'Today' | 'Yesterday' | 'This Week' | 'This Month' | 'Custom Date';
 
 export const AdminSales: React.FC = () => {
-  const { filteredOrders: orders, menuItems, currentRole } = useCafe();
+  const { orders } = useCafe();
   const [selectedFilter, setSelectedFilter] = useState<DateFilter>('All Time');
   const [customDate, setCustomDate] = useState(getCafeBusinessDate());
-  const [brandFilter, setBrandFilter] = useState<'All' | 'JB Cafe' | 'KUNAFA'>(
-    currentRole === 'admin_kunafa' ? 'KUNAFA' : 'All'
-  );
   const [isFiltersOpen, setIsFiltersOpen] = useState(false);
 
   const todayStr = getCafeBusinessDate();
@@ -49,16 +46,8 @@ export const AdminSales: React.FC = () => {
       finalOrders = completed.filter((o) => o.date === customDate);
     }
 
-    if (brandFilter !== 'All') {
-      const kunafaItemNames = new Set(menuItems.filter(m => m.brand === 'KUNAFA').map(m => m.name));
-      finalOrders = finalOrders.filter(o => {
-        const hasKunafa = o.items.some(i => kunafaItemNames.has(i.name));
-        return brandFilter === 'KUNAFA' ? hasKunafa : !hasKunafa;
-      });
-    }
-
     return finalOrders;
-  }, [orders, selectedFilter, customDate, todayStr, yesterdayStr, brandFilter, menuItems])
+  }, [orders, selectedFilter, customDate, todayStr, yesterdayStr])
   .sort((a, b) => {
     const numA = parseInt(a.orderNumber.replace(/[^0-9]/g, ''), 10) || 0;
     const numB = parseInt(b.orderNumber.replace(/[^0-9]/g, ''), 10) || 0;
@@ -131,29 +120,6 @@ export const AdminSales: React.FC = () => {
                   </div>
                 </div>
 
-                {currentRole !== 'admin_kunafa' && (
-                  <div className="p-3 bg-stone-50/50">
-                    <p className="text-[10px] uppercase tracking-widest text-stone-400 font-bold mb-2 px-2">Brand</p>
-                    <div className="flex flex-col space-y-1">
-                      {(['All', 'JB Cafe', 'KUNAFA'] as const).map((b) => (
-                        <button
-                          key={b}
-                          onClick={() => {
-                            setBrandFilter(b);
-                            setIsFiltersOpen(false);
-                          }}
-                          className={`text-left px-3 py-2 rounded-lg text-xs font-semibold transition-all ${
-                            brandFilter === b
-                              ? 'bg-stone-200 text-stone-900'
-                              : 'text-stone-500 hover:bg-stone-100'
-                          }`}
-                        >
-                          {b}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
               </div>
             </>
           )}
@@ -243,7 +209,6 @@ export const AdminSales: React.FC = () => {
             <thead>
               <tr className="border-b border-stone-200 text-stone-400 font-semibold uppercase text-[11px] tracking-wider">
                 <th className="pb-2.5">Order</th>
-                {currentRole !== 'admin_kunafa' && <th className="pb-2.5">Brand</th>}
                 <th className="pb-2.5">Date</th>
                 <th className="pb-2.5">Time</th>
                 <th className="pb-2.5">Table</th>
@@ -262,23 +227,6 @@ export const AdminSales: React.FC = () => {
                 return (
                   <tr key={ord.id} className="table-row-interactive hover:bg-stone-50/80 transition-colors">
                     <td className="py-3 font-mono font-bold text-stone-900">{ord.orderNumber}</td>
-                    {currentRole !== 'admin_kunafa' && (
-                      <td className="py-3 font-semibold text-stone-700">
-                        {(() => {
-                          const kunafaItemNames = new Set(menuItems.filter(m => m.brand === 'KUNAFA').map(m => m.name));
-                          const isKunafa = ord.items.some(i => kunafaItemNames.has(i.name));
-                          return (
-                            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
-                              isKunafa
-                                ? 'bg-rose-50 text-rose-800 border-rose-200/80'
-                                : 'bg-amber-50 text-amber-800 border-amber-200/80'
-                            }`}>
-                              {isKunafa ? 'KUNAFA' : 'JB Cafe'}
-                            </span>
-                          );
-                        })()}
-                      </td>
-                    )}
                     <td className="py-3 text-stone-500">{dateDisplay}</td>
                     <td className="py-3 text-stone-500">{timeDisplay}</td>
                     <td className="py-3 font-semibold">{ord.tableNumber}</td>

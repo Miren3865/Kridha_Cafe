@@ -1,4 +1,4 @@
-export type UserRole = 'admin' | 'admin_kunafa' | 'waiter' | 'others';
+export type UserRole = 'admin' | 'waiter' | 'others';
 
 export interface User {
   id: string;
@@ -9,7 +9,6 @@ export interface User {
   avatar?: string;
   phone?: string;
   requiresPasswordChange?: boolean;
-  brand?: 'JB Cafe' | 'KUNAFA';
 }
 
 export type TableStatus = 'available' | 'occupied' | 'preparing' | 'ready' | 'served';
@@ -50,11 +49,8 @@ export type MenuItemCategory =
   | 'Cheesecake'
   | 'Cookie Tin'
   | 'Coffee Tiramisu'
-  | 'Kunafa'
   | 'Dessert Can'
   | 'Chocolate Bowl'
-  | 'Baklava'
-  | 'Kunafa Cheese Bomb'
   | 'Bombolinis'
   | 'Chocolate Bar';
 
@@ -71,7 +67,6 @@ export interface MenuItem {
   category: Exclude<MenuItemCategory, 'All'>;
   price: number;
   available: boolean;
-  brand?: 'JB Cafe' | 'KUNAFA';
   description?: string;
   image?: string;
   ingredients: RecipeIngredient[];
@@ -122,7 +117,6 @@ export interface Material {
   unit: string;
   minThreshold: number;
   costPerUnit: number;
-  brand?: 'JB Cafe' | 'KUNAFA';
 }
 
 export interface StockBalance {
@@ -131,7 +125,6 @@ export interface StockBalance {
   available: number;
   status: 'good' | 'low' | 'out';
   lastRestocked?: string;
-  brand?: 'JB Cafe' | 'KUNAFA';
 }
 
 export interface StockItem {
@@ -143,7 +136,6 @@ export interface StockItem {
   costPerUnit: number;
   status: 'good' | 'low' | 'out';
   lastRestocked?: string;
-  brand?: 'JB Cafe' | 'KUNAFA';
 }
 
 export interface StockUsageEntry {
@@ -192,7 +184,6 @@ export interface Expense {
   category: ExpenseCategory;
   date: string;
   note?: string;
-  brand?: 'JB Cafe' | 'KUNAFA';
 }
 
 export interface CafeNotification {

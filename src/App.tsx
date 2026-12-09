@@ -58,7 +58,7 @@ const MainAppContent: React.FC = () => {
       ) : (
         <div className="flex-1 flex flex-col min-h-0">
           {currentRole === 'waiter' && <WaiterView />}
-          {(currentRole === 'admin' || currentRole === 'admin_kunafa') && <AdminView />}
+          {(currentRole === 'admin') && <AdminView />}
           {(currentRole === 'others' || (currentRole as string) === 'cook') && (
             <div className="flex-1 flex items-center justify-center p-8 text-center text-stone-500">
               <p>Your role ({currentRole}) does not have dashboard access.</p>

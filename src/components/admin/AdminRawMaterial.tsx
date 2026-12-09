@@ -38,12 +38,10 @@ export const AdminRawMaterial: React.FC = () => {
     updateMaterial,
     deleteMaterial,
     showConfirm,
-    currentRole,
   } = useCafe();
 
   // Search, Filters & View Mode
   const [searchQuery, setSearchQuery] = useState('');
-  const [brandFilter, setBrandFilter] = useState<'All' | 'JB Cafe' | 'KUNAFA'>('All');
   const [unitFilter, setUnitFilter] = useState('All');
   const [statusFilter, setStatusFilter] = useState<'All' | 'good' | 'low' | 'out'>('All');
   const [sortBy, setSortBy] = useState<string>('name-asc');
@@ -61,9 +59,6 @@ export const AdminRawMaterial: React.FC = () => {
   const [newMaterialUnit, setNewMaterialUnit] = useState('KG');
   const [newMaterialMinThreshold, setNewMaterialMinThreshold] = useState('5');
   const [newMaterialCost, setNewMaterialCost] = useState('100');
-  const [newMaterialBrand, setNewMaterialBrand] = useState<'JB Cafe' | 'KUNAFA'>(
-    currentRole === 'admin_kunafa' ? 'KUNAFA' : 'JB Cafe'
-  );
   const [newMaterialOpeningStock, setNewMaterialOpeningStock] = useState('0');
 
   // Edit Material Form State
@@ -72,7 +67,6 @@ export const AdminRawMaterial: React.FC = () => {
   const [editUnit, setEditUnit] = useState('KG');
   const [editMinThreshold, setEditMinThreshold] = useState('5');
   const [editCost, setEditCost] = useState('100');
-  const [editBrand, setEditBrand] = useState<'JB Cafe' | 'KUNAFA'>('JB Cafe');
 
   // Copy ID feedback state
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -92,7 +86,6 @@ export const AdminRawMaterial: React.FC = () => {
         unit: mat?.unit || st.unit,
         costPerUnit: mat?.costPerUnit ?? st.costPerUnit,
         minThreshold: mat?.minThreshold ?? st.minThreshold,
-        brand: mat?.brand || st.brand || 'JB Cafe',
       };
     });
   }, [stockItems, materials]);
@@ -106,21 +99,10 @@ export const AdminRawMaterial: React.FC = () => {
     return Array.from(set).sort();
   }, [enrichedMaterials]);
 
-  // Brand-aware filtering
+  // Filtering
   const filteredMaterials = useMemo(() => {
     return enrichedMaterials
       .filter((item) => {
-        // Role check
-        if (currentRole === 'admin_kunafa' && item.brand !== 'KUNAFA') {
-          return false;
-        }
-
-        // Brand filter
-        if (brandFilter !== 'All') {
-          if (brandFilter === 'JB Cafe' && item.brand !== 'JB Cafe') return false;
-          if (brandFilter === 'KUNAFA' && item.brand !== 'KUNAFA') return false;
-        }
-
         // Unit filter
         if (unitFilter !== 'All' && item.unit !== unitFilter) {
           return false;
@@ -131,14 +113,13 @@ export const AdminRawMaterial: React.FC = () => {
           return false;
         }
 
-        // Search Query (matches name, id, unit, brand)
+        // Search Query (matches name, id, unit)
         if (searchQuery.trim()) {
           const q = searchQuery.toLowerCase().trim();
           const matchName = item.name.toLowerCase().includes(q);
           const matchId = item.id.toLowerCase().includes(q);
           const matchUnit = item.unit.toLowerCase().includes(q);
-          const matchBrand = (item.brand || '').toLowerCase().includes(q);
-          if (!matchName && !matchId && !matchUnit && !matchBrand) {
+          if (!matchName && !matchId && !matchUnit) {
             return false;
           }
         }
@@ -165,15 +146,10 @@ export const AdminRawMaterial: React.FC = () => {
             return 0;
         }
       });
-  }, [enrichedMaterials, currentRole, brandFilter, unitFilter, statusFilter, searchQuery, sortBy]);
+  }, [enrichedMaterials, unitFilter, statusFilter, searchQuery, sortBy]);
 
   // Overview metrics
-  const totalItemsCount = currentRole === 'admin_kunafa'
-    ? enrichedMaterials.filter((m) => m.brand === 'KUNAFA').length
-    : enrichedMaterials.length;
-
-  const jbCafeCount = enrichedMaterials.filter((m) => m.brand === 'JB Cafe' || !m.brand).length;
-  const kunafaCount = enrichedMaterials.filter((m) => m.brand === 'KUNAFA').length;
+  const totalItemsCount = enrichedMaterials.length;
 
   const totalInventoryValue = filteredMaterials.reduce(
     (sum, m) => sum + m.available * m.costPerUnit,
@@ -217,14 +193,12 @@ export const AdminRawMaterial: React.FC = () => {
         ? ((parseFloat(newMaterialOpeningStock) || 0) <= 0 ? 'out' : 'low')
         : 'good',
       lastRestocked: new Date().toISOString().split('T')[0],
-      brand: currentRole === 'admin_kunafa' ? 'KUNAFA' : newMaterialBrand,
     });
 
     setNewMaterialName('');
     setNewMaterialMinThreshold('5');
     setNewMaterialCost('100');
     setNewMaterialOpeningStock('0');
-    setNewMaterialBrand(currentRole === 'admin_kunafa' ? 'KUNAFA' : 'JB Cafe');
     setShowCreateModal(false);
   };
 
@@ -236,7 +210,6 @@ export const AdminRawMaterial: React.FC = () => {
     setEditUnit(item.unit);
     setEditMinThreshold(item.minThreshold.toString());
     setEditCost(item.costPerUnit.toString());
-    setEditBrand(item.brand || 'JB Cafe');
     setShowEditModal(true);
   };
 
@@ -250,7 +223,6 @@ export const AdminRawMaterial: React.FC = () => {
       unit: editUnit,
       minThreshold: parseFloat(editMinThreshold) || 0,
       costPerUnit: parseFloat(editCost) || 0,
-      brand: editBrand,
     });
 
     setShowEditModal(false);
@@ -284,14 +256,9 @@ export const AdminRawMaterial: React.FC = () => {
             <h2 className="text-xl font-extrabold text-stone-900 tracking-tight">
               RAW MATERIAL MANAGEMENT
             </h2>
-            {currentRole === 'admin_kunafa' && (
-              <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
-                KUNAFA Only
-              </span>
-            )}
           </div>
           <p className="text-xs text-stone-500 mt-0.5">
-            Catalog of raw ingredients, measurement units, purchase cost benchmarks, safety limits, and brand classification
+            Catalog of raw ingredients, measurement units, purchase cost benchmarks, safety limits
           </p>
         </div>
 
@@ -327,16 +294,16 @@ export const AdminRawMaterial: React.FC = () => {
                 type="button"
                 onClick={() => setIsFilterOpen(!isFilterOpen)}
                 className={`w-full sm:w-auto justify-center btn-interactive px-3 py-2 border rounded-xl text-xs font-bold shadow-2xs flex items-center space-x-1.5 transition-all cursor-pointer ${
-                  isFilterOpen || unitFilter !== 'All' || statusFilter !== 'All' || sortBy !== 'name-asc' || (brandFilter !== 'All' && currentRole !== 'admin_kunafa')
+                  isFilterOpen || unitFilter !== 'All' || statusFilter !== 'All' || sortBy !== 'name-asc'
                     ? 'bg-indigo-50 text-indigo-700 border-indigo-200 shadow-xs'
                     : 'bg-white hover:bg-stone-50 text-stone-700 border-stone-200'
                 }`}
               >
                 <Filter className="w-3.5 h-3.5 text-stone-500" />
                 <span>Filter</span>
-                {((unitFilter !== 'All' ? 1 : 0) + (statusFilter !== 'All' ? 1 : 0) + (sortBy !== 'name-asc' ? 1 : 0) + (brandFilter !== 'All' && currentRole !== 'admin_kunafa' ? 1 : 0)) > 0 && (
+                {((unitFilter !== 'All' ? 1 : 0) + (statusFilter !== 'All' ? 1 : 0) + (sortBy !== 'name-asc' ? 1 : 0)) > 0 && (
                   <span className="w-4 h-4 rounded-full bg-indigo-600 text-white text-[10px] flex items-center justify-center font-bold">
-                    {(unitFilter !== 'All' ? 1 : 0) + (statusFilter !== 'All' ? 1 : 0) + (sortBy !== 'name-asc' ? 1 : 0) + (brandFilter !== 'All' && currentRole !== 'admin_kunafa' ? 1 : 0)}
+                    {(unitFilter !== 'All' ? 1 : 0) + (statusFilter !== 'All' ? 1 : 0) + (sortBy !== 'name-asc' ? 1 : 0)}
                   </span>
                 )}
               </button>
@@ -356,14 +323,13 @@ export const AdminRawMaterial: React.FC = () => {
                           Filter & View
                         </h4>
                       </div>
-                      {((unitFilter !== 'All' ? 1 : 0) + (statusFilter !== 'All' ? 1 : 0) + (sortBy !== 'name-asc' ? 1 : 0) + (brandFilter !== 'All' && currentRole !== 'admin_kunafa' ? 1 : 0)) > 0 && (
+                      {((unitFilter !== 'All' ? 1 : 0) + (statusFilter !== 'All' ? 1 : 0) + (sortBy !== 'name-asc' ? 1 : 0)) > 0 && (
                         <button
                           type="button"
                           onClick={() => {
                             setUnitFilter('All');
                             setStatusFilter('All');
                             setSortBy('name-asc');
-                            setBrandFilter('All');
                           }}
                           className="text-[11px] font-bold text-rose-600 hover:text-rose-700 cursor-pointer"
                         >
@@ -405,50 +371,7 @@ export const AdminRawMaterial: React.FC = () => {
                       </div>
                     </div>
 
-                    {/* Brand Filter (if not locked to admin_kunafa) */}
-                    {currentRole !== 'admin_kunafa' && (
-                      <div>
-                        <label className="text-[10px] font-bold text-stone-400 uppercase tracking-wider block mb-1.5">
-                          Brand
-                        </label>
-                        <div className="grid grid-cols-3 gap-1 p-1 bg-stone-100 rounded-xl text-xs">
-                          <button
-                            type="button"
-                            onClick={() => setBrandFilter('All')}
-                            className={`py-1 px-2 rounded-lg font-bold transition-all text-center cursor-pointer ${
-                              brandFilter === 'All'
-                                ? 'bg-white text-stone-900 shadow-2xs'
-                                : 'text-stone-500 hover:text-stone-800'
-                            }`}
-                          >
-                            All ({enrichedMaterials.length})
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setBrandFilter('JB Cafe')}
-                            className={`py-1 px-2 rounded-lg font-bold transition-all text-center cursor-pointer ${
-                              brandFilter === 'JB Cafe'
-                                ? 'bg-amber-100 text-amber-900 shadow-2xs'
-                                : 'text-stone-500 hover:text-stone-800'
-                            }`}
-                          >
-                            JB Cafe ({jbCafeCount})
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setBrandFilter('KUNAFA')}
-                            className={`py-1 px-2 rounded-lg font-bold transition-all text-center cursor-pointer ${
-                              brandFilter === 'KUNAFA'
-                                ? 'bg-rose-100 text-rose-900 shadow-2xs'
-                                : 'text-stone-500 hover:text-stone-800'
-                            }`}
-                          >
-                            Kunafa ({kunafaCount})
-                          </button>
-                        </div>
-                      </div>
-                    )}
-
+                
                     {/* Unit Filter */}
                     <div>
                       <label className="text-[10px] font-bold text-stone-400 uppercase tracking-wider block mb-1">
@@ -609,19 +532,13 @@ export const AdminRawMaterial: React.FC = () => {
       </div>
 
       {/* Active Filter Chips (if any applied) */}
-      {(unitFilter !== 'All' || statusFilter !== 'All' || (brandFilter !== 'All' && currentRole !== 'admin_kunafa') || searchQuery) && (
+      {(unitFilter !== 'All' || statusFilter !== 'All' || searchQuery) && (
         <div className="flex items-center flex-wrap gap-2 text-xs">
           <span className="text-stone-400 text-[11px] font-semibold">Active filters:</span>
           {searchQuery && (
             <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full bg-stone-100 text-stone-700 font-bold border border-stone-200">
               <span>"{searchQuery}"</span>
               <button type="button" onClick={() => setSearchQuery('')} className="hover:text-stone-900 ml-1 cursor-pointer">×</button>
-            </span>
-          )}
-          {brandFilter !== 'All' && currentRole !== 'admin_kunafa' && (
-            <span className="inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-800 font-bold border border-amber-200">
-              <span>Brand: {brandFilter}</span>
-              <button type="button" onClick={() => setBrandFilter('All')} className="hover:text-amber-950 ml-1 cursor-pointer">×</button>
             </span>
           )}
           {unitFilter !== 'All' && (
@@ -640,7 +557,6 @@ export const AdminRawMaterial: React.FC = () => {
             type="button"
             onClick={() => {
               setSearchQuery('');
-              setBrandFilter('All');
               setUnitFilter('All');
               setStatusFilter('All');
               setSortBy('name-asc');
@@ -662,11 +578,10 @@ export const AdminRawMaterial: React.FC = () => {
               ? `No materials matched "${searchQuery}". Try clearing filters or search terms.`
               : 'No materials are listed currently.'}
           </p>
-          {(searchQuery || brandFilter !== 'All' || unitFilter !== 'All' || statusFilter !== 'All') && (
+          {(searchQuery || unitFilter !== 'All' || statusFilter !== 'All') && (
             <button
               onClick={() => {
                 setSearchQuery('');
-                setBrandFilter('All');
                 setUnitFilter('All');
                 setStatusFilter('All');
               }}
@@ -700,15 +615,6 @@ export const AdminRawMaterial: React.FC = () => {
                       <div className="min-w-0">
                         <h4 className="font-bold text-stone-900 text-sm truncate">{item.name}</h4>
                         <div className="flex items-center gap-1.5 mt-0.5">
-                          <span
-                            className={`text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded ${
-                              item.brand === 'KUNAFA'
-                                ? 'bg-amber-100 text-amber-800 border border-amber-200'
-                                : 'bg-stone-100 text-stone-700 border border-stone-200'
-                            }`}
-                          >
-                            {item.brand || 'JB Cafe'}
-                          </span>
                           <span className="text-[10px] text-stone-400 font-mono">
                             Unit: {item.unit}
                           </span>
@@ -813,7 +719,7 @@ export const AdminRawMaterial: React.FC = () => {
                         onClick={() => handleOpenDetail(item)}
                         className="hover:bg-stone-50/70 transition-colors cursor-pointer group"
                       >
-                        {/* Name & Brand */}
+                        {/* Name */}
                         <td className="py-3 px-4">
                           <div className="flex items-center space-x-2.5">
                             <div className="w-8 h-8 rounded-xl bg-stone-100 border border-stone-200 flex items-center justify-center font-black text-stone-600 text-xs shrink-0 group-hover:bg-indigo-50 group-hover:text-indigo-600 group-hover:border-indigo-200 transition-colors">
@@ -830,17 +736,6 @@ export const AdminRawMaterial: React.FC = () => {
                                     {recipesUsing.length} recipes
                                   </span>
                                 )}
-                              </div>
-                              <div className="flex items-center space-x-1 mt-0.5">
-                                <span
-                                  className={`text-[9px] font-black uppercase tracking-wider px-1.5 py-0.2 rounded-md ${
-                                    item.brand === 'KUNAFA'
-                                      ? 'bg-amber-100 text-amber-800 border border-amber-200'
-                                      : 'bg-stone-100 text-stone-600 border border-stone-200'
-                                  }`}
-                                >
-                                  {item.brand || 'JB Cafe'}
-                                </span>
                               </div>
                             </div>
                           </div>
@@ -951,17 +846,8 @@ export const AdminRawMaterial: React.FC = () => {
                 className="bg-white border border-stone-200/90 hover:border-indigo-300 rounded-2xl p-4 shadow-2xs hover:shadow-md transition-all cursor-pointer flex flex-col justify-between group space-y-3"
               >
                 <div>
-                  {/* Top Row: Brand & Status */}
+                  {/* Top Row: Status */}
                   <div className="flex items-center justify-between mb-2">
-                    <span
-                      className={`text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md ${
-                        item.brand === 'KUNAFA'
-                          ? 'bg-amber-100 text-amber-800 border border-amber-200'
-                          : 'bg-stone-100 text-stone-700 border border-stone-200'
-                      }`}
-                    >
-                      {item.brand || 'JB Cafe'}
-                    </span>
 
                     {isOut ? (
                       <span className="inline-flex items-center space-x-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">
@@ -1183,23 +1069,6 @@ export const AdminRawMaterial: React.FC = () => {
                   </div>
                 </div>
 
-                {currentRole !== 'admin_kunafa' ? (
-                  <div>
-                    <label className="block font-semibold text-stone-700 mb-1">Brand Classification *</label>
-                    <CustomSelect
-                      value={newMaterialBrand}
-                      onChange={(val) => setNewMaterialBrand(val as 'JB Cafe' | 'KUNAFA')}
-                      options={[
-                        { value: 'JB Cafe', label: 'JB Cafe' },
-                        { value: 'KUNAFA', label: 'KUNAFA' },
-                      ]}
-                    />
-                  </div>
-                ) : (
-                  <div className="p-2.5 bg-amber-50 rounded-xl text-xs text-amber-800 font-semibold border border-amber-200">
-                    Brand pinned to KUNAFA automatically.
-                  </div>
-                )}
 
                 <div className="p-3 bg-indigo-50/50 rounded-xl text-xs text-stone-500 border border-indigo-100/50">
                   This new material will immediately be registered in the <span className="font-semibold text-indigo-700">materials</span> collection and be available for recipes and inventory management.
@@ -1302,19 +1171,6 @@ export const AdminRawMaterial: React.FC = () => {
                   />
                 </div>
 
-                {currentRole !== 'admin_kunafa' && (
-                  <div>
-                    <label className="block font-semibold text-stone-700 mb-1">Brand Classification *</label>
-                    <CustomSelect
-                      value={editBrand}
-                      onChange={(val) => setEditBrand(val as 'JB Cafe' | 'KUNAFA')}
-                      options={[
-                        { value: 'JB Cafe', label: 'JB Cafe' },
-                        { value: 'KUNAFA', label: 'KUNAFA' },
-                      ]}
-                    />
-                  </div>
-                )}
 
                 <div className="pt-2 flex items-center justify-end space-x-2">
                   <button
@@ -1346,15 +1202,6 @@ export const AdminRawMaterial: React.FC = () => {
               <div className="px-6 py-5 bg-stone-900 text-white flex items-center justify-between">
                 <div>
                   <div className="flex items-center space-x-2">
-                    <span
-                      className={`text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md ${
-                        selectedMaterial.brand === 'KUNAFA'
-                          ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-                          : 'bg-stone-700 text-stone-200'
-                      }`}
-                    >
-                      {selectedMaterial.brand || 'JB Cafe'}
-                    </span>
                     <span className="text-stone-400 text-xs">Specification Sheet</span>
                   </div>
                   <h3 className="font-black text-xl text-white mt-1">

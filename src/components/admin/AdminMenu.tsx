@@ -31,60 +31,20 @@ const CATEGORIES: Exclude<MenuItemCategory, 'All'>[] = [
   'Cheesecake',
   'Cookie Tin',
   'Coffee Tiramisu',
-  'Kunafa',
   'Dessert Can',
   'Chocolate Bowl',
-  'Baklava',
-  'Kunafa Cheese Bomb',
   'Bombolinis',
   'Chocolate Bar',
 ];
-
-const KUNAFA_CATEGORIES: Exclude<MenuItemCategory, 'All'>[] = [
-  'Sizzling Brownie',
-  'Cheesecake',
-  'Cookie Tin',
-  'Coffee Tiramisu',
-  'Kunafa',
-  'Dessert Can',
-  'Chocolate Bowl',
-  'Baklava',
-  'Kunafa Cheese Bomb',
-  'Bombolinis',
-  'Chocolate Bar',
-];
-
-const JB_CAFE_CATEGORIES: Exclude<MenuItemCategory, 'All'>[] = CATEGORIES.filter(
-  (c) => !KUNAFA_CATEGORIES.includes(c)
-);
 
 export const AdminMenu: React.FC = () => {
-  const { filteredMenuItems: menuItems, addMenuItem, updateMenuItem, toggleMenuItemAvailability, stockItems, brandFilter, currentRole } = useCafe();
+  const { menuItems, addMenuItem, updateMenuItem, toggleMenuItemAvailability, stockItems } = useCafe();
 
   const [activeCategory, setActiveCategory] = useState<string>('All');
-  const [listBrandFilter, setListBrandFilter] = useState<'All' | 'JB Cafe' | 'KUNAFA'>(
-    currentRole === 'admin_kunafa' ? 'KUNAFA' : 'All'
-  );
   const [showAddModal, setShowAddModal] = useState(false);
   const [editingItem, setEditingItem] = useState<MenuItem | null>(null);
 
-  // Filter categories shown in top pills according to the selected brand
-  const displayedCategories = useMemo(() => {
-    if (currentRole === 'admin_kunafa' || listBrandFilter === 'KUNAFA') {
-      return KUNAFA_CATEGORIES;
-    }
-    if (listBrandFilter === 'JB Cafe') {
-      return JB_CAFE_CATEGORIES;
-    }
-    return CATEGORIES;
-  }, [currentRole, listBrandFilter]);
-
-  // Reset activeCategory if it does not exist in the newly displayed categories
-  useEffect(() => {
-    if (activeCategory !== 'All' && !displayedCategories.includes(activeCategory as any)) {
-      setActiveCategory('All');
-    }
-  }, [displayedCategories, activeCategory]);
+  const displayedCategories = CATEGORIES;
 
   // Form State
   const [name, setName] = useState('');
@@ -92,31 +52,20 @@ export const AdminMenu: React.FC = () => {
   const [image, setImage] = useState('');
   const [price, setPrice] = useState('');
   const [description, setDescription] = useState('');
-  const [brand, setBrand] = useState<'JB Cafe' | 'KUNAFA'>('JB Cafe');
   const [ingredients, setIngredients] = useState<RecipeIngredient[]>([]);
 
-  const modalCategories = useMemo(() => {
-    return brand === 'KUNAFA' ? KUNAFA_CATEGORIES : JB_CAFE_CATEGORIES;
-  }, [brand]);
+  const modalCategories = CATEGORIES;
 
   const handleCloseModal = () => setShowAddModal(false);
   useModalClose(handleCloseModal, showAddModal);
 
   const filteredItems = menuItems.filter(
-    (item) => {
-      const matchesCat = activeCategory === 'All' || item.category === activeCategory;
-      const isItemKunafa = item.brand === 'KUNAFA' || KUNAFA_CATEGORIES.includes(item.category as any);
-      const itemBrand = isItemKunafa ? 'KUNAFA' : (item.brand || 'JB Cafe');
-      const matchesBrand = listBrandFilter === 'All' || itemBrand === listBrandFilter;
-      return matchesCat && matchesBrand;
-    }
+    (item) => activeCategory === 'All' || item.category === activeCategory
   );
 
   const handleOpenAdd = () => {
-    const defaultBrand = listBrandFilter === 'KUNAFA' || brandFilter === 'KUNAFA' ? 'KUNAFA' : 'JB Cafe';
-    const defaultCat = defaultBrand === 'KUNAFA' ? 'Kunafa' : 'Tea & Coffee';
+    const defaultCat = 'Tea & Coffee';
     setName('');
-    setBrand(defaultBrand);
     setCategory(defaultCat);
     setImage(getCategoryImageUrl(defaultCat));
     setPrice('');
@@ -133,7 +82,6 @@ export const AdminMenu: React.FC = () => {
     setImage(getMenuItemImage(item));
     setPrice(item.price.toString());
     setDescription(item.description || '');
-    setBrand(item.brand || 'JB Cafe');
     setIngredients(item.ingredients || []);
     setShowAddModal(true);
   };
@@ -155,7 +103,6 @@ export const AdminMenu: React.FC = () => {
         category,
         price: parseFloat(price) || 0,
         description: description.trim() || "",
-        brand,
         image: finalImage,
         ingredients: parsedIngredients,
       });
@@ -166,7 +113,6 @@ export const AdminMenu: React.FC = () => {
         price: parseFloat(price) || 0,
         available: true,
         description: description.trim() || "",
-        brand,
         image: finalImage,
         ingredients: parsedIngredients,
       });
@@ -210,7 +156,7 @@ export const AdminMenu: React.FC = () => {
             const isCatActive = activeCategory === cat;
             let activeColor = 'bg-amber-100 text-amber-900 border-amber-300';
             if (cat.includes('Coffee') || cat.includes('Tea')) activeColor = 'bg-amber-100 text-amber-900 border-amber-300';
-            else if (cat.includes('Kunafa') || cat.includes('Dessert') || cat.includes('Cheesecake') || cat.includes('Brownie')) activeColor = 'bg-rose-100 text-rose-900 border-rose-300';
+            else if (cat.includes('Dessert') || cat.includes('Cheesecake') || cat.includes('Brownie')) activeColor = 'bg-rose-100 text-rose-900 border-rose-300';
             else if (cat.includes('Pizza') || cat.includes('Pasta')) activeColor = 'bg-yellow-100 text-yellow-900 border-yellow-300';
             else if (cat.includes('Burger') || cat.includes('Sandwich') || cat.includes('Frankie') || cat.includes('Fries')) activeColor = 'bg-orange-100 text-orange-900 border-orange-300';
             else if (cat.includes('Shake') || cat.includes('Mocktail') || cat.includes('Drink')) activeColor = 'bg-sky-100 text-sky-900 border-sky-300';
@@ -232,31 +178,6 @@ export const AdminMenu: React.FC = () => {
           })}
         </div>
 
-        {/* Brand Filter */}
-        {currentRole !== 'admin_kunafa' && (
-          <div className="flex bg-[#FAF7F2] border border-[#EFE7DA] p-1 rounded-xl w-full sm:w-auto shrink-0">
-            {(['All', 'JB Cafe', 'KUNAFA'] as const).map((b) => (
-              <button
-                key={b}
-                onClick={() => {
-                  setListBrandFilter(b);
-                  setActiveCategory('All');
-                }}
-                className={`btn-interactive flex-1 sm:flex-none px-4 py-1.5 text-[11px] font-bold rounded-lg transition-all ${
-                  listBrandFilter === b
-                    ? b === 'KUNAFA'
-                      ? 'bg-rose-100 text-rose-900 shadow-2xs border border-rose-200'
-                      : b === 'JB Cafe'
-                      ? 'bg-amber-100 text-amber-900 shadow-2xs border border-amber-200'
-                      : 'bg-white text-stone-900 shadow-2xs'
-                    : 'text-stone-500 hover:text-stone-700'
-                }`}
-              >
-                {b}
-              </button>
-            ))}
-          </div>
-        )}
       </div>
 
       {/* Menu Cards Grid */}
@@ -293,16 +214,6 @@ export const AdminMenu: React.FC = () => {
                     <span className="text-[10px] font-bold uppercase tracking-wider text-amber-800 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200">
                       {item.category}
                     </span>
-                    {item.brand === 'KUNAFA' && (
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-rose-800 bg-rose-50 px-2 py-0.5 rounded-md border border-rose-200">
-                        KUNAFA
-                      </span>
-                    )}
-                    {(item.brand === 'JB Cafe' || !item.brand) && (
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-amber-800 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200">
-                        JB CAFE
-                      </span>
-                    )}
                   </div>
                   <h3 className="font-extrabold text-stone-900 text-base mt-1.5 leading-snug">{item.name}</h3>
                 </div>
@@ -377,33 +288,6 @@ export const AdminMenu: React.FC = () => {
                     placeholder="e.g. Flat White, Club Sandwich..."
                     className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl focus:ring-1 focus:ring-amber-500 focus:outline-hidden"
                   />
-                </div>
-
-                <div>
-                  <label className="block font-semibold text-stone-700 mb-1">Brand</label>
-                  {brandFilter === 'KUNAFA' ? (
-                    <div className="w-full px-3 py-2 bg-amber-50 border border-amber-200 rounded-xl text-amber-800 font-bold text-xs flex items-center space-x-2">
-                      <span>🟡 KUNAFA</span>
-                      <span className="text-stone-400 font-normal">(locked to your brand)</span>
-                    </div>
-                  ) : (
-                    <CustomSelect
-                      value={brand}
-                      onChange={(val) => {
-                        const newBrand = val as 'JB Cafe' | 'KUNAFA';
-                        setBrand(newBrand);
-                        const targetCats = newBrand === 'KUNAFA' ? KUNAFA_CATEGORIES : JB_CAFE_CATEGORIES;
-                        if (!targetCats.includes(category)) {
-                          setCategory(targetCats[0]);
-                          setImage(getCategoryImageUrl(targetCats[0]));
-                        }
-                      }}
-                      options={[
-                        { value: 'JB Cafe', label: 'JB Cafe' },
-                        { value: 'KUNAFA', label: 'KUNAFA' },
-                      ]}
-                    />
-                  )}
                 </div>
 
                 <div className="grid grid-cols-2 gap-3">
@@ -495,7 +379,6 @@ export const AdminMenu: React.FC = () => {
                                 setIngredients(newIngs);
                               }}
                               options={stockItems
-                                .filter((s) => brand === 'KUNAFA' ? s.brand === 'KUNAFA' : (s.brand === 'JB Cafe' || !s.brand))
                                 .map((s) => ({ value: s.id, label: `${s.name} (${s.unit})` }))}
                               placeholder="Select Material"
                               placement="top"

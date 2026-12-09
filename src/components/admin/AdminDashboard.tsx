@@ -18,22 +18,9 @@ interface AdminDashboardProps {
 }
 
 export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) => {
-  const { filteredOrders: allOrders, menuItems, expenses, stockItems, tables, staffMembers, upaadRecords, salaryHistory, currentRole } = useCafe();
+  const { orders, expenses, stockItems, tables, staffMembers, upaadRecords, salaryHistory } = useCafe();
 
-  const [brandFilter, setBrandFilter] = useState<'All' | 'JB Cafe' | 'KUNAFA'>(
-    currentRole === 'admin_kunafa' ? 'KUNAFA' : 'All'
-  );
   const [currentPage, setCurrentPage] = useState(1);
-
-  // Filter orders by brand
-  const orders = React.useMemo(() => {
-    if (brandFilter === 'All') return allOrders;
-    const kunafaItemNames = new Set(menuItems.filter(m => m.brand === 'KUNAFA').map(m => m.name));
-    return allOrders.filter(o => {
-      const hasKunafa = o.items.some(i => kunafaItemNames.has(i.name));
-      return brandFilter === 'KUNAFA' ? hasKunafa : !hasKunafa;
-    });
-  }, [allOrders, brandFilter, menuItems]);
 
   const todayBusinessDate = getCafeBusinessDate();
   // When it is after 5 PM, orders placed during this calendar day (before 5 PM)
@@ -51,18 +38,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
     (!o.date || o.date === todayBusinessDate || o.date === calendarTodayStr)
   );
 
-  // Refined total sales based on brand filter (only summing the relevant items)
-  const todaySales = completedOrders.reduce((sum, o) => {
-    if (brandFilter === 'All') return sum + o.total;
-
-    if (brandFilter === 'KUNAFA') {
-      const kunafaItemNames = new Set(menuItems.filter(m => m.brand === 'KUNAFA').map(m => m.name));
-      return sum + o.items.filter(i => kunafaItemNames.has(i.name)).reduce((s, i) => s + (i.price * i.quantity), 0);
-    } else {
-      const jbItemNames = new Set(menuItems.filter(m => m.brand === 'JB Cafe').map(m => m.name));
-      return sum + o.items.filter(i => jbItemNames.has(i.name)).reduce((s, i) => s + (i.price * i.quantity), 0);
-    }
-  }, 0);
+  const todaySales = completedOrders.reduce((sum, o) => sum + o.total, 0);
 
   const activeOrders = orders.filter(
     (o) => o.status === 'new' || o.status === 'preparing' || o.status === 'ready' || o.status === 'served'
@@ -148,19 +124,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
     }
 
     if (hour >= 8 && hour <= 20) {
-      // Extract brand-specific total if needed, or use order total
-      let salesToAdd = o.total;
-
-      // If filtering by KUNAFA, only sum KUNAFA items
-      if (brandFilter === 'KUNAFA') {
-        const kunafaItemNames = new Set(menuItems.filter(m => m.brand === 'KUNAFA').map(m => m.name));
-        salesToAdd = o.items.filter(i => kunafaItemNames.has(i.name)).reduce((sum, i) => sum + (i.price * i.quantity), 0);
-      } else if (brandFilter === 'JB Cafe') {
-        const jbItemNames = new Set(menuItems.filter(m => m.brand === 'JB Cafe').map(m => m.name));
-        salesToAdd = o.items.filter(i => jbItemNames.has(i.name)).reduce((sum, i) => sum + (i.price * i.quantity), 0);
-      }
-
-      hourlySales[hour - 8] += salesToAdd;
+      hourlySales[hour - 8] += o.total;
     }
   });
   const maxSaleHour = Math.max(...hourlySales, 1);
@@ -178,23 +142,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
           <p className="text-xs text-stone-500">Overview of today's cafe operations and metrics</p>
         </div>
 
-        {/* Brand Filter */}
-        {currentRole !== 'admin_kunafa' && (
-          <div className="flex bg-stone-100 p-1 rounded-xl w-full sm:w-auto">
-            {(['All', 'JB Cafe', 'KUNAFA'] as const).map((b) => (
-              <button
-                key={b}
-                onClick={() => setBrandFilter(b)}
-                className={`flex-1 sm:flex-none px-4 py-1.5 text-[11px] font-bold rounded-lg transition-all ${brandFilter === b
-                  ? 'bg-white text-stone-900 shadow-xs'
-                  : 'text-stone-500 hover:text-stone-700'
-                  }`}
-              >
-                {b}
-              </button>
-            ))}
-          </div>
-        )}
       </div>
 
       {/* Top Section: Multi-colored Pastel Cafe Metric Cards */}
@@ -277,7 +224,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
                 <thead className="bg-stone-50 text-[10px] uppercase tracking-wider text-stone-400 font-bold">
                   <tr>
                     <th className="px-5 py-3">Order</th>
-                    {currentRole !== 'admin_kunafa' && <th className="px-5 py-3">Brand</th>}
                     <th className="px-5 py-3">Table</th>
                     <th className="px-5 py-3">Waiter</th>
                     <th className="px-5 py-3">Items</th>
@@ -298,22 +244,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
                         <td className="px-5 py-4 font-bold text-stone-900 font-mono">
                           {ord.orderNumber}
                         </td>
-                        {currentRole !== 'admin_kunafa' && (
-                          <td className="px-5 py-4 font-semibold text-stone-700">
-                            {(() => {
-                              const kunafaItemNames = new Set(menuItems.filter(m => m.brand === 'KUNAFA').map(m => m.name));
-                              const isKunafa = ord.items.some(i => kunafaItemNames.has(i.name));
-                              return (
-                                <span className={`px-2 py-0.5 rounded-full text-[10px] ${isKunafa
-                                  ? 'bg-amber-100 text-amber-800'
-                                  : 'bg-stone-100 text-stone-800'
-                                  }`}>
-                                  {isKunafa ? 'KUNAFA' : 'JB Cafe'}
-                                </span>
-                              );
-                            })()}
-                          </td>
-                        )}
                         <td className="px-5 py-4 text-stone-700">{ord.tableNumber}</td>
                         <td className="px-5 py-4 text-stone-600">{ord.waiterName}</td>
                         <td className="px-5 py-4 text-stone-600 max-w-[180px] truncate" title={summary}>
@@ -379,8 +309,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
           </div>
 
           {/* 17. Upcoming Salaries Section (Moved here from right column) */}
-          {currentRole !== 'admin_kunafa' && (
-            <div className="bg-white p-5 rounded-2xl border border-stone-200 shadow-sm flex flex-col flex-1">
+                      <div className="bg-white p-5 rounded-2xl border border-stone-200 shadow-sm flex flex-col flex-1">
               <div className="flex items-center justify-between">
                 <h3 className="font-bold text-stone-900 text-sm">Upcoming Salaries</h3>
                 <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
@@ -415,14 +344,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
                 View Staff Salary
               </button>
             </div>
-          )}
         </div>
 
         {/* Right Column: Table Availability + Dark Stock Alert Card (Col 4) */}
         <div className="w-full lg:w-1/3 flex flex-col gap-6">
           {/* Table Availability Card */}
-          {currentRole !== 'admin_kunafa' && (
-            <div className="bg-white p-5 rounded-2xl border border-stone-200 shadow-sm">
+                      <div className="bg-white p-5 rounded-2xl border border-stone-200 shadow-sm">
               <div className="flex items-center justify-between mb-4">
                 <h2 className="font-bold text-stone-800">Table Availability</h2>
                 <button
@@ -487,10 +414,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
                 })}
               </div>
             </div>
-          )}
 
           {/* Light Cafe Stock Inventory Alert Card */}
-          <div className={`bg-gradient-to-br from-amber-50/90 via-[#FFFDF7] to-orange-50/60 text-stone-800 p-5 rounded-2xl border border-amber-200/80 shadow-2xs flex flex-col ${currentRole === 'admin_kunafa' ? 'flex-1' : ''}`}>
+          <div className={`bg-gradient-to-br from-amber-50/90 via-[#FFFDF7] to-orange-50/60 text-stone-800 p-5 rounded-2xl border border-amber-200/80 shadow-2xs flex flex-col`}>
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center space-x-2">
                 <AlertTriangle className="w-4 h-4 text-amber-600" />
@@ -529,8 +455,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
           </div>
 
           {/* 16. Staff Salary Summary Card (Section 16) */}
-          {currentRole !== 'admin_kunafa' && (
-            <div className="bg-white p-5 rounded-2xl border border-stone-200 shadow-sm flex flex-col flex-1">
+                      <div className="bg-white p-5 rounded-2xl border border-stone-200 shadow-sm flex flex-col flex-1">
               <div className="flex items-center justify-between">
                 <div>
                   <h3 className="font-bold text-stone-900 text-sm">Staff Salary</h3>
@@ -569,7 +494,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
                 </div>
               </div>
             </div>
-          )}
 
           {/* Upcoming Salaries was moved to the left column */}
         </div>

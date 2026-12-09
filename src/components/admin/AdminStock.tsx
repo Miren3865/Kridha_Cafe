@@ -26,7 +26,7 @@ import { CustomSelect } from '../common/CustomSelect';
 import { useModalClose } from '../../hooks/useModalClose';
 
 export const AdminStock: React.FC = () => {
-  const { stockItems, addStock, useStock, todayStockUsage, materialUsageLogs, currentRole } = useCafe();
+  const { stockItems, addStock, useStock, todayStockUsage, materialUsageLogs } = useCafe();
 
   const [showAddStockModal, setShowAddStockModal] = useState(false);
   const [showUseStockModal, setShowUseStockModal] = useState(false);
@@ -46,23 +46,16 @@ export const AdminStock: React.FC = () => {
   // Material Usage Log filter
   const [selectedMaterialFilter, setSelectedMaterialFilter] = useState('all');
 
-  // Brand Filter for main admin
-  const [listBrandFilter, setListBrandFilter] = useState<'All' | 'JB Cafe' | 'KUNAFA'>('All');
-
   // Search query for materials
   const [searchQuery, setSearchQuery] = useState('');
 
   useModalClose(() => setShowUseStockModal(false), showUseStockModal);
   useModalClose(() => setShowAddStockModal(false), showAddStockModal);
 
-  // Filtered Stock Items based on brand toggle and search query
-  const filteredStockItems = stockItems.filter(st => {
-    const matchesBrand = listBrandFilter === 'All' 
-      ? true 
-      : (listBrandFilter === 'JB Cafe' ? (st.brand === 'JB Cafe' || !st.brand) : st.brand === 'KUNAFA');
-    const matchesSearch = st.name.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesBrand && matchesSearch;
-  });
+  // Filtered Stock Items based on search query
+  const filteredStockItems = stockItems.filter(st =>
+    st.name.toLowerCase().includes(searchQuery.toLowerCase())
+  );
 
   // Overview metrics
   const totalItems = filteredStockItems.length;
@@ -375,24 +368,6 @@ export const AdminStock: React.FC = () => {
               />
             </div>
 
-            {/* Brand Filter */}
-            {currentRole !== 'admin_kunafa' && (
-              <div className="flex bg-stone-100 p-1 rounded-xl w-full sm:w-auto shrink-0">
-                {(['All', 'JB Cafe', 'KUNAFA'] as const).map((b) => (
-                  <button
-                    key={b}
-                    onClick={() => setListBrandFilter(b)}
-                    className={`flex-1 sm:flex-none px-4 py-1.5 text-[11px] font-bold rounded-lg transition-all ${
-                      listBrandFilter === b
-                        ? 'bg-white text-stone-900 shadow-xs'
-                        : 'text-stone-500 hover:text-stone-700'
-                    }`}
-                  >
-                    {b}
-                  </button>
-                ))}
-              </div>
-            )}
           </div>
         </div>
 
@@ -415,11 +390,6 @@ export const AdminStock: React.FC = () => {
                   <td className="py-3 font-bold text-stone-900">
                     <div className="flex flex-col">
                       <span>{st.name}</span>
-                      {st.brand && (
-                        <span className="text-[9px] font-bold mt-0.5 text-stone-400">
-                          {st.brand.toUpperCase()}
-                        </span>
-                      )}
                     </div>
                   </td>
                   <td className="py-3 text-stone-500">{st.unit}</td>

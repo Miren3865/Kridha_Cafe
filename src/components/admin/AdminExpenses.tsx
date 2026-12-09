@@ -25,13 +25,9 @@ const CATEGORIES: ExpenseCategory[] = [
 ];
 
 export const AdminExpenses: React.FC = () => {
-  const { expenses, addExpense, currentUser } = useCafe();
-
-  const isKunafaAdmin = currentUser?.role === 'admin_kunafa';
+  const { expenses, addExpense } = useCafe();
 
   const [showAddModal, setShowAddModal] = useState(false);
-  const [filterBrand, setFilterBrand] = useState<'All' | 'JB Cafe' | 'KUNAFA'>('All');
-  const [expenseBrand, setExpenseBrand] = useState<'JB Cafe' | 'KUNAFA'>('JB Cafe');
   const [name, setName] = useState('');
   const [amount, setAmount] = useState('');
   const [category, setCategory] = useState<ExpenseCategory>('Ingredients');
@@ -41,12 +37,7 @@ export const AdminExpenses: React.FC = () => {
   const handleCloseModal = () => setShowAddModal(false);
   useModalClose(handleCloseModal, showAddModal);
 
-  const displayedExpenses = expenses.filter(e => {
-    const b = e.brand || 'JB Cafe';
-    if (isKunafaAdmin) return b === 'KUNAFA';
-    if (filterBrand !== 'All') return b === filterBrand;
-    return true;
-  });
+  const displayedExpenses = expenses;
 
   // Summaries
   const todayStr = getCafeBusinessDate();
@@ -68,7 +59,6 @@ export const AdminExpenses: React.FC = () => {
       category,
       date,
       note: note.trim() || undefined,
-      brand: isKunafaAdmin ? 'KUNAFA' : expenseBrand,
     });
 
     // Reset form
@@ -87,27 +77,9 @@ export const AdminExpenses: React.FC = () => {
           <p className="text-xs text-stone-500">Record daily café operational and ingredient costs</p>
         </div>
         <div className="flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto">
-          {!isKunafaAdmin && (
-            <div className="flex bg-stone-100 p-1 rounded-xl w-full sm:w-auto">
-              {(['All', 'JB Cafe', 'KUNAFA'] as const).map(b => (
-                <button
-                  key={b}
-                  onClick={() => setFilterBrand(b)}
-                  className={`btn-interactive flex-1 sm:flex-none px-3.5 py-1.5 text-xs font-bold rounded-lg transition-all ${
-                    filterBrand === b ? 'bg-white text-stone-900 shadow-xs' : 'text-stone-500 hover:text-stone-700'
-                  }`}
-                >
-                  {b}
-                </button>
-              ))}
-            </div>
-          )}
           <button
             id="add-expense-btn"
-            onClick={() => {
-              setExpenseBrand(isKunafaAdmin ? 'KUNAFA' : 'JB Cafe');
-              setShowAddModal(true);
-            }}
+            onClick={() => setShowAddModal(true)}
             className="btn-interactive w-full sm:w-auto px-4 py-2.5 bg-amber-600 hover:bg-amber-700 text-white font-black text-xs rounded-xl shadow-md shadow-amber-600/20 flex items-center justify-center space-x-1.5 transition-all whitespace-nowrap"
           >
             <Plus className="w-4 h-4" />
@@ -184,15 +156,6 @@ export const AdminExpenses: React.FC = () => {
                   <tr key={exp.id} className="table-row-interactive hover:bg-stone-50/80 transition-colors">
                     <td className="py-3 font-bold text-stone-900">
                       {exp.name}
-                      {!isKunafaAdmin && (
-                        <span className={`ml-2 px-1.5 py-0.5 rounded text-[9px] font-bold border uppercase ${
-                          exp.brand === 'KUNAFA'
-                            ? 'bg-rose-50 text-rose-700 border-rose-200'
-                            : 'bg-amber-50 text-amber-700 border-amber-200'
-                        }`}>
-                          {exp.brand || 'JB Cafe'}
-                        </span>
-                      )}
                     </td>
                     <td className="py-3">
                       <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${getCategoryStyle(exp.category)}`}>
@@ -292,16 +255,6 @@ export const AdminExpenses: React.FC = () => {
                   />
                 </div>
 
-                {!isKunafaAdmin && (
-                  <div>
-                    <label className="block font-semibold text-stone-700 mb-1">Brand</label>
-                    <CustomSelect
-                      value={expenseBrand}
-                      onChange={(val) => setExpenseBrand(val as 'JB Cafe' | 'KUNAFA')}
-                      options={[{ value: 'JB Cafe', label: 'JB Cafe' }, { value: 'KUNAFA', label: 'KUNAFA' }]}
-                    />
-                  </div>
-                )}
 
                 <div className="pt-2 flex items-center justify-end space-x-2">
                   <button

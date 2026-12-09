@@ -71,7 +71,7 @@ export const LoginView: React.FC = () => {
           <div className="w-20 h-20 mx-auto rounded-full bg-white flex items-center justify-center mb-4 shadow-sm overflow-hidden border-2 border-amber-200/80 shrink-0">
             <img src="/logo.png" alt="Logo" className="w-full h-full object-contain p-1" />
           </div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-stone-900">JB PAVILION & CAFE</h1>
+          <h1 className="text-2xl font-extrabold tracking-tight text-stone-900">KRIDHA CAFE</h1>
           <p className="text-xs text-amber-800 tracking-wider font-bold uppercase mt-1">
             Staff Portal Login
           </p>

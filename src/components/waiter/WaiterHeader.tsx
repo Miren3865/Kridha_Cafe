@@ -21,7 +21,7 @@ export const WaiterHeader: React.FC<WaiterHeaderProps> = ({
 
   useModalClose(() => setIsAvatarMenuOpen(false), isAvatarMenuOpen);
 
-  const cafeName = settings?.cafeName || 'JB PAVILION & CAFE';
+  const cafeName = settings?.cafeName || 'KRIDHA CAFE';
 
   const initials = (currentUser?.name || 'Rahul')
     .split(' ')

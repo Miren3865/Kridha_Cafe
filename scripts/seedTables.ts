@@ -16,7 +16,7 @@ const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 
 export const FIXED_TABLES = [
-  // Kunafa Section
+  // Counter Section
   { number: 'Sm-2', zone: 'Sm', seats: 2 },
   { number: 'Sm-1', zone: 'Sm', seats: 2 },
   { number: 'J-9',  zone: 'J',  seats: 4 },
@@ -33,7 +33,7 @@ export const FIXED_TABLES = [
   { number: 'J-6',  zone: 'J',  seats: 4 },
   { number: 'J-5',  zone: 'J',  seats: 4 },
 
-  // JB Cafe Floor - Garden: G-7 to G-1
+  // Kridha Cafe Floor - Garden: G-7 to G-1
   { number: 'G-7',  zone: 'G',  seats: 4 },
   { number: 'G-6',  zone: 'G',  seats: 4 },
   { number: 'G-5',  zone: 'G',  seats: 4 },

@@ -53,9 +53,6 @@ interface CafeContextType {
   users: User[];
   tables: Table[];
   menuItems: MenuItem[];
-  filteredMenuItems: MenuItem[];   // KUNAFA-filtered for admin_kunafa, all items for admin
-  filteredOrders: Order[];          // KUNAFA-filtered for admin_kunafa, all orders for admin
-  brandFilter: 'JB Cafe' | 'KUNAFA' | null; // null = no filter (regular admin)
   stockItems: StockItem[];
   materials: Material[];
   orders: Order[];
@@ -195,18 +192,11 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
         costPerUnit: m.costPerUnit,
         status: balance.status,
         lastRestocked: balance.lastRestocked,
-        brand: m.brand,
       };
     });
   }, [materials, stockBalances]);
 
-  // For admin_kunafa: only show KUNAFA materials; for admin: show all
-  const stockItems: StockItem[] = useMemo(() => {
-    if (currentRole === 'admin_kunafa') {
-      return allStockItems.filter(s => s.brand === 'KUNAFA');
-    }
-    return allStockItems;
-  }, [allStockItems, currentRole]);
+  const stockItems: StockItem[] = allStockItems;
 
   const [orders, setOrders] = useState<Order[]>([]);
   const [expenses, setExpenses] = useState<Expense[]>([]);
@@ -274,7 +264,6 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 email: firebaseUser.email!,
                 role: data.role,
                 status: data.status || 'active',
-                brand: data.brand,
               };
               setCurrentUser(restoredUser);
               setCurrentRole(data.role);
@@ -337,7 +326,7 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
     attachListener('stockBalances', setStockBalances);
 
     // Admins need everything for reports and full history
-    if (currentRole === 'admin' || currentRole === 'admin_kunafa') {
+    if (currentRole === 'admin') {
       attachListener('orders', setOrders, () => setOrdersReady(true));
       attachListener('expenses', setExpenses);
       attachListener('stockAdditions', setStockAdditions);
@@ -371,7 +360,7 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const unsubSettings = onSnapshot(doc(db, 'settings', 'cafeProfile'), (snap) => {
       if (snap.exists()) {
         const remote = snap.data() as CafeSettings;
-        const isLegacyDefault = !remote.cafeAddress && (!remote.cafeName || remote.cafeName === 'JB PAVILION & CAFE');
+        const isLegacyDefault = !remote.cafeAddress && (!remote.cafeName);
         setSettings({
           ...remote,
           cafeName: isLegacyDefault ? 'KRIDHA EMPIRE LLP' : remote.cafeName,
@@ -470,13 +459,13 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Kitchen Auto-Print Station Mode
   const [isAutoPrintStation, setIsAutoPrintStation] = useState<boolean>(() => {
-    return localStorage.getItem('jb_cafe_auto_print_station') === 'true';
+    return localStorage.getItem('kridha_cafe_auto_print_station') === 'true';
   });
 
   const toggleAutoPrintStation = () => {
     setIsAutoPrintStation((prev) => {
       const next = !prev;
-      localStorage.setItem('jb_cafe_auto_print_station', String(next));
+      localStorage.setItem('kridha_cafe_auto_print_station', String(next));
       addToast(
         next
           ? 'Kitchen Auto-Print Station ENABLED! Incoming orders from waiter mobiles will print automatically.'
@@ -578,21 +567,6 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Order Actions
   const createOrder = ({ tableId, items, customerName, notes, waiterId, waiterName, paymentMethod }: CreateOrderParams): Order | Order[] => {
-    // 1. Group items by brand
-    const brandGroups: Record<string, OrderItem[]> = {
-      'JB Cafe': [],
-      'KUNAFA': []
-    };
-
-    items.forEach(item => {
-      const menuItem = menuItems.find(m => m.id === item.menuItemId || m.name === item.name);
-      if (menuItem?.brand === 'KUNAFA') {
-        brandGroups['KUNAFA'].push(item);
-      } else {
-        brandGroups['JB Cafe'].push(item);
-      }
-    });
-
     const createdOrders: Order[] = [];
     const table = tables.find((t) => t.id === tableId);
     const tableNumStr = table ? table.name : 'Table';
@@ -673,10 +647,9 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
       createdOrders.push(newOrder);
     };
 
-    processGroup(brandGroups['JB Cafe'], notes ? `JB Cafe: ${notes}` : null);
-    processGroup(brandGroups['KUNAFA'], notes ? `Kunafa: ${notes}` : null);
+    processGroup(items, notes || null);
 
-    addToast(createdOrders.length > 1 ? 'Multiple orders created successfully (split by brand)!' : 'New order created successfully!');
+    addToast('New order created successfully!');
 
     return createdOrders.length === 1 ? createdOrders[0] : createdOrders;
   };
@@ -1142,7 +1115,6 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
       unit: item.unit,
       minThreshold: item.minThreshold,
       costPerUnit: item.costPerUnit,
-      brand: item.brand || 'JB Cafe',
     };
     const newBalance: StockBalance = {
       id,
@@ -1150,7 +1122,6 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
       available: item.available ?? 0,
       status: (item.available ?? 0) <= item.minThreshold ? ((item.available ?? 0) <= 0 ? 'out' : 'low') : 'good',
       lastRestocked: item.lastRestocked || new Date().toISOString().split('T')[0],
-      brand: item.brand || 'JB Cafe',
     };
     setDoc(doc(db, 'materials', id), newMaterial).catch(console.error);
     setDoc(doc(db, 'stockBalances', id), newBalance).catch(console.error);
@@ -1160,9 +1131,6 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const updateMaterial = (id: string, updates: Partial<Material>) => {
     updateDoc(doc(db, 'materials', id), updates).then(() => {
-      if (updates.brand) {
-        updateDoc(doc(db, 'stockBalances', id), { brand: updates.brand }).catch(() => {});
-      }
       addNotification(`Material updated: ${updates.name || id}`, 'admin');
       addToast('Material updated successfully!');
     }).catch((err) => {
@@ -1216,7 +1184,6 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
         category: 'Ingredients',
         date: new Date().toISOString().split('T')[0],
         note: 'Inventory replenishment',
-        brand: stockItem.brand,
       });
     }
 
@@ -1318,7 +1285,7 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Sync today's stock usage to database
   const prevUsageRef = useRef<string>('');
   useEffect(() => {
-    if (currentRole === 'admin' || currentRole === 'admin_kunafa') {
+    if (currentRole === 'admin') {
       const currentString = JSON.stringify(todayStockUsage);
       if (prevUsageRef.current === currentString) return;
       prevUsageRef.current = currentString;
@@ -1708,17 +1675,6 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
         users,
         tables,
         menuItems,
-        filteredMenuItems: currentRole === 'admin_kunafa'
-          ? menuItems.filter(m => m.brand === 'KUNAFA')
-          : menuItems,
-        filteredOrders: (() => {
-          if (currentRole !== 'admin_kunafa') return orders;
-          const kunafaItemNames = new Set(
-            menuItems.filter(m => m.brand === 'KUNAFA').map(m => m.name)
-          );
-          return orders.filter(o => o.items.some(i => kunafaItemNames.has(i.name)));
-        })(),
-        brandFilter: currentRole === 'admin_kunafa' ? 'KUNAFA' : null,
         stockItems,
         orders,
         expenses,

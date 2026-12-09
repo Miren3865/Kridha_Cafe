@@ -136,8 +136,6 @@ const OrderDetailModal: React.FC<{ order: Order; onClose: () => void }> = ({ ord
                       )}
                       <div className="bg-white rounded-2xl border border-stone-100 overflow-hidden">
                         {batches[batchNum].map((item, idx) => {
-                          const menuData = menuItems.find(m => m.id === item.menuItemId || m.name === item.name);
-                          const itemBrand = menuData?.brand || 'JB Cafe';
 
                           return (
                             <div
@@ -158,16 +156,6 @@ const OrderDetailModal: React.FC<{ order: Order; onClose: () => void }> = ({ ord
                                 <div>
                                   <div className="flex items-center gap-2">
                                     <p className="text-sm font-semibold text-stone-800">{item.name}</p>
-                                    {itemBrand === 'KUNAFA' && (
-                                      <span className="text-[8px] font-bold uppercase tracking-widest text-indigo-700 bg-indigo-50 px-1.5 py-0.5 rounded-sm border border-indigo-200">
-                                        KUNAFA
-                                      </span>
-                                    )}
-                                    {itemBrand === 'JB Cafe' && (
-                                      <span className="text-[8px] font-bold uppercase tracking-widest text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded-sm border border-amber-200">
-                                        JB CAFE
-                                      </span>
-                                    )}
                                   </div>
                                   {item.category && <p className="text-[10px] text-stone-400 mt-0.5">{item.category}</p>}
                                 </div>
@@ -319,12 +307,9 @@ const OrderDetailModal: React.FC<{ order: Order; onClose: () => void }> = ({ ord
 // ─── Main Component ─────────────────────────────────────────────────────────
 
 export const AdminOrders: React.FC = () => {
-  const { filteredOrders: orders, menuItems, currentRole } = useCafe();
+  const { orders, menuItems } = useCafe();
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
-  const [brandFilter, setBrandFilter] = useState<'All' | 'JB Cafe' | 'KUNAFA'>(
-    currentRole === 'admin_kunafa' ? 'KUNAFA' : 'All'
-  );
   const [fromDate, setFromDate] = useState<string>('');
   const [toDate, setToDate] = useState<string>('');
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
@@ -354,14 +339,7 @@ export const AdminOrders: React.FC = () => {
       if (toDate && orderDate > toDate) matchesDate = false;
     }
 
-    let matchesBrand = true;
-    if (brandFilter !== 'All') {
-      const kunafaItemNames = new Set(menuItems.filter(m => m.brand === 'KUNAFA').map(m => m.name));
-      const hasKunafa = o.items.some(i => kunafaItemNames.has(i.name));
-      matchesBrand = brandFilter === 'KUNAFA' ? hasKunafa : !hasKunafa;
-    }
-
-    return matchesSearch && matchesStatus && matchesDate && matchesBrand;
+    return matchesSearch && matchesStatus && matchesDate;
   }).sort((a, b) => {
     // Extract numerical part from orderNumber (e.g. #1044 -> 1044) to sort descending
     const numA = parseInt(a.orderNumber.replace(/[^0-9]/g, ''), 10) || 0;
@@ -408,23 +386,6 @@ export const AdminOrders: React.FC = () => {
               )}
             </div>
 
-            {/* Brand Filter */}
-            {currentRole !== 'admin_kunafa' && (
-              <div className="flex bg-stone-100 p-1 rounded-xl w-full sm:w-auto">
-                {(['All', 'JB Cafe', 'KUNAFA'] as const).map((b) => (
-                  <button
-                    key={b}
-                    onClick={() => setBrandFilter(b)}
-                    className={`flex-1 sm:flex-none px-4 py-1.5 text-[11px] font-bold rounded-lg transition-all whitespace-nowrap ${brandFilter === b
-                        ? 'bg-white text-stone-900 shadow-xs'
-                        : 'text-stone-500 hover:text-stone-700'
-                      }`}
-                  >
-                    {b}
-                  </button>
-                ))}
-              </div>
-            )}
 
 
             {/* Search */}
@@ -500,7 +461,6 @@ export const AdminOrders: React.FC = () => {
                   <tr>
                     <th className="px-5 py-3">Date</th>
                     <th className="px-5 py-3">Order</th>
-                    {currentRole !== 'admin_kunafa' && <th className="px-5 py-3">Brand</th>}
                     <th className="px-5 py-3">Table</th>
                     <th className="px-5 py-3">Waiter</th>
                     <th className="px-5 py-3">Items Summary</th>
@@ -523,22 +483,6 @@ export const AdminOrders: React.FC = () => {
                           : new Date().toLocaleDateString('en-GB')}
                       </td>
                       <td className="px-5 py-4 font-mono font-bold text-stone-900">{ord.orderNumber}</td>
-                      {currentRole !== 'admin_kunafa' && (
-                        <td className="px-5 py-4 font-semibold text-stone-700">
-                          {(() => {
-                            const kunafaItemNames = new Set(menuItems.filter(m => m.brand === 'KUNAFA').map(m => m.name));
-                            const isKunafa = ord.items.some(i => kunafaItemNames.has(i.name));
-                            return (
-                              <span className={`px-2 py-0.5 rounded-full text-[10px] ${isKunafa
-                                  ? 'bg-amber-100 text-amber-800'
-                                  : 'bg-stone-100 text-stone-800'
-                                }`}>
-                                {isKunafa ? 'KUNAFA' : 'JB Cafe'}
-                              </span>
-                            );
-                          })()}
-                        </td>
-                      )}
                       <td className="px-5 py-4 font-semibold text-stone-700">
                         <div>{ord.tableNumber}</div>
                         {ord.customerName && <div className="text-[11px] text-amber-700 font-bold">{ord.customerName}</div>}

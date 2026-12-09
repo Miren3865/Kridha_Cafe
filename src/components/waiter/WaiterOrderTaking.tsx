@@ -28,8 +28,6 @@ interface WaiterOrderTakingProps {
   table: Table;
   onBack: () => void;
   onOrderSent: () => void;
-  selectedBrand?: 'JB Cafe' | 'KUNAFA';
-  onBrandChange?: (brand: 'JB Cafe' | 'KUNAFA') => void;
 }
 
 const CATEGORIES: MenuItemCategory[] = [
@@ -57,25 +55,8 @@ const CATEGORIES: MenuItemCategory[] = [
   'Cheesecake',
   'Cookie Tin',
   'Coffee Tiramisu',
-  'Kunafa',
   'Dessert Can',
   'Chocolate Bowl',
-  'Baklava',
-  'Kunafa Cheese Bomb',
-  'Bombolinis',
-  'Chocolate Bar',
-];
-
-const KUNAFA_CATEGORIES: Exclude<MenuItemCategory, 'All'>[] = [
-  'Sizzling Brownie',
-  'Cheesecake',
-  'Cookie Tin',
-  'Coffee Tiramisu',
-  'Kunafa',
-  'Dessert Can',
-  'Chocolate Bowl',
-  'Baklava',
-  'Kunafa Cheese Bomb',
   'Bombolinis',
   'Chocolate Bar',
 ];
@@ -84,8 +65,6 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
   table,
   onBack,
   onOrderSent,
-  selectedBrand = 'JB Cafe',
-  onBrandChange,
 }) => {
   const { menuItems, createOrder, currentUser, stockItems, settings, markOrderPrinted } = useCafe();
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -104,15 +83,10 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
   const [lastKotData, setLastKotData] = useState<KotData | null>(null);
   const [lastBillData, setLastBillData] = useState<BillData | null>(null);
   const [autoPrintKot, setAutoPrintKot] = useState<boolean>(() => {
-    const saved = localStorage.getItem('jb_cafe_auto_print');
+    const saved = localStorage.getItem('kridha_cafe_auto_print');
     // Default ON for counter POS direct printing unless explicitly turned OFF
     return saved !== 'false';
   });
-
-  // Reset category filter when switching brands
-  useEffect(() => {
-    setSelectedCategory('All');
-  }, [selectedBrand]);
 
   // PC keyboard ergonomics: auto-focus search, '/' or Ctrl+K to search, Esc to clear or go back
   useEffect(() => {
@@ -146,25 +120,15 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [searchQuery, showReviewModal, showPaymentModal, isSuccess, onBack]);
 
-  // Dynamically compute categories for the selected brand
+  // Dynamically compute categories from the menu items present
   const brandCategories: MenuItemCategory[] = useMemo(() => {
-    const isKunafa = selectedBrand === 'KUNAFA';
-    const brandItems = menuItems.filter((i) => {
-      const isItemKunafa = i.brand === 'KUNAFA' || KUNAFA_CATEGORIES.includes(i.category as any);
-      return isKunafa ? isItemKunafa : !isItemKunafa;
-    });
-    const presentCats = new Set(brandItems.map((i) => i.category));
-
-    const masterList = isKunafa
-      ? KUNAFA_CATEGORIES
-      : CATEGORIES.filter((c) => c !== 'All' && !KUNAFA_CATEGORIES.includes(c as any));
-
+    const presentCats = new Set(menuItems.map((i) => i.category));
+    const masterList = CATEGORIES.filter((c) => c !== 'All');
     const filteredMaster = presentCats.size > 0
       ? masterList.filter((c) => presentCats.has(c as any))
       : masterList;
-
     return ['All', ...filteredMaster];
-  }, [menuItems, selectedBrand]);
+  }, [menuItems]);
 
   // Calculate how much of each stock item is currently reserved in the cart
   const usedStockMap = useMemo(() => {
@@ -201,12 +165,9 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
     else if (showReviewModal) setShowReviewModal(false);
   }, showReviewModal || showPaymentModal);
 
-  // Filter items strictly by selected brand and category
+  // Filter items by category and search
   const filteredItems = menuItems.filter((item) => {
     if (!item.available) return false;
-    const isItemKunafa = item.brand === 'KUNAFA' || KUNAFA_CATEGORIES.includes(item.category as any);
-    const itemBrand = isItemKunafa ? 'KUNAFA' : 'JB Cafe';
-    if (itemBrand !== selectedBrand) return false;
 
     const matchesCategory =
       selectedCategory === 'All' || item.category === selectedCategory;
@@ -302,7 +263,6 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
       items: cartItemsList,
       notes: notes.trim() ? notes.trim() : undefined,
       paymentMethod,
-      brand: selectedBrand,
       date: firstOrder?.date,
       time: firstOrder?.createdAt,
     };
@@ -424,34 +384,6 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
                 <span className="text-xs px-2 py-0.5 rounded-full bg-stone-100 text-stone-600 font-medium">
                   {table.seats} Guests
                 </span>
-                {onBrandChange ? (
-                  <div className="inline-flex rounded-lg border border-stone-200 bg-stone-100 p-0.5">
-                    {(['JB Cafe', 'KUNAFA'] as const).map((b) => (
-                      <button
-                        key={b}
-                        type="button"
-                        onClick={() => onBrandChange(b)}
-                        className={`px-2.5 py-0.5 rounded-md text-[11px] font-bold transition-colors ${
-                          selectedBrand === b
-                            ? 'bg-white text-amber-900 shadow-2xs'
-                            : 'text-stone-500 hover:text-stone-800'
-                        }`}
-                      >
-                        {b === 'KUNAFA' ? 'Kunafa' : 'JB Cafe'}
-                      </button>
-                    ))}
-                  </div>
-                ) : (
-                  <span
-                    className={`text-[11px] px-2 py-0.5 rounded-full font-bold border ${
-                      selectedBrand === 'KUNAFA'
-                        ? 'bg-amber-100 text-amber-900 border-amber-300'
-                        : 'bg-orange-50 text-orange-800 border-orange-200'
-                    }`}
-                  >
-                    {selectedBrand === 'KUNAFA' ? 'Kunafa' : 'JB Cafe'}
-                  </span>
-                )}
               </div>
               <p className="text-[11px] text-stone-500">Counter Order Entry • Press <kbd className="px-1 py-0.5 bg-stone-100 border border-stone-200 rounded text-[10px] font-mono">/</kbd> to search</p>
             </div>
@@ -477,7 +409,7 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={`Search ${selectedBrand === 'KUNAFA' ? 'kunafa, cheesecake...' : 'cappuccino, sandwich...'} (Shortcut: /)`}
+              placeholder={'Search cappuccino, sandwich... (Shortcut: /)'}
               className="w-full pl-9 pr-9 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs sm:text-sm text-stone-800 placeholder-stone-400 focus:outline-hidden focus:ring-2 focus:ring-amber-500/25 focus:border-amber-500"
             />
             {searchQuery && (
@@ -818,7 +750,7 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
                 checked={autoPrintKot}
                 onChange={(e) => {
                   setAutoPrintKot(e.target.checked);
-                  localStorage.setItem('jb_cafe_auto_print', e.target.checked ? 'true' : 'false');
+                  localStorage.setItem('kridha_cafe_auto_print', e.target.checked ? 'true' : 'false');
                 }}
                 className="sr-only peer"
               />
@@ -1118,7 +1050,7 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
                     checked={autoPrintKot}
                     onChange={(e) => {
                       setAutoPrintKot(e.target.checked);
-                      localStorage.setItem('jb_cafe_auto_print', e.target.checked ? 'true' : 'false');
+                      localStorage.setItem('kridha_cafe_auto_print', e.target.checked ? 'true' : 'false');
                     }}
                     className="sr-only peer"
                   />

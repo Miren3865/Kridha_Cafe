@@ -10,14 +10,9 @@ import { WaiterHeader, CounterTab } from './WaiterHeader';
 import { Home, ClipboardList, Grid } from 'lucide-react';
 
 export const WaiterView: React.FC = () => {
-  const { isMobileFrame, orders, currentUser, users } = useCafe();
+  const { isMobileFrame, orders } = useCafe();
   const [activeTab, setActiveTab] = useState<CounterTab>('home');
   const [activeTableForOrder, setActiveTableForOrder] = useState<Table | null>(null);
-
-  // Resolve waiter's Associated Brand directly from their user profile (JB Cafe or KUNAFA)
-  const liveUserRecord = users.find((u) => u.id === currentUser?.id);
-  const waiterBrand: 'JB Cafe' | 'KUNAFA' =
-    (liveUserRecord?.brand || currentUser?.brand) === 'KUNAFA' ? 'KUNAFA' : 'JB Cafe';
 
   // Active orders badge count (including served & ready)
   const activeOrdersCount = orders.filter(
@@ -40,7 +35,6 @@ export const WaiterView: React.FC = () => {
       {activeTableForOrder ? (
         <WaiterOrderTaking
           table={activeTableForOrder}
-          selectedBrand={waiterBrand}
           onBack={() => setActiveTableForOrder(null)}
           onOrderSent={handleOrderSent}
         />
