@@ -336,7 +336,6 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
       attachListener('staffMembers', setStaffMembers);
       attachListener('upaadRecords', setUpaadRecords);
       attachListener('salaryHistory', setSalaryHistory);
-      attachListener('notifications', setNotifications);
     } else {
       // Waiters and Kitchen only need ACTIVE orders for UI and notifications
       const activeOrdersQuery = query(
@@ -362,7 +361,6 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
       });
       unsubs.push(unsubBill);
 
-      attachListener('notifications', setNotifications);
     }
 
     const unsubSettings = onSnapshot(doc(db, 'settings', 'cafeProfile'), (snap) => {
@@ -454,7 +452,8 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
       timestamp: 'Just now',
       read: false,
     };
-    setDoc(doc(db, 'notifications', newNotif.id), newNotif).catch(console.error);
+    // Kept in local memory only (not stored in Firestore)
+    setNotifications((prev) => [newNotif, ...prev].slice(0, 50));
   };
 
   const addToast = (message: string, type: 'success' | 'error' | 'info' = 'success') => {
@@ -1442,13 +1441,11 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Notifications
   const dismissNotification = (id: string) => {
-    deleteDoc(doc(db, 'notifications', id)).catch(console.error);
+    setNotifications((prev) => prev.filter((n) => n.id !== id));
   };
 
   const clearAllNotifications = () => {
-    notifications.forEach(n => {
-      deleteDoc(doc(db, 'notifications', n.id)).catch(console.error);
-    });
+    setNotifications([]);
   };
 
   // Staff Salary & Upaad Management
