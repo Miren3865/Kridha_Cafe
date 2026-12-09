@@ -8,24 +8,12 @@ import {
   Send,
   CheckCircle2,
   AlertCircle,
-  RefreshCw,
   ChevronDown,
   ChevronUp,
-  Server,
   Zap,
-  Cable,
-  Network,
-  Banknote,
   Receipt,
-  Search,
 } from 'lucide-react';
-import {
-  sendTestPrintForRole,
-  openCashDrawerViaLan,
-  detectWindowsPrinters,
-  resolvePrinterMode,
-  DetectedWindowsPrinter,
-} from '../../utils/printerService';
+import { sendTestPrintForRole } from '../../utils/printerService';
 
 export const AdminSettings: React.FC = () => {
   const { resetDemoData, settings, updateSettings, currentRole, isAutoPrintStation, toggleAutoPrintStation } = useCafe();
@@ -48,21 +36,14 @@ export const AdminSettings: React.FC = () => {
 
   const [isSaving, setIsSaving] = useState(false);
   const [testPrintStatus, setTestPrintStatus] = useState<{ loading: boolean; message?: string; success?: boolean } | null>(null);
-  const [detectedPrinters, setDetectedPrinters] = useState<DetectedWindowsPrinter[]>([]);
-  const [isDetecting, setIsDetecting] = useState(false);
-
-  const currentConnectionMode = resolvePrinterMode(profile);
 
   const handleSaveProfile = () => {
     setIsSaving(true);
     updateSettings({
       ...profile,
       printerModel: 'TVS RP 3200 LITE',
-      printerMode: currentConnectionMode,
       billPrinterName: profile.billPrinterName || 'BILL',
-      billPrinterPort: profile.billPrinterPort || 9100,
       kitchenPrinterName: profile.kitchenPrinterName || 'KITCHEN',
-      kitchenPrinterPort: profile.kitchenPrinterPort || 9100,
       autoPrintKot: profile.autoPrintKot !== false,
       autoPrintBill: profile.autoPrintBill !== false,
     });
@@ -71,62 +52,9 @@ export const AdminSettings: React.FC = () => {
     }, 600);
   };
 
-  const handleDetectPrinters = async () => {
-    setIsDetecting(true);
-    const res = await detectWindowsPrinters(profile.printBridgeUrl);
-    setIsDetecting(false);
-
-    if (!res.success) {
-      setTestPrintStatus({ loading: false, success: false, message: res.error });
-      setTimeout(() => setTestPrintStatus(null), 6000);
-      return;
-    }
-
-    setDetectedPrinters(res.printers);
-    const billMatch = res.printers.find(
-      (p) => p.name.trim().toLowerCase() === (profile.billPrinterName || 'BILL').trim().toLowerCase()
-    );
-    const kitchenMatch = res.printers.find(
-      (p) => p.name.trim().toLowerCase() === (profile.kitchenPrinterName || 'KITCHEN').trim().toLowerCase()
-    );
-
-    setProfile((prev) => ({
-      ...prev,
-      billPrinterName: billMatch?.name || prev.billPrinterName || 'BILL',
-      billPrinterIp: billMatch?.ip || prev.billPrinterIp || '',
-      billPrinterPort: billMatch?.port || prev.billPrinterPort || 9100,
-      kitchenPrinterName: kitchenMatch?.name || prev.kitchenPrinterName || 'KITCHEN',
-      kitchenPrinterIp: kitchenMatch?.ip || prev.kitchenPrinterIp || '',
-      kitchenPrinterPort: kitchenMatch?.port || prev.kitchenPrinterPort || 9100,
-    }));
-
-    setTestPrintStatus({
-      loading: false,
-      success: true,
-      message: `Found ${res.printers.length} Windows printer(s): ${res.printers.map((p) => p.name).join(', ')}`,
-    });
-    setTimeout(() => setTestPrintStatus(null), 6000);
-  };
-
   const handleTestPrint = async (role: 'bill' | 'kitchen') => {
     setTestPrintStatus({ loading: true });
-    const res = await sendTestPrintForRole(role, {
-      ...profile,
-      printerMode: currentConnectionMode,
-    });
-    setTestPrintStatus({
-      loading: false,
-      success: res.success,
-      message: res.message,
-    });
-    setTimeout(() => {
-      setTestPrintStatus(null);
-    }, 6000);
-  };
-
-  const handleTestDrawer = async () => {
-    setTestPrintStatus({ loading: true });
-    const res = await openCashDrawerViaLan(profile);
+    const res = await sendTestPrintForRole(role, profile);
     setTestPrintStatus({
       loading: false,
       success: res.success,
@@ -265,7 +193,7 @@ export const AdminSettings: React.FC = () => {
                     Auto-Cutter
                   </span>
                   <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">
-                    USB • Ethernet LAN (RJ45) • RJ11 Cash Drawer
+                    Direct Web Print • No PC Files Needed
                   </span>
                 </div>
               </div>
@@ -337,208 +265,23 @@ export const AdminSettings: React.FC = () => {
             </div>
           </div>
 
-          {/* Connection Mode Selector (Dual LAN Bridge vs Single USB) */}
-          <div className="space-y-2">
-            <span className="text-xs font-extrabold text-stone-700 uppercase tracking-wider block">
-              TVS RP 3200 LITE Connection Interface
-            </span>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <button
-                type="button"
-                onClick={() => setProfile({ ...profile, printerMode: 'lan' })}
-                className={`p-3 rounded-xl border text-left transition-all flex items-start gap-3 cursor-pointer ${
-                  currentConnectionMode === 'lan'
-                    ? 'bg-amber-50/90 border-amber-400 shadow-2xs ring-1 ring-amber-400/40'
-                    : 'bg-stone-50/60 border-stone-200 hover:bg-stone-100/70'
-                }`}
-              >
-                <div
-                  className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
-                    currentConnectionMode === 'lan'
-                      ? 'bg-amber-600 text-white'
-                      : 'bg-stone-200 text-stone-600'
-                  }`}
-                >
-                  <Network className="w-4 h-4" />
-                </div>
-                <div>
-                  <span className="text-xs font-extrabold text-stone-900 block">
-                    Dual Ethernet / LAN (BILL + KITCHEN)
-                  </span>
-                  <span className="text-[10px] text-stone-500 block mt-0.5">
-                    Recommended: Routes Bills to <strong>BILL</strong> &amp; KOTs to <strong>KITCHEN</strong> via <code className="font-mono">start-lan-printer.bat</code>.
-                  </span>
-                </div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setProfile({ ...profile, printerMode: 'usb' })}
-                className={`p-3 rounded-xl border text-left transition-all flex items-start gap-3 cursor-pointer ${
-                  currentConnectionMode === 'usb'
-                    ? 'bg-amber-50/90 border-amber-400 shadow-2xs ring-1 ring-amber-400/40'
-                    : 'bg-stone-50/60 border-stone-200 hover:bg-stone-100/70'
-                }`}
-              >
-                <div
-                  className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
-                    currentConnectionMode === 'usb'
-                      ? 'bg-amber-600 text-white'
-                      : 'bg-stone-200 text-stone-600'
-                  }`}
-                >
-                  <Cable className="w-4 h-4" />
-                </div>
-                <div>
-                  <span className="text-xs font-extrabold text-stone-900 block">
-                    Single Printer Fallback (Windows Default)
-                  </span>
-                  <span className="text-[10px] text-stone-500 block mt-0.5">
-                    Prints via Windows Default Printer &amp; Chrome silent mode without bridge.
-                  </span>
-                </div>
-              </button>
-            </div>
-          </div>
-
-          {/* Dual BILL & KITCHEN LAN Printer Configuration */}
-          {currentConnectionMode === 'lan' && (
-            <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-extrabold text-stone-700 uppercase tracking-wider flex items-center gap-1.5">
-                  <Server className="w-3.5 h-3.5 text-stone-500" />
-                  <span>Dual LAN Printer Routing (BILL &amp; KITCHEN)</span>
+          {/* Direct Web Printer Labels & Auto-Print Options */}
+          <div className="space-y-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div className="bg-amber-50/40 border border-amber-200 p-3.5 rounded-xl space-y-2">
+                <span className="font-extrabold text-amber-950 flex items-center gap-1.5">
+                  <Receipt className="w-4 h-4 text-amber-700" />
+                  <span>BILL Printer (Customer Receipts)</span>
                 </span>
-                <button
-                  type="button"
-                  onClick={handleDetectPrinters}
-                  disabled={isDetecting}
-                  className="px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 rounded-lg text-[11px] font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
-                >
-                  <Search className={`w-3.5 h-3.5 ${isDetecting ? 'animate-spin' : ''}`} />
-                  <span>{isDetecting ? 'Detecting...' : 'Detect Windows Printers'}</span>
-                </button>
-              </div>
-
-              {detectedPrinters.length > 0 && (
-                <div className="bg-emerald-50/70 border border-emerald-200 rounded-xl p-2.5 text-[11px] text-emerald-900 flex flex-wrap gap-2">
-                  <span className="font-bold">Detected in Windows:</span>
-                  {detectedPrinters.map((p) => (
-                    <span key={p.name} className="px-2 py-0.5 bg-white rounded-md border border-emerald-200 font-mono">
-                      {p.name}{p.ip ? ` (${p.ip})` : ''}
-                    </span>
-                  ))}
-                </div>
-              )}
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                {/* BILL Printer Card */}
-                <div className="bg-amber-50/40 border border-amber-200 p-3.5 rounded-xl space-y-2.5">
-                  <div className="flex items-center justify-between">
-                    <span className="font-extrabold text-amber-950 flex items-center gap-1.5">
-                      <Receipt className="w-4 h-4 text-amber-700" />
-                      <span>BILL Printer (Customer Receipts)</span>
-                    </span>
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-bold text-stone-600 mb-1">Windows Printer Name</label>
-                    <input
-                      type="text"
-                      placeholder="BILL"
-                      value={profile.billPrinterName ?? 'BILL'}
-                      onChange={(e) => setProfile({ ...profile, billPrinterName: e.target.value })}
-                      className="w-full px-3 py-1.5 bg-white border border-stone-300 rounded-lg font-mono font-bold text-stone-900 text-xs"
-                    />
-                  </div>
-                  <div className="grid grid-cols-3 gap-2">
-                    <div className="col-span-2">
-                      <label className="block text-[11px] font-bold text-stone-600 mb-1">LAN IP (Optional)</label>
-                      <input
-                        type="text"
-                        placeholder="Auto from Windows"
-                        value={profile.billPrinterIp || ''}
-                        onChange={(e) => setProfile({ ...profile, billPrinterIp: e.target.value })}
-                        className="w-full px-2.5 py-1.5 bg-white border border-stone-300 rounded-lg font-mono text-stone-900 text-xs"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-bold text-stone-600 mb-1">Port</label>
-                      <input
-                        type="number"
-                        placeholder="9100"
-                        value={profile.billPrinterPort || 9100}
-                        onChange={(e) => setProfile({ ...profile, billPrinterPort: Number(e.target.value) || 9100 })}
-                        className="w-full px-2.5 py-1.5 bg-white border border-stone-300 rounded-lg font-mono text-stone-900 text-xs"
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                {/* KITCHEN Printer Card */}
-                <div className="bg-stone-50/80 border border-stone-200 p-3.5 rounded-xl space-y-2.5">
-                  <div className="flex items-center justify-between">
-                    <span className="font-extrabold text-stone-900 flex items-center gap-1.5">
-                      <Printer className="w-4 h-4 text-stone-700" />
-                      <span>KITCHEN Printer (KOT Tickets)</span>
-                    </span>
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-bold text-stone-600 mb-1">Windows Printer Name</label>
-                    <input
-                      type="text"
-                      placeholder="KITCHEN"
-                      value={profile.kitchenPrinterName ?? 'KITCHEN'}
-                      onChange={(e) => setProfile({ ...profile, kitchenPrinterName: e.target.value })}
-                      className="w-full px-3 py-1.5 bg-white border border-stone-300 rounded-lg font-mono font-bold text-stone-900 text-xs"
-                    />
-                  </div>
-                  <div className="grid grid-cols-3 gap-2">
-                    <div className="col-span-2">
-                      <label className="block text-[11px] font-bold text-stone-600 mb-1">LAN IP (Optional)</label>
-                      <input
-                        type="text"
-                        placeholder="Auto from Windows"
-                        value={profile.kitchenPrinterIp ?? profile.printerIp ?? ''}
-                        onChange={(e) => setProfile({ ...profile, kitchenPrinterIp: e.target.value })}
-                        className="w-full px-2.5 py-1.5 bg-white border border-stone-300 rounded-lg font-mono text-stone-900 text-xs"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-bold text-stone-600 mb-1">Port</label>
-                      <input
-                        type="number"
-                        placeholder="9100"
-                        value={profile.kitchenPrinterPort || 9100}
-                        onChange={(e) => setProfile({ ...profile, kitchenPrinterPort: Number(e.target.value) || 9100 })}
-                        className="w-full px-2.5 py-1.5 bg-white border border-stone-300 rounded-lg font-mono text-stone-900 text-xs"
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                {/* Local Bridge URL */}
-                <div className="sm:col-span-2 bg-stone-50/70 border border-stone-200 p-3 rounded-xl space-y-1">
-                  <label className="block text-stone-700 font-bold flex items-center gap-1.5">
-                    <Server className="w-3.5 h-3.5 text-amber-600" />
-                    <span>Local LAN Print Bridge URL</span>
-                  </label>
-                  <input
-                    type="text"
-                    placeholder="http://localhost:8080"
-                    value={profile.printBridgeUrl || 'http://localhost:8080'}
-                    onChange={(e) => setProfile({ ...profile, printBridgeUrl: e.target.value })}
-                    className="w-full px-3 py-2 bg-white border border-stone-300 rounded-lg font-mono text-stone-900 focus:outline-hidden focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition-all text-xs"
-                  />
-                  <span className="text-[10px] text-stone-400 block">
-                    Run <code className="bg-stone-200 px-1 py-0.5 rounded text-[10px] text-stone-700 font-mono">start-lan-printer.bat</code> on the Counter PC — leave LAN IP blank to auto-use Windows printers <strong>BILL</strong> &amp; <strong>KITCHEN</strong>.
-                  </span>
-                </div>
-              </div>
-
-              {/* Auto-Print & RJ11 Toggles */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
-                <label className="bg-stone-50/70 border border-stone-200 p-3 rounded-xl flex items-center justify-between gap-2 cursor-pointer">
-                  <span className="font-bold text-stone-800">Auto-Print Bill (BILL)</span>
+                <input
+                  type="text"
+                  placeholder="BILL"
+                  value={profile.billPrinterName ?? 'BILL'}
+                  onChange={(e) => setProfile({ ...profile, billPrinterName: e.target.value })}
+                  className="w-full px-3 py-1.5 bg-white border border-stone-300 rounded-lg font-mono font-bold text-stone-900 text-xs"
+                />
+                <label className="flex items-center justify-between pt-1 cursor-pointer">
+                  <span className="font-bold text-stone-700">Auto-Print Bill on Order</span>
                   <input
                     type="checkbox"
                     checked={profile.autoPrintBill !== false}
@@ -546,9 +289,22 @@ export const AdminSettings: React.FC = () => {
                     className="w-4 h-4 accent-emerald-600 cursor-pointer"
                   />
                 </label>
+              </div>
 
-                <label className="bg-stone-50/70 border border-stone-200 p-3 rounded-xl flex items-center justify-between gap-2 cursor-pointer">
-                  <span className="font-bold text-stone-800">Auto-Print KOT (KITCHEN)</span>
+              <div className="bg-stone-50/80 border border-stone-200 p-3.5 rounded-xl space-y-2">
+                <span className="font-extrabold text-stone-900 flex items-center gap-1.5">
+                  <Printer className="w-4 h-4 text-stone-700" />
+                  <span>KITCHEN Printer (KOT Tickets)</span>
+                </span>
+                <input
+                  type="text"
+                  placeholder="KITCHEN"
+                  value={profile.kitchenPrinterName ?? 'KITCHEN'}
+                  onChange={(e) => setProfile({ ...profile, kitchenPrinterName: e.target.value })}
+                  className="w-full px-3 py-1.5 bg-white border border-stone-300 rounded-lg font-mono font-bold text-stone-900 text-xs"
+                />
+                <label className="flex items-center justify-between pt-1 cursor-pointer">
+                  <span className="font-bold text-stone-700">Auto-Print KOT on Order</span>
                   <input
                     type="checkbox"
                     checked={profile.autoPrintKot !== false}
@@ -556,21 +312,11 @@ export const AdminSettings: React.FC = () => {
                     className="w-4 h-4 accent-emerald-600 cursor-pointer"
                   />
                 </label>
-
-                <label className="bg-stone-50/70 border border-stone-200 p-3 rounded-xl flex items-center justify-between gap-2 cursor-pointer">
-                  <span className="font-bold text-stone-800">RJ11 Drawer on Cash</span>
-                  <input
-                    type="checkbox"
-                    checked={Boolean(profile.openCashDrawerOnCash)}
-                    onChange={(e) => setProfile({ ...profile, openCashDrawerOnCash: e.target.checked })}
-                    className="w-4 h-4 accent-emerald-600 cursor-pointer"
-                  />
-                </label>
               </div>
             </div>
-          )}
+          </div>
 
-          {/* Test Print & RJ11 Drawer Action Bar */}
+          {/* Test Print Action Bar */}
           <div className="pt-2 border-t border-stone-100 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-2">
               <button
@@ -580,7 +326,7 @@ export const AdminSettings: React.FC = () => {
                 className="px-3.5 py-2.5 bg-amber-600 hover:bg-amber-700 active:scale-95 disabled:opacity-50 text-white font-extrabold text-xs rounded-xl shadow-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer"
               >
                 <Receipt className="w-4 h-4" />
-                <span>Test BILL Printer</span>
+                <span>Test BILL Print</span>
               </button>
 
               <button
@@ -589,25 +335,9 @@ export const AdminSettings: React.FC = () => {
                 disabled={testPrintStatus?.loading}
                 className="px-3.5 py-2.5 bg-stone-900 hover:bg-stone-800 active:scale-95 disabled:opacity-50 text-white font-extrabold text-xs rounded-xl shadow-xs flex items-center justify-center gap-1.5 transition-all cursor-pointer"
               >
-                {testPrintStatus?.loading ? (
-                  <RefreshCw className="w-4 h-4 animate-spin text-amber-400" />
-                ) : (
-                  <Send className="w-4 h-4 text-amber-400" />
-                )}
-                <span>Test KITCHEN Printer</span>
+                <Send className="w-4 h-4 text-amber-400" />
+                <span>Test KITCHEN KOT Print</span>
               </button>
-
-              {currentConnectionMode === 'lan' && (
-                <button
-                  type="button"
-                  onClick={handleTestDrawer}
-                  disabled={testPrintStatus?.loading}
-                  className="px-3.5 py-2.5 bg-amber-50 hover:bg-amber-100 active:scale-95 disabled:opacity-50 text-amber-900 border border-amber-300 font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5 transition-all cursor-pointer"
-                >
-                  <Banknote className="w-4 h-4 text-amber-700" />
-                  <span>Test RJ11 Cash Drawer</span>
-                </button>
-              )}
             </div>
 
             {testPrintStatus?.message && (
@@ -637,7 +367,7 @@ export const AdminSettings: React.FC = () => {
             >
               <div className="flex items-center gap-2 text-stone-900 font-extrabold text-xs">
                 <Info className="w-4 h-4 text-amber-600 shrink-0" />
-                <span>Quick Setup Guide: Dual TVS RP 3200 LITE (BILL + KITCHEN over LAN)</span>
+                <span>Quick Setup Guide: Direct Web Printing (Zero Client Files)</span>
               </div>
               <div className="flex items-center gap-1.5 text-stone-500 text-[11px] font-bold">
                 <span>{showIpGuide ? 'Hide Steps' : 'View Steps'}</span>
@@ -647,30 +377,11 @@ export const AdminSettings: React.FC = () => {
 
             {showIpGuide && (
               <div className="p-4 pt-1 border-t border-stone-200/70 space-y-3 text-xs bg-white">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-                  <div className="p-3.5 rounded-xl border border-amber-200 bg-amber-50/40 space-y-2">
-                    <div className="flex items-center gap-2 font-extrabold text-amber-950 text-xs">
-                      <Network className="w-4 h-4 text-amber-700" />
-                      <span>Step 1: Run Dual LAN Bridge on Counter PC</span>
-                    </div>
-                    <ol className="list-decimal list-inside space-y-1 text-[11px] text-amber-900/90 leading-relaxed pl-1">
-                      <li>Double-click <code className="bg-amber-100 px-1 rounded font-mono">start-lan-printer.bat</code> on the Counter PC (Node.js required).</li>
-                      <li>It automatically reads your Windows printers named <strong>BILL</strong> and <strong>KITCHEN</strong>.</li>
-                      <li>Click <strong>Detect Windows Printers</strong> above to verify IPs, then click <strong>Save Printer</strong>.</li>
-                    </ol>
-                  </div>
-
-                  <div className="p-3.5 rounded-xl border border-stone-200 bg-stone-50 space-y-2">
-                    <div className="flex items-center gap-2 font-extrabold text-stone-900 text-xs">
-                      <Printer className="w-4 h-4 text-stone-700" />
-                      <span>Step 2: Test &amp; Use Live POS</span>
-                    </div>
-                    <ol className="list-decimal list-inside space-y-1 text-[11px] text-stone-700 leading-relaxed pl-1">
-                      <li>Click <strong>Test BILL Printer</strong> and <strong>Test KITCHEN Printer</strong> above to confirm both slips print separately.</li>
-                      <li>On every new order at <code className="bg-stone-200 px-1 rounded font-mono">https://kridha-cafe.vercel.app/</code>, Customer Bill prints on <strong>BILL</strong> and KOT prints on <strong>KITCHEN</strong> automatically!</li>
-                    </ol>
-                  </div>
-                </div>
+                <ol className="list-decimal list-inside space-y-1.5 text-[11px] text-stone-700 leading-relaxed pt-2">
+                  <li>Open <code className="bg-stone-100 px-1 rounded font-mono">https://kridha-cafe.vercel.app/</code> directly in Google Chrome on the Counter PC — no local files or scripts needed.</li>
+                  <li>When placing an order, Chrome first opens the <strong>KOT</strong> 80mm slip (choose <strong>{profile.kitchenPrinterName || 'KITCHEN'}</strong>), and immediately after printing opens the <strong>Customer Bill</strong> slip (choose <strong>{profile.billPrinterName || 'BILL'}</strong>).</li>
+                  <li>In Chrome Print dialog → <strong>More settings</strong>, keep <strong>Paper size: 80mm</strong> (or Roll Paper 80 x 297mm) and <strong>Margins: None</strong> once — Chrome remembers it automatically.</li>
+                </ol>
               </div>
             )}
           </div>

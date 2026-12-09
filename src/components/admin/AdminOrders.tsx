@@ -9,7 +9,7 @@ import {
 import { useModalClose } from '../../hooks/useModalClose';
 import { getCafeBusinessDate } from '../../utils/dateUtils';
 import { getOrderItemImage } from '../../utils/menuImages';
-import { printKotTicket, printBillTicket, KotData, BillData } from '../../utils/kotGenerator';
+import { KotData, BillData } from '../../utils/kotGenerator';
 import { sendKotToPrinter, sendBillToPrinter } from '../../utils/printerService';
 
 // ─── Helpers ───────────────────────────────────────────────────────────────
@@ -265,11 +265,7 @@ const OrderDetailModal: React.FC<{ order: Order; onClose: () => void }> = ({ ord
                       tax: order.tax,
                       total: order.total,
                     };
-                    sendBillToPrinter(billData, settings)
-                      .then((res) => {
-                        if (!res.success && res.fallbackToBrowser) printBillTicket(billData);
-                      })
-                      .catch(() => printBillTicket(billData));
+                    sendBillToPrinter(billData, settings);
                   }}
                   className="py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition-colors flex items-center justify-center gap-1.5"
                 >
@@ -290,11 +286,7 @@ const OrderDetailModal: React.FC<{ order: Order; onClose: () => void }> = ({ ord
                       date: order.date,
                       time: order.createdAt,
                     };
-                    sendKotToPrinter(kotData, settings)
-                      .then((res) => {
-                        if (!res.success && res.fallbackToBrowser) printKotTicket(kotData);
-                      })
-                      .catch(() => printKotTicket(kotData));
+                    sendKotToPrinter(kotData, settings);
                   }}
                   className="py-2.5 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-xs font-bold transition-colors flex items-center justify-center gap-1.5"
                 >

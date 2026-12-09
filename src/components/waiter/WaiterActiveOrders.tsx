@@ -23,7 +23,7 @@ import {
 } from 'lucide-react';
 import { useModalClose } from '../../hooks/useModalClose';
 import { WaiterHeader } from './WaiterHeader';
-import { downloadKotPdf, printKotTicket, printBillTicket, KotData, BillData } from '../../utils/kotGenerator';
+import { downloadKotPdf, KotData, BillData } from '../../utils/kotGenerator';
 import { sendKotToPrinter, sendBillToPrinter } from '../../utils/printerService';
 
 interface WaiterActiveOrdersProps {
@@ -149,13 +149,7 @@ export const WaiterActiveOrders: React.FC<WaiterActiveOrdersProps> = ({ hideHead
                               date: order.date,
                               time: order.createdAt,
                             };
-                            sendKotToPrinter(kotData, settings)
-                              .then((res) => {
-                                if (!res.success && res.fallbackToBrowser) {
-                                  printKotTicket(kotData);
-                                }
-                              })
-                              .catch(() => printKotTicket(kotData));
+                            sendKotToPrinter(kotData, settings);
                           }}
                           className="px-2 py-0.5 rounded-md text-[10px] font-bold text-stone-600 bg-stone-100 hover:bg-stone-200 border border-stone-200 flex items-center gap-1 transition-colors cursor-pointer"
                         >
@@ -181,13 +175,7 @@ export const WaiterActiveOrders: React.FC<WaiterActiveOrdersProps> = ({ hideHead
                               tax: order.tax,
                               total: order.total,
                             };
-                            sendBillToPrinter(billData, settings)
-                              .then((res) => {
-                                if (!res.success && res.fallbackToBrowser) {
-                                  printBillTicket(billData);
-                                }
-                              })
-                              .catch(() => printBillTicket(billData));
+                            sendBillToPrinter(billData, settings);
                           }}
                           className="px-2 py-0.5 rounded-md text-[10px] font-bold text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 flex items-center gap-1 transition-colors cursor-pointer"
                         >

@@ -28,8 +28,8 @@ import { db, registerNewUser } from '../firebase';
 import { doc, collection, onSnapshot, setDoc, updateDoc, deleteDoc, deleteField, getDoc, getDocs, query, where } from 'firebase/firestore';
 import { getCafeBusinessDate, getCafeOrderPrefix, getCafeYesterdayDate } from '../utils/dateUtils';
 import { getCategoryImageUrl, getMenuItemImage, getOrderItemImage } from '../utils/menuImages';
-import { printKotTicket, printBillTicket, KotData, BillData } from '../utils/kotGenerator';
-import { sendKotToPrinter, sendBillToPrinter } from '../utils/printerService';
+import { KotData, BillData } from '../utils/kotGenerator';
+import { printOrderDocuments } from '../utils/printerService';
 
 interface CreateOrderParams {
   tableId: string;
@@ -222,12 +222,9 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
     currencySymbol: 'INR (₹)',
     outletTerminal: 'Main Dining Floor — Counter PC #01',
     taxConfig: '5% Inclusive CGST + SGST',
-    printerMode: 'lan',
     printerModel: 'TVS RP 3200 LITE',
     billPrinterName: 'BILL',
-    billPrinterPort: 9100,
     kitchenPrinterName: 'KITCHEN',
-    kitchenPrinterPort: 9100,
     autoPrintKot: true,
     autoPrintBill: true,
   });
@@ -523,31 +520,7 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
           total: order.total,
         };
 
-        if (settings?.autoPrintKot !== false) {
-          sendKotToPrinter(kotData, settings)
-            .then((res) => {
-              if (!res.success && res.fallbackToBrowser) {
-                console.warn('KITCHEN printer bridge unavailable, falling back to browser print:', res.message);
-                printKotTicket(kotData);
-              }
-            })
-            .catch((err) => {
-              console.warn('KITCHEN thermal print error:', err);
-              printKotTicket(kotData);
-            });
-        }
-
-        if (settings?.autoPrintBill !== false) {
-          sendBillToPrinter(billData, settings)
-            .then((res) => {
-              if (!res.success && res.fallbackToBrowser) {
-                console.warn('BILL printer bridge unavailable, falling back to browser print:', res.message);
-              }
-            })
-            .catch((err) => {
-              console.warn('BILL thermal print error:', err);
-            });
-        }
+        printOrderDocuments(kotData, billData, settings);
       }
     });
   }, [orders, ordersReady, isAutoPrintStation, settings]);

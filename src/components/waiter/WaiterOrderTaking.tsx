@@ -21,8 +21,8 @@ import {
 } from 'lucide-react';
 import { useModalClose } from '../../hooks/useModalClose';
 import { getMenuItemImage } from '../../utils/menuImages';
-import { downloadKotPdf, printKotTicket, printBillTicket, KotData, BillData } from '../../utils/kotGenerator';
-import { sendKotToPrinter, sendBillToPrinter, resolvePrinterMode } from '../../utils/printerService';
+import { downloadKotPdf, KotData, BillData } from '../../utils/kotGenerator';
+import { sendKotToPrinter, sendBillToPrinter, printOrderDocuments } from '../../utils/printerService';
 
 interface WaiterOrderTakingProps {
   table: Table;
@@ -320,35 +320,11 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
     setLastBillData(billData);
 
     const createdList = Array.isArray(created) ? created : [created];
-    const effectiveMode = resolvePrinterMode(settings);
 
-    // Print KOT -> KITCHEN printer & Customer Bill -> BILL printer
+    // Print KOT (KITCHEN) -> Customer Bill (BILL) sequentially via browser (0 local files needed)
     if (autoPrintKot) {
       createdList.forEach((ord) => ord?.id && markOrderPrinted(ord.id));
-
-      if (settings?.autoPrintKot !== false) {
-        sendKotToPrinter(kotData, settings)
-          .then((res) => {
-            if (!res.success && res.fallbackToBrowser && effectiveMode === 'usb') {
-              printKotTicket(kotData);
-            }
-          })
-          .catch(() => {
-            if (effectiveMode === 'usb') printKotTicket(kotData);
-          });
-      }
-
-      if (settings?.autoPrintBill !== false) {
-        sendBillToPrinter(billData, settings)
-          .then((res) => {
-            if (!res.success && res.fallbackToBrowser && effectiveMode === 'usb') {
-              printBillTicket(billData);
-            }
-          })
-          .catch(() => {
-            if (effectiveMode === 'usb') printBillTicket(billData);
-          });
-      }
+      printOrderDocuments(kotData, billData, settings);
     }
 
     setShowPaymentModal(false);
@@ -375,9 +351,7 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
         <div className="mt-4 flex flex-col items-center gap-2">
           <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-amber-50 text-amber-900 text-xs font-bold rounded-full border border-amber-200 shadow-2xs">
             <Printer className="w-3.5 h-3.5 text-amber-600" />
-            {resolvePrinterMode(settings) === 'lan'
-              ? `TVS RP 3200 LITE Dual LAN (${settings?.billPrinterName || 'BILL'} + ${settings?.kitchenPrinterName || 'KITCHEN'})`
-              : 'TVS RP 3200 LITE (USB Default)'}
+            TVS RP 3200 LITE ({settings?.billPrinterName || 'BILL'} &amp; {settings?.kitchenPrinterName || 'KITCHEN'})
           </span>
 
           {(lastKotData || lastBillData) && (
@@ -385,13 +359,7 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
               {lastBillData && (
                 <button
                   type="button"
-                  onClick={() => {
-                    sendBillToPrinter(lastBillData, settings)
-                      .then((res) => {
-                        if (!res.success && res.fallbackToBrowser) printBillTicket(lastBillData);
-                      })
-                      .catch(() => printBillTicket(lastBillData));
-                  }}
+                  onClick={() => sendBillToPrinter(lastBillData, settings)}
                   className="px-3.5 py-1.5 bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold rounded-xl border border-amber-300 flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer"
                 >
                   <Printer className="w-3.5 h-3.5 text-amber-700" />
@@ -401,13 +369,7 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
               {lastKotData && (
                 <button
                   type="button"
-                  onClick={() => {
-                    sendKotToPrinter(lastKotData, settings)
-                      .then((res) => {
-                        if (!res.success && res.fallbackToBrowser) printKotTicket(lastKotData);
-                      })
-                      .catch(() => printKotTicket(lastKotData));
-                  }}
+                  onClick={() => sendKotToPrinter(lastKotData, settings)}
                   className="px-3.5 py-1.5 bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-bold rounded-xl border border-stone-300 flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer"
                 >
                   <Printer className="w-3.5 h-3.5 text-stone-600" />

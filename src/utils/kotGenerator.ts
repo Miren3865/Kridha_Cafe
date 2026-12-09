@@ -351,7 +351,7 @@ export function generateKotPrintHtml(data: KotData): string {
 <html>
 <head>
   <meta charset="utf-8" />
-  <title>KOT - ${escapeHtml(tableName)}</title>
+  <title>KOT [Select KITCHEN] - ${escapeHtml(tableName)}</title>
   <style>
     @page {
       size: 80mm auto;
@@ -583,25 +583,25 @@ export function generateKotPrintHtml(data: KotData): string {
 }
 
 /**
- * Triggers an immediate browser print dialog for the KOT ticket formatted for 80mm thermal printers.
- * Uses a temporary off-screen iframe to avoid altering user screen or disrupting UI state.
+ * Shared hidden-iframe 80mm thermal print helper with optional completion callback
+ * for sequential browser printing (e.g. KOT on KITCHEN -> Bill on BILL).
  */
-export function printKotTicket(data: KotData): void {
+function printHtmlInIframe(
+  iframeId: string,
+  html: string,
+  onAfterPrint?: () => void
+): void {
   if (typeof window === 'undefined' || typeof document === 'undefined') {
+    onAfterPrint?.();
     return;
   }
 
   try {
-    const html = generateKotPrintHtml(data);
-
-    // Remove any leftover print iframe from previous prints
-    const oldIframe = document.getElementById('kot-print-iframe');
-    if (oldIframe) {
-      oldIframe.remove();
-    }
+    const oldIframe = document.getElementById(iframeId);
+    if (oldIframe) oldIframe.remove();
 
     const iframe = document.createElement('iframe');
-    iframe.id = 'kot-print-iframe';
+    iframe.id = iframeId;
     iframe.style.position = 'fixed';
     iframe.style.top = '-9999px';
     iframe.style.left = '-9999px';
@@ -610,12 +610,11 @@ export function printKotTicket(data: KotData): void {
     iframe.style.border = '0';
     iframe.style.opacity = '0';
     iframe.style.pointerEvents = 'none';
-
     document.body.appendChild(iframe);
 
     const iframeDoc = iframe.contentWindow?.document || iframe.contentDocument;
     if (!iframeDoc) {
-      console.warn('Could not access iframe document for printing');
+      onAfterPrint?.();
       return;
     }
 
@@ -623,36 +622,53 @@ export function printKotTicket(data: KotData): void {
     iframeDoc.write(html);
     iframeDoc.close();
 
-    // Short delay for the iframe DOM to finish layout before opening the print dialog
-    setTimeout(() => {
-      const cleanup = () => {
-        try {
-          iframe.remove();
-        } catch (_) { }
-      };
+    let notified = false;
+    const notifyDone = () => {
+      if (notified) return;
+      notified = true;
+      onAfterPrint?.();
+    };
 
+    const cleanup = () => {
+      try {
+        iframe.remove();
+      } catch (_) {}
+    };
+
+    setTimeout(() => {
       try {
         if (iframe.contentWindow) {
           iframe.contentWindow.onafterprint = () => {
-            setTimeout(cleanup, 1000);
+            setTimeout(() => {
+              cleanup();
+              notifyDone();
+            }, 150);
           };
         }
         iframe.contentWindow?.focus();
         iframe.contentWindow?.print();
       } catch (printErr) {
-        console.error('Failed to trigger KOT print dialog:', printErr);
+        console.error('Failed to trigger print dialog:', printErr);
+        notifyDone();
       } finally {
-        // Keep iframe alive long enough for non-blocking mobile print spoolers
         setTimeout(cleanup, 60000);
       }
-    }, 250);
+    }, 200);
   } catch (err) {
-    console.error('Failed to print KOT ticket:', err);
+    console.error('Failed to print ticket:', err);
+    onAfterPrint?.();
   }
 }
 
 /**
- * Triggers a test 80mm KOT receipt print via browser/Windows Default Printer.
+ * Triggers an immediate browser print dialog for the KOT ticket formatted for 80mm thermal printers.
+ */
+export function printKotTicket(data: KotData, onAfterPrint?: () => void): void {
+  printHtmlInIframe('kot-print-iframe', generateKotPrintHtml(data), onAfterPrint);
+}
+
+/**
+ * Triggers a test 80mm KOT receipt print via browser print dialog.
  */
 export function printTestKotTicket(): void {
   printKotTicket({
@@ -662,7 +678,7 @@ export function printTestKotTicket(): void {
       { name: 'KITCHEN KOT Printer OK', quantity: 1, notes: '80mm Thermal Roll' },
       { name: 'Auto-Cutter Check', quantity: 1 },
     ],
-    notes: 'TVS RP 3200 LITE KITCHEN KOT test print successful.',
+    notes: 'Select KITCHEN printer in the dialog to verify 80mm KOT print.',
   });
 }
 
@@ -714,7 +730,7 @@ export function generateBillPrintHtml(data: BillData): string {
 <html>
 <head>
   <meta charset="utf-8" />
-  <title>BILL - ${escapeHtml(orderNumStr || tableName)}</title>
+  <title>BILL [Select BILL] - ${escapeHtml(orderNumStr || tableName)}</title>
   <style>
     @page { size: 80mm auto; margin: 0; }
     @media print {
@@ -793,60 +809,17 @@ export function generateBillPrintHtml(data: BillData): string {
 }
 
 /**
- * Triggers browser print dialog for an 80mm Customer Bill receipt (fallback when bridge is off).
+ * Triggers browser print dialog for an 80mm Customer Bill receipt.
  */
-export function printBillTicket(data: BillData): void {
-  if (typeof window === 'undefined' || typeof document === 'undefined') return;
-  try {
-    const html = generateBillPrintHtml(data);
-    const oldIframe = document.getElementById('bill-print-iframe');
-    if (oldIframe) oldIframe.remove();
-
-    const iframe = document.createElement('iframe');
-    iframe.id = 'bill-print-iframe';
-    iframe.style.position = 'fixed';
-    iframe.style.top = '-9999px';
-    iframe.style.left = '-9999px';
-    iframe.style.width = '80mm';
-    iframe.style.height = '100px';
-    iframe.style.border = '0';
-    iframe.style.opacity = '0';
-    iframe.style.pointerEvents = 'none';
-    document.body.appendChild(iframe);
-
-    const iframeDoc = iframe.contentWindow?.document || iframe.contentDocument;
-    if (!iframeDoc) return;
-
-    iframeDoc.open();
-    iframeDoc.write(html);
-    iframeDoc.close();
-
-    setTimeout(() => {
-      const cleanup = () => {
-        try { iframe.remove(); } catch (_) {}
-      };
-      try {
-        if (iframe.contentWindow) {
-          iframe.contentWindow.onafterprint = () => setTimeout(cleanup, 1000);
-        }
-        iframe.contentWindow?.focus();
-        iframe.contentWindow?.print();
-      } catch (printErr) {
-        console.error('Failed to trigger Bill print dialog:', printErr);
-      } finally {
-        setTimeout(cleanup, 60000);
-      }
-    }, 250);
-  } catch (err) {
-    console.error('Failed to print Bill ticket:', err);
-  }
+export function printBillTicket(data: BillData, onAfterPrint?: () => void): void {
+  printHtmlInIframe('bill-print-iframe', generateBillPrintHtml(data), onAfterPrint);
 }
 
 export function printTestBillTicket(): void {
   printBillTicket({
     orderNumber: '#TEST',
     tableName: 'COUNTER',
-    customerName: 'BILL PRINTER TEST',
+    customerName: 'TVS RP 3200 LITE (BILL)',
     paymentMethod: 'cash',
     items: [
       { name: 'BILL Printer Connection', quantity: 1, price: 100 },
