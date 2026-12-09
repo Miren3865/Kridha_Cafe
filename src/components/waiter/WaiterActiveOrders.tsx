@@ -24,7 +24,7 @@ import {
 import { useModalClose } from '../../hooks/useModalClose';
 import { WaiterHeader } from './WaiterHeader';
 import { downloadKotPdf, printKotTicket, KotData } from '../../utils/kotGenerator';
-import { sendKotToWifiPrinter } from '../../utils/wifiPrint';
+import { sendKotToPrinter, resolvePrinterMode } from '../../utils/printerService';
 
 interface WaiterActiveOrdersProps {
   onSelectTableForOrder?: (tableId: string) => void;
@@ -135,7 +135,7 @@ export const WaiterActiveOrders: React.FC<WaiterActiveOrdersProps> = ({ hideHead
                         </span>
                         <button
                           type="button"
-                          title="Print KOT Ticket (TVS RP 3230 / Local)"
+                          title="Print KOT Ticket (TVS RP 3200 LITE)"
                           onClick={(e) => {
                             e.stopPropagation();
                             const kotData: KotData = {
@@ -149,14 +149,14 @@ export const WaiterActiveOrders: React.FC<WaiterActiveOrdersProps> = ({ hideHead
                               date: order.date,
                               time: order.createdAt,
                             };
-                            sendKotToWifiPrinter(
+                            sendKotToPrinter(
                               kotData,
                               settings?.printBridgeUrl,
                               settings?.printerIp,
                               settings?.printerPort,
                               {
-                                printerMode: settings?.printerMode || 'pc_bridge',
-                                allowRawBtDeepLink: true,
+                                printerMode: resolvePrinterMode(settings?.printerMode, settings?.printerIp),
+                                openCashDrawerOnCash: settings?.openCashDrawerOnCash,
                               }
                             )
                               .then((res) => {

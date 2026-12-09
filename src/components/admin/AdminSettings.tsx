@@ -2,26 +2,26 @@ import React, { useState } from 'react';
 import { useCafe } from '../../context/CafeContext';
 import {
   Coffee,
-  RotateCcw,
-  Shield,
   Check,
   Info,
   Printer,
-  Wifi,
   Send,
   CheckCircle2,
   AlertCircle,
   RefreshCw,
   ChevronDown,
   ChevronUp,
-  Sparkles,
   Server,
   Zap,
   Cable,
-  Smartphone,
-  Monitor,
+  Network,
+  Banknote,
 } from 'lucide-react';
-import { sendTestPrintToWifi } from '../../utils/wifiPrint';
+import {
+  sendTestPrint,
+  openCashDrawerViaLan,
+  resolvePrinterMode,
+} from '../../utils/printerService';
 
 export const AdminSettings: React.FC = () => {
   const { resetDemoData, settings, updateSettings, currentRole, isAutoPrintStation, toggleAutoPrintStation } = useCafe();
@@ -45,11 +45,14 @@ export const AdminSettings: React.FC = () => {
   const [isSaving, setIsSaving] = useState(false);
   const [testPrintStatus, setTestPrintStatus] = useState<{ loading: boolean; message?: string; success?: boolean } | null>(null);
 
+  const currentConnectionMode = resolvePrinterMode(profile.printerMode, profile.printerIp);
+
   const handleSaveProfile = () => {
     setIsSaving(true);
     updateSettings({
       ...profile,
-      printerMode: profile.printerMode || 'pc_bridge',
+      printerModel: 'TVS RP 3200 LITE',
+      printerMode: currentConnectionMode,
     });
     setTimeout(() => {
       setIsSaving(false);
@@ -58,14 +61,30 @@ export const AdminSettings: React.FC = () => {
 
   const handleTestPrint = async () => {
     setTestPrintStatus({ loading: true });
-    const res = await sendTestPrintToWifi(
+    const res = await sendTestPrint(
       profile.printBridgeUrl,
       profile.printerIp,
       profile.printerPort,
       {
-        printerMode: profile.printerMode || 'pc_bridge',
-        allowRawBtDeepLink: true,
+        printerMode: currentConnectionMode,
       }
+    );
+    setTestPrintStatus({
+      loading: false,
+      success: res.success,
+      message: res.message,
+    });
+    setTimeout(() => {
+      setTestPrintStatus(null);
+    }, 6000);
+  };
+
+  const handleTestDrawer = async () => {
+    setTestPrintStatus({ loading: true });
+    const res = await openCashDrawerViaLan(
+      profile.printBridgeUrl,
+      profile.printerIp,
+      profile.printerPort
     );
     setTestPrintStatus({
       loading: false,
@@ -176,7 +195,7 @@ export const AdminSettings: React.FC = () => {
         </div>
       </div>
 
-      {/* TVS RP 3230 ABW Thermal Printer Card */}
+      {/* TVS RP 3200 LITE Thermal Printer Card */}
       {!isKunafaAdmin && (
         <div className="bg-white border border-stone-200/90 rounded-2xl p-6 shadow-xs space-y-6">
           {/* Header */}
@@ -191,7 +210,7 @@ export const AdminSettings: React.FC = () => {
                     Kitchen Thermal Printer
                   </h3>
                   <span className="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-stone-900 text-amber-400 border border-stone-800 shadow-2xs">
-                    TVS RP 3230 ABW
+                    TVS RP 3200 LITE
                   </span>
                 </div>
                 <div className="flex flex-wrap items-center gap-1.5 mt-1">
@@ -199,13 +218,13 @@ export const AdminSettings: React.FC = () => {
                     3" (80mm) Paper
                   </span>
                   <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-stone-100 text-stone-600 border border-stone-200">
-                    230 mm/s High-Speed
+                    220 mm/s Speed
                   </span>
                   <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-stone-100 text-stone-600 border border-stone-200">
-                    Auto-Cutter + Buzzer
+                    Auto-Cutter
                   </span>
                   <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">
-                    USB • Wi-Fi • LAN
+                    USB • Ethernet LAN (RJ45) • RJ11 Cash Drawer
                   </span>
                 </div>
               </div>
@@ -277,120 +296,120 @@ export const AdminSettings: React.FC = () => {
             </div>
           </div>
 
-          {/* Setup Mode Selector (Windows PC Counter vs Tablet/Mobile) */}
+          {/* Connection Mode Selector (USB vs Ethernet LAN RJ45) */}
           <div className="space-y-2">
             <span className="text-xs font-extrabold text-stone-700 uppercase tracking-wider block">
-              Device Setup Type
+              TVS RP 3200 LITE Connection Interface
             </span>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <button
                 type="button"
-                onClick={() => setProfile({ ...profile, printerMode: 'pc_bridge' })}
+                onClick={() => setProfile({ ...profile, printerMode: 'usb' })}
                 className={`p-3 rounded-xl border text-left transition-all flex items-start gap-3 cursor-pointer ${
-                  (profile.printerMode || 'pc_bridge') === 'pc_bridge'
+                  currentConnectionMode === 'usb'
                     ? 'bg-amber-50/90 border-amber-400 shadow-2xs ring-1 ring-amber-400/40'
                     : 'bg-stone-50/60 border-stone-200 hover:bg-stone-100/70'
                 }`}
               >
                 <div
                   className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
-                    (profile.printerMode || 'pc_bridge') === 'pc_bridge'
+                    currentConnectionMode === 'usb'
                       ? 'bg-amber-600 text-white'
                       : 'bg-stone-200 text-stone-600'
                   }`}
                 >
-                  <Monitor className="w-4 h-4" />
+                  <Cable className="w-4 h-4" />
                 </div>
                 <div>
                   <span className="text-xs font-extrabold text-stone-900 block">
-                    Windows PC Counter (Recommended)
+                    USB Direct (Standard)
                   </span>
                   <span className="text-[10px] text-stone-500 block mt-0.5">
-                    Uses local PC Print Bridge (port 8080) or USB / Default Windows Printer
+                    Standard on all RP 3200 LITE units. Prints via Windows Default Printer &amp; Chrome silent mode.
                   </span>
                 </div>
               </button>
 
               <button
                 type="button"
-                onClick={() => setProfile({ ...profile, printerMode: 'tablet_mobile' })}
+                onClick={() => setProfile({ ...profile, printerMode: 'lan' })}
                 className={`p-3 rounded-xl border text-left transition-all flex items-start gap-3 cursor-pointer ${
-                  profile.printerMode === 'tablet_mobile'
+                  currentConnectionMode === 'lan'
                     ? 'bg-amber-50/90 border-amber-400 shadow-2xs ring-1 ring-amber-400/40'
                     : 'bg-stone-50/60 border-stone-200 hover:bg-stone-100/70'
                 }`}
               >
                 <div
                   className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 ${
-                    profile.printerMode === 'tablet_mobile'
+                    currentConnectionMode === 'lan'
                       ? 'bg-amber-600 text-white'
                       : 'bg-stone-200 text-stone-600'
                   }`}
                 >
-                  <Smartphone className="w-4 h-4" />
+                  <Network className="w-4 h-4" />
                 </div>
                 <div>
                   <span className="text-xs font-extrabold text-stone-900 block">
-                    Tablet & Mobile Only (RawBT)
+                    Ethernet / LAN (RJ45)
                   </span>
                   <span className="text-[10px] text-stone-500 block mt-0.5">
-                    Android Wi-Fi printing via RawBT app (for handhelds)
+                    For USB + Ethernet variant. Uses PC LAN Bridge (<code className="font-mono">start-lan-printer.bat</code>) on Port 9100.
                   </span>
                 </div>
               </button>
             </div>
           </div>
 
-          {/* Network / Bridge Configuration */}
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-extrabold text-stone-700 uppercase tracking-wider flex items-center gap-1.5">
-                <Server className="w-3.5 h-3.5 text-stone-500" />
-                <span>Wi-Fi / LAN Network Configuration (Port 9100)</span>
-              </span>
-              <span className="text-[11px] text-stone-400 font-medium">TVS RP 3230 Wi-Fi IP</span>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-              <div className="bg-stone-50/70 border border-stone-200 p-3 rounded-xl space-y-1">
-                <label className="block text-stone-700 font-bold flex items-center gap-1.5">
-                  <Wifi className="w-3.5 h-3.5 text-amber-600" />
-                  <span>Printer IP Address</span>
-                </label>
-                <input
-                  type="text"
-                  placeholder="e.g. 192.168.1.100"
-                  value={profile.printerIp || ''}
-                  onChange={(e) => setProfile({ ...profile, printerIp: e.target.value })}
-                  className="w-full px-3 py-2 bg-white border border-stone-300 rounded-lg font-mono font-bold text-stone-900 focus:outline-hidden focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition-all text-xs"
-                />
-                <span className="text-[10px] text-stone-400 block">
-                  Wi-Fi IP printed on TVS self-test slip
+          {/* Ethernet / LAN Configuration + RJ11 Cash Drawer (only shown in LAN mode) */}
+          {currentConnectionMode === 'lan' && (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-extrabold text-stone-700 uppercase tracking-wider flex items-center gap-1.5">
+                  <Server className="w-3.5 h-3.5 text-stone-500" />
+                  <span>Ethernet / LAN Configuration (RJ45 • Port 9100)</span>
                 </span>
+                <span className="text-[11px] text-stone-400 font-medium">TVS RP 3200 LITE LAN</span>
               </div>
 
-              <div className="bg-stone-50/70 border border-stone-200 p-3 rounded-xl space-y-1">
-                <label className="block text-stone-700 font-bold flex items-center gap-1.5">
-                  <Printer className="w-3.5 h-3.5 text-amber-600" />
-                  <span>RAW TCP Port</span>
-                </label>
-                <input
-                  type="number"
-                  placeholder="9100"
-                  value={profile.printerPort || 9100}
-                  onChange={(e) => setProfile({ ...profile, printerPort: Number(e.target.value) || 9100 })}
-                  className="w-full px-3 py-2 bg-white border border-stone-300 rounded-lg font-mono font-bold text-stone-900 focus:outline-hidden focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition-all text-xs"
-                />
-                <span className="text-[10px] text-stone-400 block">
-                  Standard ESC/POS RAW TCP port (Default: 9100)
-                </span>
-              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                <div className="bg-stone-50/70 border border-stone-200 p-3 rounded-xl space-y-1">
+                  <label className="block text-stone-700 font-bold flex items-center gap-1.5">
+                    <Network className="w-3.5 h-3.5 text-amber-600" />
+                    <span>Printer LAN IP Address</span>
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="e.g. 192.168.1.100"
+                    value={profile.printerIp || ''}
+                    onChange={(e) => setProfile({ ...profile, printerIp: e.target.value })}
+                    className="w-full px-3 py-2 bg-white border border-stone-300 rounded-lg font-mono font-bold text-stone-900 focus:outline-hidden focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition-all text-xs"
+                  />
+                  <span className="text-[10px] text-stone-400 block">
+                    Static LAN IP printed on TVS self-test slip
+                  </span>
+                </div>
 
-              {(profile.printerMode || 'pc_bridge') === 'pc_bridge' && (
+                <div className="bg-stone-50/70 border border-stone-200 p-3 rounded-xl space-y-1">
+                  <label className="block text-stone-700 font-bold flex items-center gap-1.5">
+                    <Printer className="w-3.5 h-3.5 text-amber-600" />
+                    <span>RAW TCP Port</span>
+                  </label>
+                  <input
+                    type="number"
+                    placeholder="9100"
+                    value={profile.printerPort || 9100}
+                    onChange={(e) => setProfile({ ...profile, printerPort: Number(e.target.value) || 9100 })}
+                    className="w-full px-3 py-2 bg-white border border-stone-300 rounded-lg font-mono font-bold text-stone-900 focus:outline-hidden focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition-all text-xs"
+                  />
+                  <span className="text-[10px] text-stone-400 block">
+                    Standard ESC/POS RAW TCP port (Default: 9100)
+                  </span>
+                </div>
+
                 <div className="sm:col-span-2 bg-stone-50/70 border border-stone-200 p-3 rounded-xl space-y-1">
                   <label className="block text-stone-700 font-bold flex items-center gap-1.5">
                     <Server className="w-3.5 h-3.5 text-amber-600" />
-                    <span>Local Print Bridge Server URL</span>
+                    <span>Local LAN Print Bridge URL</span>
                   </label>
                   <input
                     type="text"
@@ -400,33 +419,73 @@ export const AdminSettings: React.FC = () => {
                     className="w-full px-3 py-2 bg-white border border-stone-300 rounded-lg font-mono text-stone-900 focus:outline-hidden focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition-all text-xs"
                   />
                   <span className="text-[10px] text-stone-400 block">
-                    Local bridge on PC (started with <code className="bg-stone-200 px-1 py-0.5 rounded text-[10px] text-stone-700 font-mono">start-wifi-printer.bat</code>)
+                    Run <code className="bg-stone-200 px-1 py-0.5 rounded text-[10px] text-stone-700 font-mono">start-lan-printer.bat</code> on the Counter PC
                   </span>
                 </div>
+
+                {/* RJ11 Cash Drawer Kick Option */}
+                <div className="sm:col-span-2 bg-stone-50/70 border border-stone-200 p-3 rounded-xl flex items-center justify-between gap-3">
+                  <div className="flex items-start gap-2.5">
+                    <Banknote className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                    <div>
+                      <span className="font-bold text-stone-800 block">RJ11 Cash Drawer Auto-Open (Cash Orders)</span>
+                      <span className="text-[10px] text-stone-500 block">
+                        Sends ESC/POS kick pulse on RJ11 port automatically when payment mode is Cash
+                      </span>
+                    </div>
+                  </div>
+                  <label className="relative inline-flex items-center cursor-pointer shrink-0">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(profile.openCashDrawerOnCash)}
+                      onChange={(e) => setProfile({ ...profile, openCashDrawerOnCash: e.target.checked })}
+                      className="sr-only peer"
+                    />
+                    <div className="w-10 h-5 bg-stone-300 rounded-full peer peer-checked:after:translate-x-5 peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-stone-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-600"></div>
+                  </label>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Test Print & RJ11 Drawer Action Bar */}
+          <div className="pt-2 border-t border-stone-100 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={handleTestPrint}
+                disabled={testPrintStatus?.loading}
+                className="px-4 py-2.5 bg-stone-900 hover:bg-stone-800 active:scale-95 disabled:opacity-50 text-white font-extrabold text-xs rounded-xl shadow-xs flex items-center justify-center gap-2 transition-all cursor-pointer"
+              >
+                {testPrintStatus?.loading ? (
+                  <>
+                    <RefreshCw className="w-4 h-4 animate-spin text-amber-400" />
+                    <span>Testing TVS RP 3200 LITE...</span>
+                  </>
+                ) : (
+                  <>
+                    <Send className="w-4 h-4 text-amber-400" />
+                    <span>
+                      {currentConnectionMode === 'usb'
+                        ? 'Send Test Print (USB)'
+                        : 'Send Test Print (LAN)'}
+                    </span>
+                  </>
+                )}
+              </button>
+
+              {currentConnectionMode === 'lan' && (
+                <button
+                  type="button"
+                  onClick={handleTestDrawer}
+                  disabled={testPrintStatus?.loading}
+                  className="px-3.5 py-2.5 bg-amber-50 hover:bg-amber-100 active:scale-95 disabled:opacity-50 text-amber-900 border border-amber-300 font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+                >
+                  <Banknote className="w-4 h-4 text-amber-700" />
+                  <span>Test RJ11 Cash Drawer</span>
+                </button>
               )}
             </div>
-          </div>
-
-          {/* Test Print Action Bar */}
-          <div className="pt-2 border-t border-stone-100 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-            <button
-              type="button"
-              onClick={handleTestPrint}
-              disabled={testPrintStatus?.loading}
-              className="px-4 py-2.5 bg-stone-900 hover:bg-stone-800 active:scale-95 disabled:opacity-50 text-white font-extrabold text-xs rounded-xl shadow-xs flex items-center justify-center gap-2 transition-all cursor-pointer"
-            >
-              {testPrintStatus?.loading ? (
-                <>
-                  <RefreshCw className="w-4 h-4 animate-spin text-amber-400" />
-                  <span>Testing Connection to TVS RP 3230...</span>
-                </>
-              ) : (
-                <>
-                  <Send className="w-4 h-4 text-amber-400" />
-                  <span>Send Test Print to TVS RP 3230</span>
-                </>
-              )}
-            </button>
 
             {testPrintStatus?.message && (
               <div
@@ -455,7 +514,7 @@ export const AdminSettings: React.FC = () => {
             >
               <div className="flex items-center gap-2 text-stone-900 font-extrabold text-xs">
                 <Info className="w-4 h-4 text-amber-600 shrink-0" />
-                <span>Quick Setup Guide: Counter PC Thermal Printing (Wi-Fi / USB)</span>
+                <span>Quick Setup Guide: TVS RP 3200 LITE (USB / Ethernet LAN / RJ11)</span>
               </div>
               <div className="flex items-center gap-1.5 text-stone-500 text-[11px] font-bold">
                 <span>{showIpGuide ? 'Hide Steps' : 'View Steps'}</span>
@@ -466,30 +525,31 @@ export const AdminSettings: React.FC = () => {
             {showIpGuide && (
               <div className="p-4 pt-1 border-t border-stone-200/70 space-y-3 text-xs bg-white">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-                  {/* Method A: Windows PC Wi-Fi/LAN Bridge */}
+                  {/* Method A: USB Standard */}
                   <div className="p-3.5 rounded-xl border border-amber-200 bg-amber-50/40 space-y-2">
                     <div className="flex items-center gap-2 font-extrabold text-amber-950 text-xs">
-                      <Monitor className="w-4 h-4 text-amber-700" />
-                      <span>Option 1: Counter PC via Wi-Fi / LAN Bridge</span>
+                      <Cable className="w-4 h-4 text-amber-700" />
+                      <span>Option 1: USB Direct + RJ11 Cash Drawer (Standard)</span>
                     </div>
                     <ol className="list-decimal list-inside space-y-1 text-[11px] text-amber-900/90 leading-relaxed pl-1">
-                      <li>Find Printer IP: Turn printer <strong>OFF</strong>, hold <strong>FEED</strong>, turn <strong>ON</strong>; release after 2 beeps.</li>
-                      <li>Enter the Printer IP &amp; Port <strong>9100</strong> above and click <strong>Save Printer</strong>.</li>
-                      <li>Double-click <code className="bg-amber-100 px-1 rounded font-mono">start-wifi-printer.bat</code> on the Counter PC (runs on port <strong>8080</strong>).</li>
-                      <li>Orders placed at the Counter PC print silently with auto-cut &amp; buzzer!</li>
+                      <li>Connect TVS RP 3200 LITE to the Counter PC via <strong>USB cable</strong> and install the TVS Windows driver.</li>
+                      <li>Set it as the <strong>Windows Default Printer</strong> (enable auto-cut &amp; RJ11 cash drawer kick in driver preferences if using a drawer).</li>
+                      <li>Keep mode on <strong>USB Direct</strong> above and click <strong>Save Printer</strong>.</li>
+                      <li>Open the POS via <code className="bg-amber-100 px-1 rounded font-mono">launch-pos-silent-print.bat</code> (<code className="font-mono">https://kridha-cafe.vercel.app/</code>) for instant popup-free printing!</li>
                     </ol>
                   </div>
 
-                  {/* Method B: USB / Windows Default Printer Silent Print */}
+                  {/* Method B: Ethernet LAN RJ45 */}
                   <div className="p-3.5 rounded-xl border border-stone-200 bg-stone-50 space-y-2">
                     <div className="flex items-center gap-2 font-extrabold text-stone-900 text-xs">
-                      <Cable className="w-4 h-4 text-stone-700" />
-                      <span>Option 2: Counter PC via USB (Silent Chrome Print)</span>
+                      <Network className="w-4 h-4 text-stone-700" />
+                      <span>Option 2: Ethernet / LAN (RJ45) + RJ11 Drawer</span>
                     </div>
                     <ol className="list-decimal list-inside space-y-1 text-[11px] text-stone-700 leading-relaxed pl-1">
-                      <li>Connect the thermal printer via USB and set it as the <strong>Windows Default Printer</strong>.</li>
-                      <li>Launch the POS using <code className="bg-stone-200 px-1 rounded font-mono">launch-pos-silent-print.bat</code> (<code className="font-mono">--kiosk-printing</code>).</li>
-                      <li>If the Wi-Fi bridge isn't running, the app automatically falls back to silent Windows print!</li>
+                      <li>Only for the <strong>USB + Ethernet</strong> variant: connect RJ45 LAN cable to router/switch.</li>
+                      <li>Print self-test (hold <strong>FEED</strong> while turning power <strong>ON</strong>) to check LAN IP.</li>
+                      <li>Select <strong>Ethernet / LAN (RJ45)</strong> above, enter IP &amp; Port <strong>9100</strong>, and save.</li>
+                      <li>Run <code className="bg-stone-200 px-1 rounded font-mono">start-lan-printer.bat</code> on the Counter PC (supports auto-cut &amp; RJ11 cash drawer pulse).</li>
                     </ol>
                   </div>
                 </div>

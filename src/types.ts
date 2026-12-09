@@ -260,11 +260,12 @@ export interface CafeSettings {
   outletTerminal: string;
   taxConfig: string;
   logoUrl?: string;
-  // TVS RP 3230 ABW Network / Wi-Fi Thermal Printer Configuration
+  // TVS RP 3200 LITE Thermal Printer Configuration (USB / Ethernet LAN RJ45 / RJ11 Cash Drawer)
   printerIp?: string;
   printerPort?: number;
   printBridgeUrl?: string;
   printerEnabled?: boolean;
   printerModel?: string;
-  printerMode?: 'tablet_mobile' | 'pc_bridge';
+  printerMode?: 'usb' | 'lan';
+  openCashDrawerOnCash?: boolean;
 }

@@ -29,7 +29,7 @@ import { doc, collection, onSnapshot, setDoc, updateDoc, deleteDoc, deleteField,
 import { getCafeBusinessDate, getCafeOrderPrefix, getCafeYesterdayDate } from '../utils/dateUtils';
 import { getCategoryImageUrl, getMenuItemImage, getOrderItemImage } from '../utils/menuImages';
 import { printKotTicket, KotData } from '../utils/kotGenerator';
-import { sendKotToWifiPrinter } from '../utils/wifiPrint';
+import { sendKotToPrinter, resolvePrinterMode } from '../utils/printerService';
 
 interface CreateOrderParams {
   tableId: string;
@@ -222,7 +222,8 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
     currencySymbol: 'INR (₹)',
     outletTerminal: 'Main Dining Floor — Counter PC #01',
     taxConfig: '5% Inclusive CGST + SGST',
-    printerMode: 'pc_bridge',
+    printerMode: 'usb',
+    printerModel: 'TVS RP 3200 LITE',
   });
 
   const [confirmConfig, setConfirmConfig] = useState<{
@@ -507,34 +508,28 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
           time: order.createdAt,
         };
 
-        const effectiveMode = settings?.printerMode || 'pc_bridge';
+        const effectiveMode = resolvePrinterMode(settings?.printerMode, settings?.printerIp);
 
-        // 1. Try PC Bridge (http://localhost:8080) on desktop or RawBT WebSocket on mobile/tablet
-        if (effectiveMode === 'pc_bridge' || effectiveMode === 'tablet_mobile' || settings?.printerIp) {
-          sendKotToWifiPrinter(
-            kotData,
-            settings?.printBridgeUrl,
-            settings?.printerIp,
-            settings?.printerPort,
-            {
-              printerMode: effectiveMode,
-              allowRawBtDeepLink: false,
-            }
-          )
-            .then((res) => {
-              if (!res.success) {
-                console.warn('Direct thermal bridge/service unavailable, falling back to browser print:', res.message);
-                printKotTicket(kotData);
-              }
-            })
-            .catch((err) => {
-              console.warn('Direct thermal print error, falling back to browser print:', err);
+        sendKotToPrinter(
+          kotData,
+          settings?.printBridgeUrl,
+          settings?.printerIp,
+          settings?.printerPort,
+          {
+            printerMode: effectiveMode,
+            openCashDrawerOnCash: settings?.openCashDrawerOnCash,
+          }
+        )
+          .then((res) => {
+            if (!res.success && res.fallbackToBrowser) {
+              console.warn('LAN printer bridge unavailable, falling back to browser print:', res.message);
               printKotTicket(kotData);
-            });
-        } else {
-          // 2. Standard browser / OS driver print fallback
-          printKotTicket(kotData);
-        }
+            }
+          })
+          .catch((err) => {
+            console.warn('Thermal print error, falling back to browser print:', err);
+            printKotTicket(kotData);
+          });
       }
     });
   }, [orders, ordersReady, isAutoPrintStation, settings]);

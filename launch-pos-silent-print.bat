@@ -1,14 +1,14 @@
 @echo off
-title JB Cafe POS - Silent Thermal Printing Launcher
+title Kridha Cafe POS - Silent Thermal Printing Launcher (TVS RP 3200 LITE)
 echo =========================================================
-echo       JB PAVILION & CAFE - SILENT THERMAL PRINT
+echo     KRIDHA CAFE POS - SILENT THERMAL PRINT (USB/LAN)
 echo =========================================================
 echo.
-echo NOTE: Make sure your 80mm Thermal Printer is set as
-echo your Windows Default Printer (Settings ^> Printers).
+echo NOTE: For USB printing on TVS RP 3200 LITE, set it as your
+echo Windows Default Printer (Settings ^> Bluetooth ^& devices ^> Printers).
 echo.
 
-set TARGET_URL=http://localhost:3000/
+set TARGET_URL=https://kridha-cafe.vercel.app/
 
 echo Launching POS (%TARGET_URL%) with silent thermal printing enabled...
 echo (Print dialogs will be completely bypassed!)

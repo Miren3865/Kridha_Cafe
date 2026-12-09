@@ -644,6 +644,21 @@ export function printKotTicket(data: KotData): void {
 }
 
 /**
+ * Triggers a test 80mm receipt print via the Windows Default Printer / Chrome print dialog (USB mode).
+ */
+export function printTestKotTicket(): void {
+  printKotTicket({
+    tableName: 'USB TEST SLIP',
+    customerName: 'TVS RP 3200 LITE',
+    items: [
+      { name: 'USB Printer Connection', quantity: 1, notes: '80mm Thermal Roll OK' },
+      { name: 'Auto-Cutter & Silent Print', quantity: 1 },
+    ],
+    notes: 'TVS RP 3200 LITE USB print test successful.',
+  });
+}
+
+/**
  * Generates the KOT PDF and saves it to Downloads.
  * Silent/manual: autoPrint defaults to false so no unexpected browser dialog pops up.
  */

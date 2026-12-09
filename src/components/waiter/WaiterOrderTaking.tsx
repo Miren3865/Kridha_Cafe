@@ -17,13 +17,12 @@ import {
   User,
   Printer,
   Download,
-  Wifi,
   Trash2,
 } from 'lucide-react';
 import { useModalClose } from '../../hooks/useModalClose';
 import { getMenuItemImage } from '../../utils/menuImages';
 import { downloadKotPdf, printKotTicket, KotData } from '../../utils/kotGenerator';
-import { sendKotToWifiPrinter, isMobileOrTabletDevice } from '../../utils/wifiPrint';
+import { sendKotToPrinter, resolvePrinterMode } from '../../utils/printerService';
 
 interface WaiterOrderTakingProps {
   table: Table;
@@ -310,20 +309,20 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
     setLastKotData(kotData);
 
     const createdList = Array.isArray(created) ? created : [created];
-    const effectiveMode = settings?.printerMode || 'pc_bridge';
+    const effectiveMode = resolvePrinterMode(settings?.printerMode, settings?.printerIp);
 
-    // 1. If Direct Thermal Print toggle is ON, send via PC Bridge (or RawBT on mobile) and fallback to browser print
+    // Print via TVS RP 3200 LITE (USB Windows Printer or Ethernet LAN Bridge)
     if (autoPrintKot) {
       createdList.forEach((ord) => ord?.id && markOrderPrinted(ord.id));
 
-      sendKotToWifiPrinter(
+      sendKotToPrinter(
         kotData,
         settings?.printBridgeUrl,
         settings?.printerIp,
         settings?.printerPort,
         {
           printerMode: effectiveMode,
-          allowRawBtDeepLink: true,
+          openCashDrawerOnCash: settings?.openCashDrawerOnCash,
         }
       )
         .then((res) => {
@@ -334,16 +333,18 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
         .catch(() => {
           printKotTicket(kotData);
         });
-    } else if (!isMobileOrTabletDevice() && settings?.printerIp && effectiveMode === 'pc_bridge') {
-      // Desktop PC Bridge mode (silent)
-      sendKotToWifiPrinter(
+    } else if (effectiveMode === 'lan' && settings?.printerIp) {
+      sendKotToPrinter(
         kotData,
         settings.printBridgeUrl,
         settings.printerIp,
         settings.printerPort,
-        { printerMode: 'pc_bridge' }
+        {
+          printerMode: 'lan',
+          openCashDrawerOnCash: settings?.openCashDrawerOnCash,
+        }
       ).catch((err) => {
-        console.warn('TVS RP 3230 printer bridge unreachable:', err);
+        console.warn('TVS RP 3200 LITE LAN bridge unreachable:', err);
       });
     }
 
@@ -369,26 +370,26 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
         </p>
 
         <div className="mt-4 flex flex-col items-center gap-2">
-          {settings?.printerIp && (
-            <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-amber-50 text-amber-900 text-xs font-bold rounded-full border border-amber-200 shadow-2xs">
-              <Wifi className="w-3.5 h-3.5 text-amber-600" />
-              KOT Sent to TVS RP 3230 Printer ({settings.printerIp})
-            </span>
-          )}
+          <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-amber-50 text-amber-900 text-xs font-bold rounded-full border border-amber-200 shadow-2xs">
+            <Printer className="w-3.5 h-3.5 text-amber-600" />
+            {resolvePrinterMode(settings?.printerMode, settings?.printerIp) === 'lan' && settings?.printerIp
+              ? `KOT Sent to TVS RP 3200 LITE (LAN ${settings.printerIp})`
+              : 'KOT Sent to TVS RP 3200 LITE (USB)'}
+          </span>
 
           {lastKotData && (
             <div className="flex flex-wrap items-center justify-center gap-2 mt-1">
               <button
                 type="button"
                 onClick={() => {
-                  sendKotToWifiPrinter(
+                  sendKotToPrinter(
                     lastKotData,
                     settings?.printBridgeUrl,
                     settings?.printerIp,
                     settings?.printerPort,
                     {
-                      printerMode: settings?.printerMode || 'pc_bridge',
-                      allowRawBtDeepLink: true,
+                      printerMode: resolvePrinterMode(settings?.printerMode, settings?.printerIp),
+                      openCashDrawerOnCash: settings?.openCashDrawerOnCash,
                     }
                   )
                     .then((res) => {
@@ -832,7 +833,7 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
               <Printer className="w-4 h-4 text-stone-600 shrink-0" />
               <div>
                 <span className="text-xs font-bold text-stone-800 block">Direct KOT Print</span>
-                <span className="text-[10px] text-stone-500 block">PC Print Bridge / Default Printer</span>
+                <span className="text-[10px] text-stone-500 block">TVS RP 3200 LITE (USB / LAN)</span>
               </div>
             </div>
             <label className="relative inline-flex items-center cursor-pointer">
@@ -1130,7 +1131,7 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
                   <Printer className="w-4 h-4 text-stone-600" />
                   <div>
                     <span className="text-xs font-bold text-stone-800 block">Direct Thermal Print</span>
-                    <span className="text-[10px] text-stone-500 block">Print directly via PC Bridge or Default Windows Printer</span>
+                    <span className="text-[10px] text-stone-500 block">Print directly to TVS RP 3200 LITE (USB / LAN)</span>
                   </div>
                 </div>
                 <label className="relative inline-flex items-center cursor-pointer">
