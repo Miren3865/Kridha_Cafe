@@ -260,12 +260,20 @@ export interface CafeSettings {
   outletTerminal: string;
   taxConfig: string;
   logoUrl?: string;
-  // TVS RP 3200 LITE Thermal Printer Configuration (USB / Ethernet LAN RJ45 / RJ11 Cash Drawer)
-  printerIp?: string;
+  // TVS RP 3200 LITE Dual Thermal Printer Configuration (BILL + KITCHEN over LAN / USB + RJ11)
+  printerIp?: string; // Legacy fallback for KITCHEN printer IP
   printerPort?: number;
   printBridgeUrl?: string;
   printerEnabled?: boolean;
   printerModel?: string;
   printerMode?: 'usb' | 'lan';
+  billPrinterName?: string;
+  billPrinterIp?: string;
+  billPrinterPort?: number;
+  kitchenPrinterName?: string;
+  kitchenPrinterIp?: string;
+  kitchenPrinterPort?: number;
+  autoPrintKot?: boolean;
+  autoPrintBill?: boolean;
   openCashDrawerOnCash?: boolean;
 }

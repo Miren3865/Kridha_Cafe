@@ -1,14 +1,15 @@
 @echo off
-title Kridha Cafe POS - TVS RP 3200 LITE LAN Printer Bridge
-echo ===============================================================
-echo     KRIDHA CAFE POS - TVS RP 3200 LITE LAN PRINTER BRIDGE
-echo ===============================================================
+title Kridha Cafe POS - TVS RP 3200 LITE Dual Printer Bridge (BILL + KITCHEN)
+echo =======================================================================
+echo   KRIDHA CAFE POS - TVS RP 3200 LITE DUAL PRINTER BRIDGE
+echo   - Customer Bills -> "BILL" Printer
+echo   - Kitchen KOT    -> "KITCHEN" Printer
+echo =======================================================================
 echo.
-echo Connecting to TVS RP 3200 LITE (Ethernet LAN RJ45, Port 9100)...
 echo HTTP Bridge listening on port 8080 for Counter PC POS.
-echo (For USB connection, use launch-pos-silent-print.bat instead.)
+echo Auto-detecting Windows printers "BILL" and "KITCHEN"...
 echo.
-echo Press Ctrl+C anytime to stop.
+echo Keep this window open while using the POS. Press Ctrl+C to stop.
 echo.
 
 node printer-bridge\lan-printer-bridge.cjs

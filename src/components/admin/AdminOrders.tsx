@@ -4,11 +4,13 @@ import { Order } from '../../types';
 import {
   Search, X, CalendarX, Eye, Clock, User, CreditCard,
   UtensilsCrossed, Hash, Table, CheckCircle2, ChefHat,
-  ShoppingBag, Banknote, Smartphone,
+  ShoppingBag, Banknote, Smartphone, Printer, Receipt,
 } from 'lucide-react';
 import { useModalClose } from '../../hooks/useModalClose';
 import { getCafeBusinessDate } from '../../utils/dateUtils';
 import { getOrderItemImage } from '../../utils/menuImages';
+import { printKotTicket, printBillTicket, KotData, BillData } from '../../utils/kotGenerator';
+import { sendKotToPrinter, sendBillToPrinter } from '../../utils/printerService';
 
 // ─── Helpers ───────────────────────────────────────────────────────────────
 
@@ -40,7 +42,7 @@ const StatusBadge: React.FC<{ status: string; size?: 'sm' | 'md' }> = ({ status,
 // ─── Order Detail Modal ─────────────────────────────────────────────────────
 
 const OrderDetailModal: React.FC<{ order: Order; onClose: () => void }> = ({ order, onClose }) => {
-  const { menuItems } = useCafe();
+  const { menuItems, settings } = useCafe();
 
   const dateStr = order.date
     ? new Date(order.date).toLocaleDateString('en-GB')
@@ -244,7 +246,62 @@ const OrderDetailModal: React.FC<{ order: Order; onClose: () => void }> = ({ ord
             </div>
 
             {/* Footer */}
-            <div className="px-5 pb-5">
+            <div className="px-5 pb-5 space-y-2">
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const billData: BillData = {
+                      orderNumber: order.orderNumber,
+                      tableName: order.tableNumber,
+                      customerName: order.customerName || 'Guest',
+                      waiterName: order.waiterName,
+                      items: order.items,
+                      notes: order.notes || undefined,
+                      paymentMethod: order.paymentMethod,
+                      date: order.date,
+                      time: order.createdAt,
+                      subtotal: order.subtotal,
+                      tax: order.tax,
+                      total: order.total,
+                    };
+                    sendBillToPrinter(billData, settings)
+                      .then((res) => {
+                        if (!res.success && res.fallbackToBrowser) printBillTicket(billData);
+                      })
+                      .catch(() => printBillTicket(billData));
+                  }}
+                  className="py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition-colors flex items-center justify-center gap-1.5"
+                >
+                  <Receipt className="w-3.5 h-3.5" />
+                  <span>Print Bill ({settings?.billPrinterName || 'BILL'})</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const kotData: KotData = {
+                      orderNumber: order.orderNumber,
+                      tableName: order.tableNumber,
+                      customerName: order.customerName || 'Guest',
+                      waiterName: order.waiterName,
+                      items: order.items,
+                      notes: order.notes || undefined,
+                      paymentMethod: order.paymentMethod,
+                      date: order.date,
+                      time: order.createdAt,
+                    };
+                    sendKotToPrinter(kotData, settings)
+                      .then((res) => {
+                        if (!res.success && res.fallbackToBrowser) printKotTicket(kotData);
+                      })
+                      .catch(() => printKotTicket(kotData));
+                  }}
+                  className="py-2.5 rounded-xl bg-stone-900 hover:bg-stone-800 text-white text-xs font-bold transition-colors flex items-center justify-center gap-1.5"
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                  <span>Print KOT ({settings?.kitchenPrinterName || 'KITCHEN'})</span>
+                </button>
+              </div>
               <button
                 onClick={onClose}
                 className="w-full py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 text-xs font-bold transition-colors border border-stone-200"

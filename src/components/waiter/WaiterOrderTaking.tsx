@@ -21,8 +21,8 @@ import {
 } from 'lucide-react';
 import { useModalClose } from '../../hooks/useModalClose';
 import { getMenuItemImage } from '../../utils/menuImages';
-import { downloadKotPdf, printKotTicket, KotData } from '../../utils/kotGenerator';
-import { sendKotToPrinter, resolvePrinterMode } from '../../utils/printerService';
+import { downloadKotPdf, printKotTicket, printBillTicket, KotData, BillData } from '../../utils/kotGenerator';
+import { sendKotToPrinter, sendBillToPrinter, resolvePrinterMode } from '../../utils/printerService';
 
 interface WaiterOrderTakingProps {
   table: Table;
@@ -102,6 +102,7 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
   const [cashTendered, setCashTendered] = useState<number | ''>('');
   const [isSuccess, setIsSuccess] = useState(false);
   const [lastKotData, setLastKotData] = useState<KotData | null>(null);
+  const [lastBillData, setLastBillData] = useState<BillData | null>(null);
   const [autoPrintKot, setAutoPrintKot] = useState<boolean>(() => {
     const saved = localStorage.getItem('jb_cafe_auto_print');
     // Default ON for counter POS direct printing unless explicitly turned OFF
@@ -306,46 +307,48 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
       time: firstOrder?.createdAt,
     };
 
+    const billData: BillData = {
+      ...kotData,
+      cafeName: settings?.cafeName,
+      taxConfig: settings?.taxConfig,
+      subtotal,
+      tax: 0,
+      total: subtotal,
+    };
+
     setLastKotData(kotData);
+    setLastBillData(billData);
 
     const createdList = Array.isArray(created) ? created : [created];
-    const effectiveMode = resolvePrinterMode(settings?.printerMode, settings?.printerIp);
+    const effectiveMode = resolvePrinterMode(settings);
 
-    // Print via TVS RP 3200 LITE (USB Windows Printer or Ethernet LAN Bridge)
+    // Print KOT -> KITCHEN printer & Customer Bill -> BILL printer
     if (autoPrintKot) {
       createdList.forEach((ord) => ord?.id && markOrderPrinted(ord.id));
 
-      sendKotToPrinter(
-        kotData,
-        settings?.printBridgeUrl,
-        settings?.printerIp,
-        settings?.printerPort,
-        {
-          printerMode: effectiveMode,
-          openCashDrawerOnCash: settings?.openCashDrawerOnCash,
-        }
-      )
-        .then((res) => {
-          if (!res.success && res.fallbackToBrowser) {
-            printKotTicket(kotData);
-          }
-        })
-        .catch(() => {
-          printKotTicket(kotData);
-        });
-    } else if (effectiveMode === 'lan' && settings?.printerIp) {
-      sendKotToPrinter(
-        kotData,
-        settings.printBridgeUrl,
-        settings.printerIp,
-        settings.printerPort,
-        {
-          printerMode: 'lan',
-          openCashDrawerOnCash: settings?.openCashDrawerOnCash,
-        }
-      ).catch((err) => {
-        console.warn('TVS RP 3200 LITE LAN bridge unreachable:', err);
-      });
+      if (settings?.autoPrintKot !== false) {
+        sendKotToPrinter(kotData, settings)
+          .then((res) => {
+            if (!res.success && res.fallbackToBrowser && effectiveMode === 'usb') {
+              printKotTicket(kotData);
+            }
+          })
+          .catch(() => {
+            if (effectiveMode === 'usb') printKotTicket(kotData);
+          });
+      }
+
+      if (settings?.autoPrintBill !== false) {
+        sendBillToPrinter(billData, settings)
+          .then((res) => {
+            if (!res.success && res.fallbackToBrowser && effectiveMode === 'usb') {
+              printBillTicket(billData);
+            }
+          })
+          .catch(() => {
+            if (effectiveMode === 'usb') printBillTicket(billData);
+          });
+      }
     }
 
     setShowPaymentModal(false);
@@ -372,46 +375,55 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
         <div className="mt-4 flex flex-col items-center gap-2">
           <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-amber-50 text-amber-900 text-xs font-bold rounded-full border border-amber-200 shadow-2xs">
             <Printer className="w-3.5 h-3.5 text-amber-600" />
-            {resolvePrinterMode(settings?.printerMode, settings?.printerIp) === 'lan' && settings?.printerIp
-              ? `KOT Sent to TVS RP 3200 LITE (LAN ${settings.printerIp})`
-              : 'KOT Sent to TVS RP 3200 LITE (USB)'}
+            {resolvePrinterMode(settings) === 'lan'
+              ? `TVS RP 3200 LITE Dual LAN (${settings?.billPrinterName || 'BILL'} + ${settings?.kitchenPrinterName || 'KITCHEN'})`
+              : 'TVS RP 3200 LITE (USB Default)'}
           </span>
 
-          {lastKotData && (
+          {(lastKotData || lastBillData) && (
             <div className="flex flex-wrap items-center justify-center gap-2 mt-1">
-              <button
-                type="button"
-                onClick={() => {
-                  sendKotToPrinter(
-                    lastKotData,
-                    settings?.printBridgeUrl,
-                    settings?.printerIp,
-                    settings?.printerPort,
-                    {
-                      printerMode: resolvePrinterMode(settings?.printerMode, settings?.printerIp),
-                      openCashDrawerOnCash: settings?.openCashDrawerOnCash,
-                    }
-                  )
-                    .then((res) => {
-                      if (!res.success && res.fallbackToBrowser) {
-                        printKotTicket(lastKotData);
-                      }
-                    })
-                    .catch(() => printKotTicket(lastKotData));
-                }}
-                className="px-3.5 py-1.5 bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-bold rounded-xl border border-stone-300 flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer"
-              >
-                <Printer className="w-3.5 h-3.5 text-stone-600" />
-                Print KOT Ticket
-              </button>
-              <button
-                type="button"
-                onClick={() => downloadKotPdf(lastKotData, false)}
-                className="px-3.5 py-1.5 bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-bold rounded-xl border border-stone-300 flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer"
-              >
-                <Download className="w-3.5 h-3.5 text-stone-600" />
-                Download KOT PDF
-              </button>
+              {lastBillData && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    sendBillToPrinter(lastBillData, settings)
+                      .then((res) => {
+                        if (!res.success && res.fallbackToBrowser) printBillTicket(lastBillData);
+                      })
+                      .catch(() => printBillTicket(lastBillData));
+                  }}
+                  className="px-3.5 py-1.5 bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold rounded-xl border border-amber-300 flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer"
+                >
+                  <Printer className="w-3.5 h-3.5 text-amber-700" />
+                  Print Bill ({settings?.billPrinterName || 'BILL'})
+                </button>
+              )}
+              {lastKotData && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    sendKotToPrinter(lastKotData, settings)
+                      .then((res) => {
+                        if (!res.success && res.fallbackToBrowser) printKotTicket(lastKotData);
+                      })
+                      .catch(() => printKotTicket(lastKotData));
+                  }}
+                  className="px-3.5 py-1.5 bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-bold rounded-xl border border-stone-300 flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer"
+                >
+                  <Printer className="w-3.5 h-3.5 text-stone-600" />
+                  Print KOT ({settings?.kitchenPrinterName || 'KITCHEN'})
+                </button>
+              )}
+              {lastKotData && (
+                <button
+                  type="button"
+                  onClick={() => downloadKotPdf(lastKotData, false)}
+                  className="px-3.5 py-1.5 bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-bold rounded-xl border border-stone-300 flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5 text-stone-600" />
+                  Download KOT PDF
+                </button>
+              )}
             </div>
           )}
         </div>
@@ -832,8 +844,10 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
             <div className="flex items-center space-x-2">
               <Printer className="w-4 h-4 text-stone-600 shrink-0" />
               <div>
-                <span className="text-xs font-bold text-stone-800 block">Direct KOT Print</span>
-                <span className="text-[10px] text-stone-500 block">TVS RP 3200 LITE (USB / LAN)</span>
+                <span className="text-xs font-bold text-stone-800 block">Direct Bill &amp; KOT Print</span>
+                <span className="text-[10px] text-stone-500 block">
+                  {settings?.billPrinterName || 'BILL'} + {settings?.kitchenPrinterName || 'KITCHEN'} (TVS RP 3200 LITE)
+                </span>
               </div>
             </div>
             <label className="relative inline-flex items-center cursor-pointer">
@@ -1130,8 +1144,10 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
                 <div className="flex items-center space-x-2">
                   <Printer className="w-4 h-4 text-stone-600" />
                   <div>
-                    <span className="text-xs font-bold text-stone-800 block">Direct Thermal Print</span>
-                    <span className="text-[10px] text-stone-500 block">Print directly to TVS RP 3200 LITE (USB / LAN)</span>
+                    <span className="text-xs font-bold text-stone-800 block">Direct Bill &amp; KOT Print</span>
+                    <span className="text-[10px] text-stone-500 block">
+                      {settings?.billPrinterName || 'BILL'} + {settings?.kitchenPrinterName || 'KITCHEN'} (TVS RP 3200 LITE)
+                    </span>
                   </div>
                 </div>
                 <label className="relative inline-flex items-center cursor-pointer">

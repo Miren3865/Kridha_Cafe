@@ -21,6 +21,14 @@ export interface KotData {
   time?: string;
 }
 
+export interface BillData extends KotData {
+  cafeName?: string;
+  taxConfig?: string;
+  subtotal?: number;
+  tax?: number;
+  total?: number;
+}
+
 /**
  * Formats dates like "2026-11-05" into readable "05 Nov 2026".
  */
@@ -644,17 +652,208 @@ export function printKotTicket(data: KotData): void {
 }
 
 /**
- * Triggers a test 80mm receipt print via the Windows Default Printer / Chrome print dialog (USB mode).
+ * Triggers a test 80mm KOT receipt print via browser/Windows Default Printer.
  */
 export function printTestKotTicket(): void {
   printKotTicket({
-    tableName: 'USB TEST SLIP',
-    customerName: 'TVS RP 3200 LITE',
+    tableName: 'KITCHEN TEST SLIP',
+    customerName: 'TVS RP 3200 LITE (KITCHEN)',
     items: [
-      { name: 'USB Printer Connection', quantity: 1, notes: '80mm Thermal Roll OK' },
-      { name: 'Auto-Cutter & Silent Print', quantity: 1 },
+      { name: 'KITCHEN KOT Printer OK', quantity: 1, notes: '80mm Thermal Roll' },
+      { name: 'Auto-Cutter Check', quantity: 1 },
     ],
-    notes: 'TVS RP 3200 LITE USB print test successful.',
+    notes: 'TVS RP 3200 LITE KITCHEN KOT test print successful.',
+  });
+}
+
+/**
+ * Generates clean, printer-optimized HTML for an 80mm Customer Bill receipt (BILL printer).
+ */
+export function generateBillPrintHtml(data: BillData): string {
+  const cafeTitle =
+    data.cafeName ||
+    (data.brand === 'KUNAFA' ? 'KUNAFA DESSERTS' : 'JB PAVILION & CAFE');
+  const tableName = data.tableName || 'Takeaway';
+  const customerName = data.customerName?.trim() || 'Guest';
+  const formattedDate = formatKotDate(data.date);
+  const timeStr =
+    data.time ||
+    new Date().toLocaleTimeString('en-IN', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true,
+    });
+  const paymentStr = (data.paymentMethod || 'CASH').toUpperCase();
+  const orderNumStr = data.orderNumber ? `${data.orderNumber}` : '';
+
+  let computedSubtotal = 0;
+  let totalQty = 0;
+  const itemsHtml = data.items
+    .map((item) => {
+      const qty = item.quantity || 1;
+      const price = Number(item.price || 0);
+      const lineTotal = price * qty;
+      computedSubtotal += lineTotal;
+      totalQty += qty;
+      return `
+        <tr>
+          <td class="item-name">${escapeHtml(item.name)}</td>
+          <td class="item-qty">${qty}</td>
+          <td class="item-rate">${price}</td>
+          <td class="item-amt">${lineTotal}</td>
+        </tr>
+      `;
+    })
+    .join('');
+
+  const subtotal = data.subtotal ?? computedSubtotal;
+  const tax = data.tax ?? 0;
+  const total = data.total ?? subtotal + tax;
+
+  return `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>BILL - ${escapeHtml(orderNumStr || tableName)}</title>
+  <style>
+    @page { size: 80mm auto; margin: 0; }
+    @media print {
+      html, body {
+        width: 80mm !important;
+        max-width: 80mm !important;
+        margin: 0 !important;
+        padding: 1.5mm 2.5mm !important;
+        background: #fff !important;
+        color: #000 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      width: 100%;
+      max-width: 80mm;
+      margin: 0 auto;
+      padding: 1.5mm 2.5mm;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      color: #000;
+      background: #fff;
+      font-size: 13px;
+      line-height: 1.3;
+    }
+    .header-brand { font-size: 18px; font-weight: 900; text-align: center; text-transform: uppercase; }
+    .sub-badge { font-size: 11px; font-weight: 800; text-align: center; letter-spacing: 0.6px; margin-bottom: 4px; }
+    .divider-solid { border-top: 2px solid #000; margin: 4px 0; }
+    .divider-dashed { border-top: 1.5px dashed #000; margin: 4px 0; }
+    .meta { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; margin-bottom: 2px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 3px; }
+    th { font-size: 11.5px; font-weight: 900; padding: 3px 0; border-bottom: 1.5px solid #000; text-transform: uppercase; }
+    td { padding: 4px 0; border-bottom: 1px dashed #aaa; vertical-align: top; font-size: 12.5px; font-weight: 700; }
+    tbody tr:last-child td { border-bottom: none; }
+    .item-name { text-align: left; padding-right: 4px; word-break: break-word; }
+    .item-qty { text-align: center; width: 30px; }
+    .item-rate { text-align: right; width: 44px; }
+    .item-amt { text-align: right; width: 52px; font-weight: 900; }
+    .total-row { display: flex; justify-content: space-between; font-size: 17px; font-weight: 900; padding: 3px 0; }
+    .sub-row { display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 700; padding: 1px 0; }
+    .footer { text-align: center; font-size: 12px; font-weight: 800; margin-top: 5px; }
+    .footer-sm { text-align: center; font-size: 10.5px; font-weight: 600; margin-top: 2px; }
+  </style>
+</head>
+<body>
+  <div class="header-brand">${escapeHtml(cafeTitle)}</div>
+  <div class="sub-badge">CUSTOMER BILL / RECEIPT</div>
+  <div class="divider-solid"></div>
+  <div class="meta"><span>Table: ${escapeHtml(tableName)}</span>${orderNumStr ? `<span>Bill: ${escapeHtml(orderNumStr)}</span>` : ''}</div>
+  <div class="meta"><span>Date: ${escapeHtml(formattedDate)}</span><span>Time: ${escapeHtml(timeStr)}</span></div>
+  <div class="meta"><span>Customer: ${escapeHtml(customerName)}</span><span>Pay: ${escapeHtml(paymentStr)}</span></div>
+  <div class="divider-dashed"></div>
+  <table>
+    <thead>
+      <tr>
+        <th style="text-align:left;">ITEM</th>
+        <th style="text-align:center;">QTY</th>
+        <th style="text-align:right;">RATE</th>
+        <th style="text-align:right;">AMT</th>
+      </tr>
+    </thead>
+    <tbody>${itemsHtml}</tbody>
+  </table>
+  <div class="divider-dashed"></div>
+  <div class="sub-row"><span>Items: ${data.items.length} (Qty: ${totalQty})</span><span>Subtotal: Rs.${subtotal}</span></div>
+  ${tax > 0 ? `<div class="sub-row"><span>Tax</span><span>Rs.${tax}</span></div>` : ''}
+  <div class="divider-solid"></div>
+  <div class="total-row"><span>TOTAL</span><span>Rs.${total}</span></div>
+  ${data.taxConfig ? `<div class="footer-sm">${escapeHtml(data.taxConfig)}</div>` : ''}
+  <div class="divider-dashed"></div>
+  <div class="footer">THANK YOU! VISIT AGAIN</div>
+  <div class="footer-sm">Printed: ${escapeHtml(formattedDate)} ${escapeHtml(timeStr)}</div>
+</body>
+</html>`;
+}
+
+/**
+ * Triggers browser print dialog for an 80mm Customer Bill receipt (fallback when bridge is off).
+ */
+export function printBillTicket(data: BillData): void {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return;
+  try {
+    const html = generateBillPrintHtml(data);
+    const oldIframe = document.getElementById('bill-print-iframe');
+    if (oldIframe) oldIframe.remove();
+
+    const iframe = document.createElement('iframe');
+    iframe.id = 'bill-print-iframe';
+    iframe.style.position = 'fixed';
+    iframe.style.top = '-9999px';
+    iframe.style.left = '-9999px';
+    iframe.style.width = '80mm';
+    iframe.style.height = '100px';
+    iframe.style.border = '0';
+    iframe.style.opacity = '0';
+    iframe.style.pointerEvents = 'none';
+    document.body.appendChild(iframe);
+
+    const iframeDoc = iframe.contentWindow?.document || iframe.contentDocument;
+    if (!iframeDoc) return;
+
+    iframeDoc.open();
+    iframeDoc.write(html);
+    iframeDoc.close();
+
+    setTimeout(() => {
+      const cleanup = () => {
+        try { iframe.remove(); } catch (_) {}
+      };
+      try {
+        if (iframe.contentWindow) {
+          iframe.contentWindow.onafterprint = () => setTimeout(cleanup, 1000);
+        }
+        iframe.contentWindow?.focus();
+        iframe.contentWindow?.print();
+      } catch (printErr) {
+        console.error('Failed to trigger Bill print dialog:', printErr);
+      } finally {
+        setTimeout(cleanup, 60000);
+      }
+    }, 250);
+  } catch (err) {
+    console.error('Failed to print Bill ticket:', err);
+  }
+}
+
+export function printTestBillTicket(): void {
+  printBillTicket({
+    orderNumber: '#TEST',
+    tableName: 'COUNTER',
+    customerName: 'BILL PRINTER TEST',
+    paymentMethod: 'cash',
+    items: [
+      { name: 'BILL Printer Connection', quantity: 1, price: 100 },
+      { name: '80mm Customer Receipt', quantity: 1, price: 50 },
+    ],
+    subtotal: 150,
+    total: 150,
   });
 }
 

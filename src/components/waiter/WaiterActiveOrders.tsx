@@ -23,8 +23,8 @@ import {
 } from 'lucide-react';
 import { useModalClose } from '../../hooks/useModalClose';
 import { WaiterHeader } from './WaiterHeader';
-import { downloadKotPdf, printKotTicket, KotData } from '../../utils/kotGenerator';
-import { sendKotToPrinter, resolvePrinterMode } from '../../utils/printerService';
+import { downloadKotPdf, printKotTicket, printBillTicket, KotData, BillData } from '../../utils/kotGenerator';
+import { sendKotToPrinter, sendBillToPrinter } from '../../utils/printerService';
 
 interface WaiterActiveOrdersProps {
   onSelectTableForOrder?: (tableId: string) => void;
@@ -135,7 +135,7 @@ export const WaiterActiveOrders: React.FC<WaiterActiveOrdersProps> = ({ hideHead
                         </span>
                         <button
                           type="button"
-                          title="Print KOT Ticket (TVS RP 3200 LITE)"
+                          title={`Print KOT on ${settings?.kitchenPrinterName || 'KITCHEN'} printer`}
                           onClick={(e) => {
                             e.stopPropagation();
                             const kotData: KotData = {
@@ -149,16 +149,7 @@ export const WaiterActiveOrders: React.FC<WaiterActiveOrdersProps> = ({ hideHead
                               date: order.date,
                               time: order.createdAt,
                             };
-                            sendKotToPrinter(
-                              kotData,
-                              settings?.printBridgeUrl,
-                              settings?.printerIp,
-                              settings?.printerPort,
-                              {
-                                printerMode: resolvePrinterMode(settings?.printerMode, settings?.printerIp),
-                                openCashDrawerOnCash: settings?.openCashDrawerOnCash,
-                              }
-                            )
+                            sendKotToPrinter(kotData, settings)
                               .then((res) => {
                                 if (!res.success && res.fallbackToBrowser) {
                                   printKotTicket(kotData);
@@ -166,9 +157,42 @@ export const WaiterActiveOrders: React.FC<WaiterActiveOrdersProps> = ({ hideHead
                               })
                               .catch(() => printKotTicket(kotData));
                           }}
-                          className="p-1 rounded-md text-stone-400 hover:text-stone-800 hover:bg-stone-100 transition-colors cursor-pointer"
+                          className="px-2 py-0.5 rounded-md text-[10px] font-bold text-stone-600 bg-stone-100 hover:bg-stone-200 border border-stone-200 flex items-center gap-1 transition-colors cursor-pointer"
                         >
-                          <Printer className="w-3.5 h-3.5" />
+                          <Printer className="w-3 h-3" />
+                          <span>KOT</span>
+                        </button>
+                        <button
+                          type="button"
+                          title={`Print Customer Bill on ${settings?.billPrinterName || 'BILL'} printer`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            const billData: BillData = {
+                              orderNumber: order.orderNumber,
+                              tableName: order.tableNumber,
+                              customerName: order.customerName || 'Guest',
+                              waiterName: order.waiterName,
+                              items: order.items,
+                              notes: order.notes || undefined,
+                              paymentMethod: order.paymentMethod,
+                              date: order.date,
+                              time: order.createdAt,
+                              subtotal: order.subtotal,
+                              tax: order.tax,
+                              total: order.total,
+                            };
+                            sendBillToPrinter(billData, settings)
+                              .then((res) => {
+                                if (!res.success && res.fallbackToBrowser) {
+                                  printBillTicket(billData);
+                                }
+                              })
+                              .catch(() => printBillTicket(billData));
+                          }}
+                          className="px-2 py-0.5 rounded-md text-[10px] font-bold text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 flex items-center gap-1 transition-colors cursor-pointer"
+                        >
+                          <Receipt className="w-3 h-3" />
+                          <span>BILL</span>
                         </button>
                       </div>
                       <span className="text-[11px] text-stone-500 mt-0.5 block">

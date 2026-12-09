@@ -1,4 +1,12 @@
-import { KotData, printKotTicket, printTestKotTicket } from './kotGenerator';
+import { CafeSettings } from '../types';
+import {
+  KotData,
+  BillData,
+  printKotTicket,
+  printBillTicket,
+  printTestKotTicket,
+  printTestBillTicket,
+} from './kotGenerator';
 
 export interface PrintResponse {
   success: boolean;
@@ -8,79 +16,101 @@ export interface PrintResponse {
   fallbackToBrowser?: boolean;
 }
 
-export type PrinterConnectionMode = 'usb' | 'lan';
-
-export interface PrinterServiceOptions {
-  printerMode?: PrinterConnectionMode | string;
-  openCashDrawerOnCash?: boolean;
+export interface DetectedWindowsPrinter {
+  name: string;
+  portName: string;
+  driverName: string;
+  ip: string;
+  port: number;
 }
+
+export type PrinterConnectionMode = 'usb' | 'lan';
 
 const DEFAULT_BRIDGE_URL = 'http://localhost:8080';
 
 /**
- * Normalizes legacy or stored printerMode values to TVS RP 3200 LITE modes ('usb' | 'lan').
+ * Resolves printer connection mode. Defaults to 'lan' for dual BILL + KITCHEN TVS RP 3200 LITE setup.
  */
-export function resolvePrinterMode(
-  mode?: string,
-  printerIp?: string
-): PrinterConnectionMode {
-  if (mode === 'lan') return 'lan';
-  if (mode === 'pc_bridge' && printerIp?.trim()) return 'lan';
-  return 'usb';
+export function resolvePrinterMode(settings?: Partial<CafeSettings>): PrinterConnectionMode {
+  if (settings?.printerMode === 'usb') return 'usb';
+  return 'lan';
+}
+
+function getBridgeUrl(settings?: Partial<CafeSettings>): string {
+  return (settings?.printBridgeUrl || DEFAULT_BRIDGE_URL).replace(/\/$/, '');
 }
 
 /**
- * Checks if the local PC LAN Print Bridge is active and reachable.
+ * Fetches installed Windows printers (e.g. BILL and KITCHEN) and their LAN IPs from the local PC bridge.
  */
-export async function checkLanBridgeStatus(bridgeUrl?: string): Promise<boolean> {
+export async function detectWindowsPrinters(
+  bridgeUrl?: string
+): Promise<{ success: boolean; printers: DetectedWindowsPrinter[]; error?: string }> {
   const url = (bridgeUrl || DEFAULT_BRIDGE_URL).replace(/\/$/, '');
   try {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 2000);
-    const res = await fetch(`${url}/health`, {
+    const timeout = setTimeout(() => controller.abort(), 4000);
+    const res = await fetch(`${url}/printers`, {
       method: 'GET',
       signal: controller.signal,
     });
     clearTimeout(timeout);
-    return res.ok;
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && data.success) {
+      return { success: true, printers: data.printers || [] };
+    }
+    return { success: false, printers: [], error: data.error || 'Could not list printers.' };
   } catch {
-    return false;
+    return {
+      success: false,
+      printers: [],
+      error: 'PC Printer Bridge not running. Double-click start-lan-printer.bat first.',
+    };
   }
 }
 
 /**
- * Sends a test print to the TVS RP 3200 LITE thermal printer.
- * - USB mode: Prints directly via Windows Default Printer (supports Chrome --kiosk-printing).
- * - LAN mode: Sends ESC/POS test slip via local PC LAN Bridge (Port 9100 over RJ45 Ethernet).
+ * Sends a test print to either the BILL printer or the KITCHEN printer.
  */
-export async function sendTestPrint(
-  bridgeUrl?: string,
-  printerIp?: string,
-  printerPort?: number,
-  options?: PrinterServiceOptions
+export async function sendTestPrintForRole(
+  role: 'bill' | 'kitchen',
+  settings?: Partial<CafeSettings>
 ): Promise<PrintResponse> {
-  const mode = resolvePrinterMode(options?.printerMode, printerIp);
+  const mode = resolvePrinterMode(settings);
+  const isBill = role === 'bill';
 
   if (mode === 'usb') {
-    printTestKotTicket();
+    if (isBill) printTestBillTicket();
+    else printTestKotTicket();
     return {
       success: true,
       method: 'usb_driver',
-      message: 'Test slip sent to TVS RP 3200 LITE via Windows USB Printer!',
+      message: `Test slip sent to ${isBill ? 'BILL' : 'KITCHEN'} printer via Windows Default Printer.`,
     };
   }
 
-  const url = (bridgeUrl || DEFAULT_BRIDGE_URL).replace(/\/$/, '');
+  const url = getBridgeUrl(settings);
+  const printerName = isBill
+    ? settings?.billPrinterName || 'BILL'
+    : settings?.kitchenPrinterName || 'KITCHEN';
+  const printerIp = isBill
+    ? settings?.billPrinterIp || ''
+    : settings?.kitchenPrinterIp || settings?.printerIp || '';
+  const printerPort = isBill
+    ? settings?.billPrinterPort || 9100
+    : settings?.kitchenPrinterPort || settings?.printerPort || 9100;
+
   try {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 7000);
-
+    const timeout = setTimeout(() => controller.abort(), 8000);
     const res = await fetch(`${url}/test-print`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
+        role,
+        printerName,
         printerIp: printerIp || undefined,
-        printerPort: printerPort || 9100,
+        printerPort,
       }),
       signal: controller.signal,
     });
@@ -91,44 +121,42 @@ export async function sendTestPrint(
       return {
         success: true,
         method: 'lan_bridge',
-        message: data.message || 'Test print sent to TVS RP 3200 LITE over LAN!',
+        message: data.message || `Test print sent to ${printerName}!`,
         printerIp: data.printerIp,
       };
     }
     return {
       success: false,
-      message: data.error || data.message || 'Failed to send test print over LAN.',
+      message: data.error || data.message || `Failed to print test slip on ${printerName}.`,
     };
   } catch (error: any) {
     return {
       success: false,
       message:
         error.name === 'AbortError'
-          ? 'LAN printer connection timed out. Check printer power & Ethernet cable.'
-          : 'PC LAN Print Bridge not reachable. Run start-lan-printer.bat on the Counter PC or switch to USB mode.',
+          ? `${printerName} printer timed out.`
+          : 'PC LAN Bridge not running. Run start-lan-printer.bat on the Counter PC.',
     };
   }
 }
 
 /**
- * Triggers the RJ11 cash drawer connected to TVS RP 3200 LITE (Ethernet LAN bridge mode).
+ * Triggers the RJ11 cash drawer connected to the BILL printer.
  */
 export async function openCashDrawerViaLan(
-  bridgeUrl?: string,
-  printerIp?: string,
-  printerPort?: number
+  settings?: Partial<CafeSettings>
 ): Promise<PrintResponse> {
-  const url = (bridgeUrl || DEFAULT_BRIDGE_URL).replace(/\/$/, '');
+  const url = getBridgeUrl(settings);
   try {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 5000);
-
     const res = await fetch(`${url}/open-drawer`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        printerIp: printerIp || undefined,
-        printerPort: printerPort || 9100,
+        printerName: settings?.billPrinterName || 'BILL',
+        printerIp: settings?.billPrinterIp || undefined,
+        printerPort: settings?.billPrinterPort || 9100,
       }),
       signal: controller.signal,
     });
@@ -140,7 +168,6 @@ export async function openCashDrawerViaLan(
         success: true,
         method: 'lan_bridge',
         message: data.message || 'RJ11 Cash Drawer opened!',
-        printerIp: data.printerIp,
       };
     }
     return {
@@ -150,51 +177,45 @@ export async function openCashDrawerViaLan(
   } catch {
     return {
       success: false,
-      message: 'PC LAN Print Bridge not reachable. Start start-lan-printer.bat first.',
+      message: 'PC LAN Bridge not reachable. Run start-lan-printer.bat first.',
     };
   }
 }
 
 /**
- * Sends KOT data to the TVS RP 3200 LITE thermal printer.
- * - USB mode: Immediately triggers Windows Default Printer / Chrome silent kiosk print.
- * - LAN mode: Sends ESC/POS over RJ45 Ethernet (Port 9100) via PC LAN Bridge, falling back to browser print if unreachable.
+ * Sends a KOT ticket to the KITCHEN printer.
  */
 export async function sendKotToPrinter(
   kotData: KotData,
-  bridgeUrl?: string,
-  printerIp?: string,
-  printerPort?: number,
-  options?: PrinterServiceOptions
+  settings?: Partial<CafeSettings>
 ): Promise<PrintResponse> {
-  const mode = resolvePrinterMode(options?.printerMode, printerIp);
+  const mode = resolvePrinterMode(settings);
 
-  // 1. USB Direct Mode (Windows Default Printer / Chrome --kiosk-printing)
   if (mode === 'usb') {
     printKotTicket(kotData);
     return {
       success: true,
       method: 'usb_driver',
-      message: 'KOT sent to TVS RP 3200 LITE (USB).',
+      message: 'KOT sent via Windows Default Printer.',
     };
   }
 
-  // 2. Ethernet / LAN (RJ45) via PC LAN Bridge
-  const url = (bridgeUrl || DEFAULT_BRIDGE_URL).replace(/\/$/, '');
+  const url = getBridgeUrl(settings);
+  const printerName = settings?.kitchenPrinterName || 'KITCHEN';
+  const printerIp = settings?.kitchenPrinterIp || settings?.printerIp || '';
+  const printerPort = settings?.kitchenPrinterPort || settings?.printerPort || 9100;
+
   try {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 7000);
-
     const res = await fetch(`${url}/print-kot`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         kotData,
+        printerName,
         printerIp: printerIp || undefined,
-        printerPort: printerPort || 9100,
-        openCashDrawer:
-          Boolean(options?.openCashDrawerOnCash) &&
-          String(kotData.paymentMethod || '').toLowerCase() === 'cash',
+        printerPort,
       }),
       signal: controller.signal,
     });
@@ -205,14 +226,13 @@ export async function sendKotToPrinter(
       return {
         success: true,
         method: 'lan_bridge',
-        message: data.message || 'KOT printed on TVS RP 3200 LITE (LAN).',
-        printerIp: data.printerIp,
+        message: data.message || `KOT printed on ${printerName}.`,
       };
     }
     return {
       success: false,
       fallbackToBrowser: true,
-      message: data.error || data.message || 'LAN printer bridge returned error.',
+      message: data.error || data.message || `Failed on ${printerName}.`,
     };
   } catch (error: any) {
     return {
@@ -220,8 +240,80 @@ export async function sendKotToPrinter(
       fallbackToBrowser: true,
       message:
         error.name === 'AbortError'
-          ? 'LAN printer response timed out.'
-          : 'LAN Print Bridge not reachable.',
+          ? `${printerName} printer timed out.`
+          : 'PC LAN Bridge not reachable.',
+    };
+  }
+}
+
+/**
+ * Sends a Customer Bill receipt to the BILL printer.
+ */
+export async function sendBillToPrinter(
+  billData: BillData,
+  settings?: Partial<CafeSettings>
+): Promise<PrintResponse> {
+  const mode = resolvePrinterMode(settings);
+  const enrichedBill: BillData = {
+    ...billData,
+    cafeName: billData.cafeName || settings?.cafeName,
+    taxConfig: billData.taxConfig || settings?.taxConfig,
+  };
+
+  if (mode === 'usb') {
+    printBillTicket(enrichedBill);
+    return {
+      success: true,
+      method: 'usb_driver',
+      message: 'Customer Bill sent via Windows Default Printer.',
+    };
+  }
+
+  const url = getBridgeUrl(settings);
+  const printerName = settings?.billPrinterName || 'BILL';
+  const printerIp = settings?.billPrinterIp || '';
+  const printerPort = settings?.billPrinterPort || 9100;
+
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 7000);
+    const res = await fetch(`${url}/print-bill`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        billData: enrichedBill,
+        printerName,
+        printerIp: printerIp || undefined,
+        printerPort,
+        openCashDrawer:
+          Boolean(settings?.openCashDrawerOnCash) &&
+          String(billData.paymentMethod || '').toLowerCase() === 'cash',
+      }),
+      signal: controller.signal,
+    });
+    clearTimeout(timeout);
+
+    const data = await res.json().catch(() => ({}));
+    if (res.ok && data.success) {
+      return {
+        success: true,
+        method: 'lan_bridge',
+        message: data.message || `Customer Bill printed on ${printerName}.`,
+      };
+    }
+    return {
+      success: false,
+      fallbackToBrowser: true,
+      message: data.error || data.message || `Failed on ${printerName}.`,
+    };
+  } catch (error: any) {
+    return {
+      success: false,
+      fallbackToBrowser: true,
+      message:
+        error.name === 'AbortError'
+          ? `${printerName} printer timed out.`
+          : 'PC LAN Bridge not reachable.',
     };
   }
 }
