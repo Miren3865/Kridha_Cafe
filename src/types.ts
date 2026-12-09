@@ -256,6 +256,9 @@ export interface ApiResponse<T = any> {
 
 export interface CafeSettings {
   cafeName: string;
+  cafeAddress?: string;
+  cafePhone?: string;
+  gstNumber?: string;
   currencySymbol: string;
   outletTerminal: string;
   taxConfig: string;

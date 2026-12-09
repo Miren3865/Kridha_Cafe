@@ -148,6 +148,7 @@ export const WaiterActiveOrders: React.FC<WaiterActiveOrdersProps> = ({ hideHead
                               paymentMethod: order.paymentMethod,
                               date: order.date,
                               time: order.createdAt,
+                              isDuplicate: true,
                             };
                             sendKotToPrinter(kotData, settings);
                           }}

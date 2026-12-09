@@ -79,19 +79,77 @@ function Pad-Line([string]$left, [string]$right, [int]$width = 48) {
   return $l + (' ' * $spaces) + $r + "`n"
 }
 
-function Format-BillRow([string]$name, $qty, $rate, $amt) {
-  $qStr = ([string]$qty).PadLeft(3, ' ')
-  $rStr = ([string]$rate).PadLeft(6, ' ')
-  $aStr = ([string]$amt).PadLeft(7, ' ')
-  $rightCols = "$qStr $rStr $aStr"
-  $maxName = $LINE_WIDTH - $rightCols.Length - 1
-  $clean = Sanitize-Ascii $name
-  if ($clean.Length -le $maxName) {
-    return $clean.PadRight($maxName + 1, ' ') + $rightCols + "`n"
+function Format-BillRow([string]$desc, [string]$qt, [string]$rt, [string]$amt) {
+  $d = Sanitize-Ascii $desc
+  $qStr = ([string]$qt).PadLeft(4, ' ')
+  $rStr = ([string]$rt).PadLeft(9, ' ')
+  $aStr = ([string]$amt).PadLeft(10, ' ')
+  $rightCols = "$qStr$rStr$aStr"
+  $maxDesc = $LINE_WIDTH - $rightCols.Length - 1
+  if ($d.Length -le $maxDesc) {
+    return $d.PadRight($maxDesc + 1, ' ') + $rightCols + "`n"
   }
-  $first = $clean.Substring(0, $maxName)
-  $rest = $clean.Substring($maxName)
-  return $first.PadRight($maxName + 1, ' ') + $rightCols + "`n" + $rest + "`n"
+  $out = $d.Substring(0, $maxDesc) + ' ' + $rightCols + "`n"
+  $rest = $d.Substring($maxDesc)
+  while ($rest.Length -gt 0) {
+    $take = [Math]::Min($maxDesc, $rest.Length)
+    $out += $rest.Substring(0, $take) + "`n"
+    $rest = $rest.Substring($take)
+  }
+  return $out
+}
+
+function Format-TaxRow([string]$label, [string]$pct, [string]$amt) {
+  $l = (Sanitize-Ascii $label).PadRight(25, ' ')
+  $p = (Sanitize-Ascii $pct).PadLeft(8, ' ')
+  $a = (Sanitize-Ascii $amt).PadLeft($LINE_WIDTH - 33, ' ')
+  return "$l$p$a`n"
+}
+
+function Get-TokenNo($data) {
+  if ($null -ne $data.tokenNumber -and [string]::IsNullOrWhiteSpace([string]$data.tokenNumber) -eq $false) {
+    return ([string]$data.tokenNumber).Trim()
+  }
+  $firstOrder = (([string]$data.orderNumber) -split ',')[0].Trim().TrimStart('#')
+  if (-not $firstOrder -or $firstOrder.ToUpper() -eq 'TEST') { return '3' }
+  if ($firstOrder -match '^\d{6}(\d+)$') {
+    return [string]([int]$matches[1])
+  }
+  return $firstOrder
+}
+
+function Get-BillNo($data) {
+  $clean = ([string]$data.orderNumber).Trim().TrimStart('#')
+  if (-not $clean) { return '1' }
+  if ($clean.ToUpper() -eq 'TEST') { return 'TEST' }
+  return $clean
+}
+
+function Format-CompactDateTime($dateVal, $timeVal, [bool]$shortYear) {
+  $dt = Get-Date
+  if ($dateVal -and ([string]$dateVal).Trim() -match '^(\d{4})-(\d{2})-(\d{2})$') {
+    $dt = Get-Date -Year ([int]$matches[1]) -Month ([int]$matches[2]) -Day ([int]$matches[3])
+  }
+  $fmt = if ($shortYear) { 'dd-MMM-yy' } else { 'dd-MMM-yyyy' }
+  $datePart = $dt.ToString($fmt, [System.Globalization.CultureInfo]::InvariantCulture)
+
+  $tStr = if ($timeVal) { ([string]$timeVal).Trim() } else { '' }
+  if (-not $tStr) {
+    $tPart = (Get-Date).ToString('h:mmtt', [System.Globalization.CultureInfo]::InvariantCulture).ToUpper()
+  } elseif ($tStr -match '(\d{1,2}):(\d{2})(?::\d{2})?\s*([aApP][mM])?') {
+    $hr = [int]$matches[1]
+    $mn = $matches[2]
+    $ap = if ($matches[3]) { $matches[3].ToUpper() } else {
+      $apGuess = if ($hr -ge 12) { 'PM' } else { 'AM' }
+      $hr = $hr % 12
+      if ($hr -eq 0) { $hr = 12 }
+      $apGuess
+    }
+    $tPart = "${hr}:${mn}${ap}"
+  } else {
+    $tPart = $tStr.Replace(' ', '').ToUpper()
+  }
+  return "$datePart / $tPart"
 }
 
 function Add-Bytes([System.Collections.Generic.List[byte]]$list, [byte[]]$bytes) {
@@ -119,85 +177,68 @@ $CMD_DRAWER_RJ11  = [byte[]]@(0x1B, 0x70, 0x00, 0x19, 0xFA)
 
 function Build-KotBytes($data) {
   $b = New-Object 'System.Collections.Generic.List[byte]'
-  $brandName = if ($data.brand -eq 'KUNAFA') { 'KUNAFA DESSERTS' } else { 'JB PAVILION & CAFE' }
-  $tableName = if ($data.tableName) { ([string]$data.tableName).ToUpper() } else { 'TAKEAWAY' }
-  $custName = if ($data.customerName) { ([string]$data.customerName).Trim() } else { 'Guest' }
-  $dateStr = if ($data.date) { [string]$data.date } else { (Get-Date).ToString('dd MMM yyyy') }
-  $timeStr = if ($data.time) { [string]$data.time } else { (Get-Date).ToString('hh:mm tt') }
+  $tokenNo = Get-TokenNo $data
+  $dateTimeStr = Format-CompactDateTime $data.date $data.time $false
   $notes = if ($data.notes) { ([string]$data.notes).Trim() } else { '' }
 
   Add-Bytes $b $CMD_INIT
   Add-Bytes $b $CMD_CENTER
-  Add-Bytes $b $CMD_DOUBLE
+  Add-Bytes $b $CMD_DOUBLE_H
   Add-Bytes $b $CMD_BOLD_ON
-  Add-Text $b ($brandName.ToUpper() + "`n")
+  Add-Text $b "Token No : $tokenNo`n"
   Add-Bytes $b $CMD_NORMAL
   Add-Bytes $b $CMD_BOLD_OFF
-
-  Add-Bytes $b $CMD_INVERT_ON
-  Add-Bytes $b $CMD_BOLD_ON
-  Add-Text $b "  KITCHEN ORDER TICKET (KOT)  `n"
-  Add-Bytes $b $CMD_INVERT_OFF
-  Add-Bytes $b $CMD_BOLD_OFF
+  Add-Text $b "`n"
 
   Add-Bytes $b $CMD_LEFT
-  Add-Text $b (('=' * 48) + "`n")
-
-  Add-Bytes $b $CMD_CENTER
-  Add-Bytes $b $CMD_DOUBLE
-  Add-Bytes $b $CMD_BOLD_ON
-  Add-Text $b "$tableName`n"
-  Add-Bytes $b $CMD_NORMAL
-  Add-Bytes $b $CMD_BOLD_OFF
-
-  Add-Bytes $b $CMD_LEFT
-  Add-Text $b (Pad-Line "Date: $dateStr" "Time: $timeStr")
-  Add-Text $b "Name: $custName`n"
-  if ($data.orderNumber) { Add-Text $b "Order: $($data.orderNumber)`n" }
-  Add-Text $b (('-' * 48) + "`n")
+  Add-Text $b "Date :  $dateTimeStr`n"
+  Add-Text $b (('-' * $LINE_WIDTH) + "`n")
 
   Add-Bytes $b $CMD_BOLD_ON
-  Add-Text $b (Pad-Line 'ITEM' 'QTY')
+  Add-Text $b ("QTY       DESCRIPTION`n")
   Add-Bytes $b $CMD_BOLD_OFF
-  Add-Text $b (('-' * 48) + "`n")
+  Add-Text $b (('-' * $LINE_WIDTH) + "`n")
 
-  $totalQty = 0
   $items = @($data.items)
   foreach ($item in $items) {
     $qty = if ($item.quantity) { [int]$item.quantity } else { 1 }
-    $totalQty += $qty
-    $name = if ($item.name) { [string]$item.name } else { 'Item' }
-    Add-Bytes $b $CMD_DOUBLE_H
+    $nameUpper = (Sanitize-Ascii ([string]$item.name)).ToUpper()
+    $notePart = if ($item.notes) { ' - ' + (Sanitize-Ascii ([string]$item.notes)).ToUpper() } else { ' -' }
+    $label = "$nameUpper$notePart"
+
+    $qtyCol = (" $qty").PadRight(10, ' ')
     Add-Bytes $b $CMD_BOLD_ON
-    Add-Text $b (Pad-Line $name "x $qty")
-    Add-Bytes $b $CMD_NORMAL
+    Add-Text $b $qtyCol
     Add-Bytes $b $CMD_BOLD_OFF
-    if ($item.notes) {
-      Add-Text $b "  * Note: $($item.notes)`n"
+
+    $maxDesc = $LINE_WIDTH - 10
+    if ($label.Length -le $maxDesc) {
+      Add-Text $b "$label`n"
+    } else {
+      Add-Text $b ($label.Substring(0, $maxDesc) + "`n")
+      $rest = $label.Substring($maxDesc)
+      while ($rest.Length -gt 0) {
+        $take = [Math]::Min($maxDesc, $rest.Length)
+        Add-Text $b ((' ' * 10) + $rest.Substring(0, $take) + "`n")
+        $rest = $rest.Substring($take)
+      }
     }
   }
 
-  Add-Text $b (('-' * 48) + "`n")
-  Add-Bytes $b $CMD_BOLD_ON
-  Add-Text $b (Pad-Line "Total Items: $($items.Count)" "Total Qty: $totalQty")
-  Add-Bytes $b $CMD_BOLD_OFF
-  Add-Text $b (('=' * 48) + "`n")
-
   if ($notes) {
     Add-Bytes $b $CMD_BOLD_ON
-    Add-Text $b "*** SPECIAL INSTRUCTIONS ***`n"
-    Add-Bytes $b $CMD_DOUBLE_H
-    Add-Text $b "$notes`n"
-    Add-Bytes $b $CMD_NORMAL
+    Add-Text $b "* Note: $notes`n"
     Add-Bytes $b $CMD_BOLD_OFF
-    Add-Text $b (('-' * 48) + "`n")
   }
 
+  Add-Text $b "`n"
   Add-Bytes $b $CMD_CENTER
-  Add-Bytes $b $CMD_BOLD_ON
-  Add-Text $b "*** KITCHEN COPY ***`n"
-  Add-Bytes $b $CMD_BOLD_OFF
-  Add-Text $b "Printed: $dateStr $timeStr`n"
+  Add-Text $b "------------------`n"
+  if ($data.isDuplicate -eq $true) {
+    Add-Bytes $b $CMD_BOLD_ON
+    Add-Text $b "DUPLICATE`n"
+    Add-Bytes $b $CMD_BOLD_OFF
+  }
   Add-Bytes $b $CMD_FEED_3
   Add-Bytes $b $CMD_FULL_CUT
 
@@ -206,74 +247,101 @@ function Build-KotBytes($data) {
 
 function Build-BillBytes($data) {
   $b = New-Object 'System.Collections.Generic.List[byte]'
-  $cafeTitle = if ($data.cafeName) { [string]$data.cafeName } elseif ($data.brand -eq 'KUNAFA') { 'KUNAFA DESSERTS' } else { 'JB PAVILION & CAFE' }
-  $tableName = if ($data.tableName) { ([string]$data.tableName).ToUpper() } else { 'TAKEAWAY' }
-  $custName = if ($data.customerName) { ([string]$data.customerName).Trim() } else { 'Guest' }
-  $dateStr = if ($data.date) { [string]$data.date } else { (Get-Date).ToString('dd MMM yyyy') }
-  $timeStr = if ($data.time) { [string]$data.time } else { (Get-Date).ToString('hh:mm tt') }
-  $payStr = if ($data.paymentMethod) { ([string]$data.paymentMethod).ToUpper() } else { 'CASH' }
-  $billStr = if ($data.orderNumber) { "Bill: $($data.orderNumber)" } else { '' }
+  $tokenNo = Get-TokenNo $data
+  $billNo = Get-BillNo $data
+  $dateTimeStr = Format-CompactDateTime $data.date $data.time $true
+
+  $firmName = if ($data.cafeName) { ([string]$data.cafeName).Trim().ToUpper() } else { 'KRIDHA EMPIRE LLP' }
+  $addressRaw = if ($data.cafeAddress) { ([string]$data.cafeAddress).Trim() } else { '51/54, Dharmanandan Farm, Dabholi Char Rasta, Ved Road, Surat' }
+  $phoneNo = if ($data.cafePhone) { ([string]$data.cafePhone).Trim() } else { '9723442203' }
+  $gstNo = if ($data.gstNumber) { ([string]$data.gstNumber).Trim() } else { '24ABCFK6606M1Z7' }
 
   Add-Bytes $b $CMD_INIT
+  Add-Text $b (('-' * $LINE_WIDTH) + "`n")
   Add-Bytes $b $CMD_CENTER
-  Add-Bytes $b $CMD_DOUBLE
+  Add-Bytes $b $CMD_DOUBLE_H
   Add-Bytes $b $CMD_BOLD_ON
-  Add-Text $b ($cafeTitle.ToUpper() + "`n")
+  Add-Text $b "Token No : $tokenNo`n"
   Add-Bytes $b $CMD_NORMAL
+  Add-Text $b "`n"
+  Add-Text $b "$firmName`n"
   Add-Bytes $b $CMD_BOLD_OFF
-  Add-Text $b "CUSTOMER BILL / RECEIPT`n"
-  Add-Text $b (('=' * 48) + "`n")
+
+  if ($addressRaw) {
+    $addrLines = [regex]::Replace($addressRaw, 'Farm,\s*', "Farm,`n") -split "`n"
+    foreach ($al in $addrLines) {
+      $trimAl = $al.Trim()
+      if ($trimAl) { Add-Text $b "$trimAl`n" }
+    }
+  }
+  if ($phoneNo) {
+    Add-Text $b "Phone No : $phoneNo`n"
+  }
 
   Add-Bytes $b $CMD_LEFT
-  Add-Text $b (Pad-Line "Table: $tableName" $billStr)
-  Add-Text $b (Pad-Line "Date: $dateStr" "Time: $timeStr")
-  Add-Text $b (Pad-Line "Cust: $custName" "Pay: $payStr")
-  Add-Text $b (('-' * 48) + "`n")
+  Add-Text $b (('-' * $LINE_WIDTH) + "`n")
+  if ($gstNo) {
+    Add-Text $b "GST NO : $gstNo`n"
+    Add-Text $b (('-' * $LINE_WIDTH) + "`n")
+  }
+
+  Add-Text $b (Pad-Line "BILL : $billNo" "Date :  $dateTimeStr")
+  Add-Text $b (('-' * $LINE_WIDTH) + "`n")
 
   Add-Bytes $b $CMD_BOLD_ON
-  Add-Text $b (Format-BillRow 'ITEM' 'QTY' 'RATE' 'AMT')
+  Add-Text $b (Format-BillRow 'DESCRIPTION' 'QT' 'RT.' 'AMT')
   Add-Bytes $b $CMD_BOLD_OFF
-  Add-Text $b (('-' * 48) + "`n")
+  Add-Text $b (('-' * $LINE_WIDTH) + "`n")
 
-  $computedSub = 0
-  $totalQty = 0
+  $inclusiveSum = 0.0
+  $taxableSum = 0.0
   $items = @($data.items)
   foreach ($item in $items) {
     $qty = if ($item.quantity) { [int]$item.quantity } else { 1 }
-    $rate = if ($item.price) { [double]$item.price } else { 0 }
-    $amt = [Math]::Round($qty * $rate)
-    $computedSub += $amt
-    $totalQty += $qty
-    $name = if ($item.name) { [string]$item.name } else { 'Item' }
-    Add-Text $b (Format-BillRow $name $qty $rate $amt)
+    $incPrice = if ($item.price) { [double]$item.price } else { 0.0 }
+    $inclusiveSum += ($incPrice * $qty)
+
+    $baseRate = [Math]::Round($incPrice / 1.05, 2)
+    $baseAmt = [Math]::Round($baseRate * $qty, 2)
+    $taxableSum += $baseAmt
+
+    $nameUpper = (Sanitize-Ascii ([string]$item.name)).ToUpper()
+    $rateStr = $baseRate.ToString('0.00', [System.Globalization.CultureInfo]::InvariantCulture)
+    $amtStr = ([double]$baseAmt).ToString('0.##', [System.Globalization.CultureInfo]::InvariantCulture)
+    Add-Text $b (Format-BillRow $nameUpper ([string]$qty) $rateStr $amtStr)
   }
 
-  $subtotal = if ($null -ne $data.subtotal) { $data.subtotal } else { $computedSub }
-  $tax = if ($null -ne $data.tax) { $data.tax } else { 0 }
-  $total = if ($null -ne $data.total) { $data.total } else { $subtotal + $tax }
+  $taxableTotal = [Math]::Round($taxableSum, 2)
+  $sgst = [Math]::Round($taxableTotal * 0.025, 2)
+  $cgst = [Math]::Round($taxableTotal * 0.025, 2)
+  $netTotal = if ($null -ne $data.total -and [double]$data.total -gt 0) { [double]$data.total } else { $inclusiveSum }
 
-  Add-Text $b (('-' * 48) + "`n")
-  Add-Text $b (Pad-Line "Items: $($items.Count) (Qty: $totalQty)" "Subtotal: Rs.$subtotal")
-  if ($tax -gt 0) { Add-Text $b (Pad-Line 'Tax' "Rs.$tax") }
-  Add-Text $b (('=' * 48) + "`n")
+  $taxableTotalStr = $taxableTotal.ToString('0.00', [System.Globalization.CultureInfo]::InvariantCulture)
+  $taxableLabelStr = $taxableTotal.ToString('0.0', [System.Globalization.CultureInfo]::InvariantCulture)
+  $sgstStr = $sgst.ToString('0.00', [System.Globalization.CultureInfo]::InvariantCulture)
+  $cgstStr = $cgst.ToString('0.00', [System.Globalization.CultureInfo]::InvariantCulture)
+  $netTotalStr = $netTotal.ToString('0.00', [System.Globalization.CultureInfo]::InvariantCulture)
 
-  Add-Bytes $b $CMD_DOUBLE
+  Add-Text $b "`n"
   Add-Bytes $b $CMD_BOLD_ON
-  Add-Text $b (Pad-Line 'TOTAL' "Rs.$total" 24)
+  Add-Text $b (Pad-Line 'TOTAL' $taxableTotalStr)
+  Add-Bytes $b $CMD_BOLD_OFF
+  Add-Text $b (Format-TaxRow "+SGST @ $taxableLabelStr" '2.5%' $sgstStr)
+  Add-Text $b (Format-TaxRow "+CGST @ $taxableLabelStr" '2.5%' $cgstStr)
+  Add-Text $b (('-' * $LINE_WIDTH) + "`n")
+
+  Add-Bytes $b $CMD_DOUBLE_H
+  Add-Bytes $b $CMD_BOLD_ON
+  Add-Text $b (Pad-Line 'NET TOTAL' $netTotalStr)
   Add-Bytes $b $CMD_NORMAL
   Add-Bytes $b $CMD_BOLD_OFF
-  Add-Text $b (('=' * 48) + "`n")
-
-  if ($data.taxConfig) {
-    Add-Bytes $b $CMD_CENTER
-    Add-Text $b "$($data.taxConfig)`n"
-  }
+  Add-Text $b (('-' * $LINE_WIDTH) + "`n")
 
   Add-Bytes $b $CMD_CENTER
   Add-Bytes $b $CMD_BOLD_ON
-  Add-Text $b "THANK YOU! VISIT AGAIN`n"
+  Add-Text $b "Thank You...Visit Again`n"
   Add-Bytes $b $CMD_BOLD_OFF
-  Add-Text $b "Printed: $dateStr $timeStr`n"
+  Add-Text $b (('-' * $LINE_WIDTH) + "`n")
   Add-Bytes $b $CMD_FEED_3
   Add-Bytes $b $CMD_FULL_CUT
 
@@ -395,25 +463,26 @@ while ($listener.IsListening) {
       $kitchenName = if ($payload -and $payload.kitchenPrinterName) { [string]$payload.kitchenPrinterName } else { 'KITCHEN' }
 
       $billBytes = Build-BillBytes @{
-        orderNumber = '#TEST'
-        tableName = 'COUNTER'
-        customerName = 'TVS RP 3200 LITE (BILL)'
-        paymentMethod = 'cash'
+        orderNumber = '8286'
+        tokenNumber = 3
+        cafeName = if ($payload -and $payload.cafeName) { $payload.cafeName } else { 'KRIDHA EMPIRE LLP' }
+        cafeAddress = if ($payload -and $payload.cafeAddress) { $payload.cafeAddress } else { '51/54, Dharmanandan Farm, Dabholi Char Rasta, Ved Road, Surat' }
+        cafePhone = if ($payload -and $payload.cafePhone) { $payload.cafePhone } else { '9723442203' }
+        gstNumber = if ($payload -and $payload.gstNumber) { $payload.gstNumber } else { '24ABCFK6606M1Z7' }
         items = @(
-          @{ name = 'BILL Printer OK'; quantity = 1; price = 100 },
-          @{ name = '80mm Customer Receipt'; quantity = 1; price = 50 }
+          @{ name = '1 LTR CLEAR PANI BOTTE'; quantity = 2; price = 20 },
+          @{ name = 'SP. COLD COFFEE'; quantity = 1; price = 130 },
+          @{ name = 'HOT COFFEE'; quantity = 2; price = 50 }
         )
-        subtotal = 150
-        total = 150
+        total = 270
       }
       $kotBytes = Build-KotBytes @{
-        orderNumber = '#TEST'
-        tableName = 'KITCHEN TEST'
-        customerName = 'TVS RP 3200 LITE (KITCHEN)'
+        orderNumber = '8286'
+        tokenNumber = 3
         items = @(
-          @{ name = 'KITCHEN KOT Printer OK'; quantity = 1; notes = '80mm Roll Check' }
+          @{ name = '1 LTR CLEAR PANI BOTTLE'; quantity = 1 }
         )
-        notes = 'Test KOT from Counter PC POS'
+        isDuplicate = $true
       }
 
       $billTarget = Send-RawToPrinter $billName $billBytes

@@ -217,7 +217,10 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [salaryHistory, setSalaryHistory] = useState<SalaryPaymentRecord[]>([]);
   const [notifications, setNotifications] = useState<CafeNotification[]>([]);
   const [settings, setSettings] = useState<CafeSettings>({
-    cafeName: 'JB PAVILION & CAFE',
+    cafeName: 'KRIDHA EMPIRE LLP',
+    cafeAddress: '51/54, Dharmanandan Farm, Dabholi Char Rasta, Ved Road, Surat',
+    cafePhone: '9723442203',
+    gstNumber: '24ABCFK6606M1Z7',
     logoUrl: '/logo.png',
     currencySymbol: 'INR (₹)',
     outletTerminal: 'Main Dining Floor — Counter PC #01',
@@ -367,7 +370,15 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     const unsubSettings = onSnapshot(doc(db, 'settings', 'cafeProfile'), (snap) => {
       if (snap.exists()) {
-        setSettings(snap.data() as CafeSettings);
+        const remote = snap.data() as CafeSettings;
+        const isLegacyDefault = !remote.cafeAddress && (!remote.cafeName || remote.cafeName === 'JB PAVILION & CAFE');
+        setSettings({
+          ...remote,
+          cafeName: isLegacyDefault ? 'KRIDHA EMPIRE LLP' : remote.cafeName,
+          cafeAddress: remote.cafeAddress || '51/54, Dharmanandan Farm, Dabholi Char Rasta, Ved Road, Surat',
+          cafePhone: remote.cafePhone || '9723442203',
+          gstNumber: remote.gstNumber || '24ABCFK6606M1Z7',
+        });
       } else {
         // Create initial settings document if it doesn't exist
         setDoc(doc(db, 'settings', 'cafeProfile'), settings).catch(console.error);
@@ -514,6 +525,9 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const billData: BillData = {
           ...kotData,
           cafeName: settings?.cafeName,
+          cafeAddress: settings?.cafeAddress,
+          cafePhone: settings?.cafePhone,
+          gstNumber: settings?.gstNumber,
           taxConfig: settings?.taxConfig,
           subtotal: order.subtotal,
           tax: order.tax,

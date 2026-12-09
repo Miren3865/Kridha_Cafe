@@ -285,6 +285,7 @@ const OrderDetailModal: React.FC<{ order: Order; onClose: () => void }> = ({ ord
                       paymentMethod: order.paymentMethod,
                       date: order.date,
                       time: order.createdAt,
+                      isDuplicate: true,
                     };
                     sendKotToPrinter(kotData, settings);
                   }}

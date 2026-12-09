@@ -72,6 +72,9 @@ function enrichBillData(billData: BillData, settings?: Partial<CafeSettings>): B
   return {
     ...billData,
     cafeName: billData.cafeName || settings?.cafeName,
+    cafeAddress: billData.cafeAddress || settings?.cafeAddress,
+    cafePhone: billData.cafePhone || settings?.cafePhone,
+    gstNumber: billData.gstNumber || settings?.gstNumber,
     taxConfig: billData.taxConfig || settings?.taxConfig,
   };
 }
@@ -194,7 +197,14 @@ export async function sendTestPrintBoth(
 
   const localRes = await postToLocalPrinterService(
     '/test-print',
-    { billPrinterName, kitchenPrinterName },
+    {
+      billPrinterName,
+      kitchenPrinterName,
+      cafeName: settings?.cafeName,
+      cafeAddress: settings?.cafeAddress,
+      cafePhone: settings?.cafePhone,
+      gstNumber: settings?.gstNumber,
+    },
     5000
   );
 
@@ -209,23 +219,23 @@ export async function sendTestPrintBoth(
   }
 
   const testKot: KotData = {
-    orderNumber: 'TEST',
-    tableName: 'KITCHEN TEST',
-    customerName: 'TVS RP 3200 LITE (KITCHEN)',
+    orderNumber: '8286',
+    tokenNumber: 3,
+    tableName: 'COUNTER',
+    customerName: 'Guest',
     items: [
       {
         menuItemId: 'test-kot',
-        name: 'KITCHEN KOT Printer OK',
-        price: 0,
+        name: '1 LTR CLEAR PANI BOTTLE',
+        price: 20,
         quantity: 1,
-        notes: '80mm Roll Check',
       },
     ],
-    notes: 'Test KOT from Counter PC POS',
+    isDuplicate: true,
   };
 
   printKotTicket(testKot, () => {
-    printTestBillTicket();
+    printTestBillTicket(settings);
   });
 
   return {
