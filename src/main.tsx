@@ -2,18 +2,27 @@ import {StrictMode, Suspense, lazy} from 'react';
 import {createRoot} from 'react-dom/client';
 import './index.css';
 
-const App = lazy(() => import('./App.tsx'));
+// The customer website is a second deployment of this project with VITE_CUSTOMER_ONLY=true.
+// Vite resolves this at build time, so the staff app is not even part of that website.
+const App =
+  import.meta.env.VITE_CUSTOMER_ONLY === 'true' ? null : lazy(() => import('./App.tsx'));
 const CustomerApp = lazy(() =>
   import('./components/customer/CustomerApp').then((m) => ({default: m.CustomerApp})),
 );
 
-// A table QR code opens "?table=5": customers get their own menu, not the staff app.
-const tableNumber = new URLSearchParams(window.location.search).get('table');
+// A table QR code opens "?t=<secret code>": customers get their own menu, not the staff app.
+// Old "?table=5" links also stay out of the staff app and ask to scan again.
+const params = new URLSearchParams(window.location.search);
+const isCustomerLink = params.has('t') || params.has('table');
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <Suspense fallback={null}>
-      {tableNumber !== null ? <CustomerApp tableNumber={tableNumber} /> : <App />}
+      {App === null || isCustomerLink ? (
+        <CustomerApp code={params.get('t') ?? ''} />
+      ) : (
+        <App />
+      )}
     </Suspense>
   </StrictMode>,
 );

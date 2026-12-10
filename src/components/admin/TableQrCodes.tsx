@@ -1,24 +1,66 @@
 import React, { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
+import { collection, doc, getDocs, setDoc } from 'firebase/firestore';
 import { Printer } from 'lucide-react';
+import { db } from '../../firebase';
+import { TABLE_CODES, TABLE_CODE_PATTERN } from '../../services/customerOrders';
 import { Table } from '../../types';
 
 const LIVE_URL = 'https://kridha-cafe.vercel.app';
 
-/** A phone cannot open "localhost", so QR codes made on the counter PC point to the live site. */
+const STORAGE_KEY = 'kridha_customer_menu_url';
+
+/** The customer website, remembered on this PC. A phone cannot open "localhost". */
 const defaultBaseUrl = () =>
-  /^(localhost|127\.|\[::1\])/.test(window.location.hostname) ? LIVE_URL : window.location.origin;
+  localStorage.getItem(STORAGE_KEY) ||
+  (/^(localhost|127\.|\[::1\])/.test(window.location.hostname) ? LIVE_URL : window.location.origin);
+
+const randomCode = () => {
+  // 10 characters without look-alikes such as 0/O and 1/l
+  const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+  return Array.from(crypto.getRandomValues(new Uint32Array(10)), (n) => letters[n % letters.length]).join('');
+};
+
+/** Reads each table's secret code, creating the ones that do not exist yet. */
+const loadTableCodes = async (tables: Table[]) => {
+  const snap = await getDocs(collection(db, TABLE_CODES));
+  const codes = new Map<string, string>();
+  snap.docs.forEach((d) => {
+    if (TABLE_CODE_PATTERN.test(d.id)) codes.set(d.data().tableId, d.id);
+  });
+  for (const table of tables) {
+    if (codes.has(table.id)) continue;
+    const code = randomCode();
+    await setDoc(doc(db, TABLE_CODES, code), { tableId: table.id });
+    codes.set(table.id, code);
+  }
+  return codes;
+};
 
 export const TableQrCodes: React.FC<{ tables: Table[] }> = ({ tables }) => {
   const [baseUrl, setBaseUrl] = useState(defaultBaseUrl);
   const [codes, setCodes] = useState<{ table: Table; url: string; image: string }[]>([]);
 
+  const [tableCodes, setTableCodes] = useState<Map<string, string> | null>(null);
+  const [error, setError] = useState('');
+
+  // Load once: table status changes must not create or reload codes.
   useEffect(() => {
+    loadTableCodes(tables)
+      .then(setTableCodes)
+      .catch((err) => {
+        console.error(err);
+        setError('QR codes could not be loaded. Check the internet and open this screen again.');
+      });
+  }, []);
+
+  useEffect(() => {
+    if (!tableCodes) return;
     let cancelled = false;
     const base = baseUrl.trim().replace(/\/+$/, '');
     Promise.all(
-      tables.map(async (table) => {
-        const url = `${base}/?table=${encodeURIComponent(table.number)}`;
+      tables.filter((t) => tableCodes.has(t.id)).map(async (table) => {
+        const url = `${base}/?t=${tableCodes.get(table.id)}`;
         return { table, url, image: await QRCode.toDataURL(url, { width: 600, margin: 1 }) };
       })
     ).then((result) => {
@@ -27,7 +69,7 @@ export const TableQrCodes: React.FC<{ tables: Table[] }> = ({ tables }) => {
     return () => {
       cancelled = true;
     };
-  }, [tables, baseUrl]);
+  }, [tables, tableCodes, baseUrl]);
 
   const handlePrint = () => {
     const win = window.open('', '_blank');
@@ -51,10 +93,13 @@ export const TableQrCodes: React.FC<{ tables: Table[] }> = ({ tables }) => {
     <div className="bg-white border border-stone-200/90 rounded-2xl p-4 shadow-sm space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-end gap-3">
         <label className="flex-1 text-xs font-bold text-stone-600">
-          Website address inside the QR codes
+          Customer menu website (inside the QR codes)
           <input
             value={baseUrl}
-            onChange={(e) => setBaseUrl(e.target.value)}
+            onChange={(e) => {
+              setBaseUrl(e.target.value);
+              localStorage.setItem(STORAGE_KEY, e.target.value.trim());
+            }}
             className="mt-1 w-full px-3 py-2 border border-stone-300 rounded-xl text-sm font-medium text-stone-900"
           />
         </label>
@@ -70,6 +115,12 @@ export const TableQrCodes: React.FC<{ tables: Table[] }> = ({ tables }) => {
       <p className="text-xs text-stone-500">
         QR orders arrive while the counter PC is logged in, and that PC prints the KOT and bill.
       </p>
+      {baseUrl.replace(/\/+$/, '') === LIVE_URL && (
+        <p className="text-xs font-bold text-rose-600">
+          This is the staff website. Enter the separate customer website address before printing.
+        </p>
+      )}
+      {error && <p className="text-xs font-bold text-rose-600">{error}</p>}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
         {codes.map((c) => (
           <a

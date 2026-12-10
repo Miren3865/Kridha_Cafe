@@ -1,19 +1,20 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { addDoc, collection, doc, onSnapshot, serverTimestamp } from 'firebase/firestore';
+import { addDoc, collection, doc, getDoc, onSnapshot, serverTimestamp } from 'firebase/firestore';
 import { CheckCircle2, Clock, Minus, Plus, Search, ShoppingBag, X, XCircle } from 'lucide-react';
 import { db } from '../../firebase';
 import { INITIAL_TABLES } from '../../data/initialData';
-import { CUSTOMER_ORDERS, CustomerOrder } from '../../services/customerOrders';
-import { MENU_CATEGORIES, MenuItem } from '../../types';
+import { CUSTOMER_ORDERS, CustomerOrder, TABLE_CODES, TABLE_CODE_PATTERN } from '../../services/customerOrders';
+import { MENU_CATEGORIES, MenuItem, Table } from '../../types';
 import { getMenuItemImage } from '../../utils/menuImages';
 
 const MAX_QTY = 20;
 const MAX_LINES = 40;
 
 /** The menu a customer sees after scanning the QR code on a table. No login. */
-export const CustomerApp: React.FC<{ tableNumber: string }> = ({ tableNumber }) => {
-  const table = INITIAL_TABLES.find((t) => t.number === tableNumber);
-  const storageKey = `kridha_qr_order_${table?.id}`;
+export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
+  const storageKey = `kridha_qr_order_${code}`;
+  // undefined while the code is being checked, null if it is not a valid table code
+  const [table, setTable] = useState<Table | null | undefined>(undefined);
 
   const [menu, setMenu] = useState<MenuItem[] | null>(null);
   const [loadError, setLoadError] = useState(false);
@@ -42,6 +43,16 @@ export const CustomerApp: React.FC<{ tableNumber: string }> = ({ tableNumber }) 
       () => setLoadError(true)
     );
   }, []);
+
+  useEffect(() => {
+    if (!TABLE_CODE_PATTERN.test(code)) {
+      setTable(null);
+      return;
+    }
+    getDoc(doc(db, TABLE_CODES, code))
+      .then((snap) => setTable(INITIAL_TABLES.find((t) => t.id === snap.data()?.tableId) ?? null))
+      .catch(() => setTable(null));
+  }, [code]);
 
   useEffect(() => {
     if (!requestId) return;
@@ -89,6 +100,7 @@ export const CustomerApp: React.FC<{ tableNumber: string }> = ({ tableNumber }) 
     try {
       const ref = await addDoc(collection(db, CUSTOMER_ORDERS), {
         tableId: table.id,
+        code,
         items: lines.map((i) => ({ menuItemId: i.id, quantity: cart[i.id] })),
         status: 'pending',
         createdAt: serverTimestamp(),
@@ -126,6 +138,10 @@ export const CustomerApp: React.FC<{ tableNumber: string }> = ({ tableNumber }) 
         {action}
       </div>
     );
+
+  if (table === undefined) {
+    return shell(<p className="m-auto text-sm text-[#8a968f]">Loading…</p>);
+  }
 
   if (!table) {
     return message(<XCircle className="w-14 h-14 text-rose-500" />, 'Table not found', 'Please scan the QR code on your table again.');
