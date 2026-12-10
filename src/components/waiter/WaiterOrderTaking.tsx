@@ -8,13 +8,11 @@ import {
   Send,
   X,
   CheckCircle2,
-  FileText,
   ShoppingBag,
   ArrowLeft,
   QrCode,
   Banknote,
   CreditCard,
-  User,
   Printer,
   Download,
   Trash2,
@@ -43,9 +41,6 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
   const [selectedCategory, setSelectedCategory] = useState<MenuItemCategory>('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [cart, setCart] = useState<Record<string, OrderItem>>({});
-  const [customerName, setCustomerName] = useState('');
-  const [customerNameError, setCustomerNameError] = useState(false);
-  const [notes, setNotes] = useState('');
   const [showReviewModal, setShowReviewModal] = useState(false);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('upi');
@@ -93,12 +88,12 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
 
   // Dynamically compute categories from the menu items present
   const brandCategories: MenuItemCategory[] = useMemo(() => {
-    const presentCats = new Set(menuItems.map((i) => i.category));
+    const presentCats = new Set<MenuItemCategory>(menuItems.map((i) => i.category));
     const masterList = CATEGORIES.filter((c) => c !== 'All');
-    const filteredMaster = presentCats.size > 0
-      ? masterList.filter((c) => presentCats.has(c as any))
-      : masterList;
-    return ['All', ...filteredMaster];
+    if (presentCats.size === 0) return ['All', ...masterList];
+    // Categories saved in the database that are not in the master list still get a tab
+    const extra = [...presentCats].filter((c) => c && !CATEGORIES.includes(c));
+    return ['All', ...masterList.filter((c) => presentCats.has(c)), ...extra];
   }, [menuItems]);
 
   // Calculate how much of each stock item is currently reserved in the cart
@@ -197,9 +192,6 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
   }, [subtotal]);
 
   const handleReviewConfirm = () => {
-    const resolvedName = customerName.trim() || `${table.name} Guest`;
-    setCustomerName(resolvedName);
-    setCustomerNameError(false);
     setShowReviewModal(false);
     setShowPaymentModal(true);
     setCashTendered(subtotal);
@@ -207,14 +199,13 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
 
   const handleSendToKitchen = () => {
     if (cartItemsList.length === 0) return;
-    const resolvedCustomer = customerName.trim() || `${table.name} Guest`;
+    const resolvedCustomer = `${table.name} Guest`;
 
     // Always create a new order instead of appending
     const created = createOrder({
       tableId: table.id,
       items: cartItemsList,
       customerName: resolvedCustomer,
-      notes: notes.trim() ? notes.trim() : undefined,
       waiterId: currentUser?.id,
       waiterName: currentUser?.name,
       paymentMethod,
@@ -233,7 +224,6 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
       customerName: resolvedCustomer,
       waiterName: currentUser?.name,
       items: cartItemsList,
-      notes: notes.trim() ? notes.trim() : undefined,
       paymentMethod,
       date: firstOrder?.date,
       time: firstOrder?.createdAt,
@@ -535,52 +525,6 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
           )}
         </div>
 
-        {/* Customer Details & Notes */}
-        <div className="p-3.5 bg-stone-50/80 border-b border-stone-200 space-y-2 shrink-0">
-          <div>
-            <div className="flex items-center justify-between mb-1">
-              <label className="text-[11px] font-bold text-stone-700 flex items-center gap-1.5">
-                <User className="w-3.5 h-3.5 text-amber-600" />
-                <span>Customer Name</span>
-              </label>
-              <button
-                type="button"
-                onClick={() => {
-                  setCustomerName(`${table.name} Guest`);
-                  setCustomerNameError(false);
-                }}
-                className="text-[10px] font-bold text-amber-700 hover:text-amber-900 bg-amber-100/70 hover:bg-amber-100 px-2 py-0.5 rounded-md transition-colors cursor-pointer"
-              >
-                + Quick &quot;{table.name} Guest&quot;
-              </button>
-            </div>
-            <input
-              type="text"
-              value={customerName}
-              onChange={(e) => {
-                setCustomerName(e.target.value);
-                if (customerNameError) setCustomerNameError(false);
-              }}
-              placeholder={`e.g. Guest (default: ${table.name} Guest)`}
-              className="w-full px-3 py-1.5 bg-white border border-stone-300 rounded-xl text-xs text-stone-900 placeholder-stone-400 focus:outline-hidden focus:border-amber-500 focus:ring-1 focus:ring-amber-500"
-            />
-          </div>
-
-          <div>
-            <label className="text-[11px] font-bold text-stone-600 mb-1 flex items-center gap-1.5">
-              <FileText className="w-3.5 h-3.5 text-stone-400" />
-              <span>Kitchen Notes (Optional)</span>
-            </label>
-            <input
-              type="text"
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder="Less sugar, extra spicy..."
-              className="w-full px-3 py-1.5 bg-white border border-stone-300 rounded-xl text-xs text-stone-800 placeholder-stone-400 focus:outline-hidden focus:border-amber-500 focus:ring-1 focus:ring-amber-500"
-            />
-          </div>
-        </div>
-
         {/* Cart Items Scroll Area */}
         <div className="flex-1 overflow-y-auto px-4 py-2 divide-y divide-stone-100 min-h-0">
           {cartItemsList.length === 0 ? (
@@ -791,54 +735,6 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
               </button>
             </div>
 
-            {/* Customer Details & Notes (Top, always visible even with many items) */}
-            <div className="p-3.5 sm:p-4 bg-stone-50/90 border-b border-stone-200 space-y-2.5">
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label className="text-xs font-bold text-stone-700 flex items-center gap-1.5">
-                    <User className="w-3.5 h-3.5 text-amber-600" />
-                    <span>Customer Name</span>
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCustomerName(`${table.name} Guest`);
-                      setCustomerNameError(false);
-                    }}
-                    className="text-[10px] font-bold text-amber-700 hover:text-amber-900 bg-amber-100/70 hover:bg-amber-100 px-2 py-0.5 rounded-md transition-colors cursor-pointer"
-                  >
-                    + Quick &quot;{table.name} Guest&quot;
-                  </button>
-                </div>
-                <div className="relative">
-                  <input
-                    type="text"
-                    value={customerName}
-                    onChange={(e) => {
-                      setCustomerName(e.target.value);
-                      if (customerNameError) setCustomerNameError(false);
-                    }}
-                    placeholder={`e.g. Miren Savani (or leave blank for ${table.name} Guest)`}
-                    className="w-full px-3 py-2 bg-white border border-stone-300 rounded-xl text-xs sm:text-sm text-stone-900 placeholder-stone-400 focus:outline-hidden focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-all font-medium shadow-2xs"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-stone-600 mb-1 flex items-center gap-1.5">
-                  <FileText className="w-3.5 h-3.5 text-stone-400" />
-                  <span>Kitchen Notes / Instructions (Optional)</span>
-                </label>
-                <input
-                  type="text"
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  placeholder="e.g. Less sugar, extra spicy, warm milk..."
-                  className="w-full px-3 py-1.5 bg-white border border-stone-300 rounded-xl text-xs text-stone-800 placeholder-stone-400 focus:outline-hidden focus:border-amber-500 focus:ring-1 focus:ring-amber-500 shadow-2xs"
-                />
-              </div>
-            </div>
-
             {/* Items List */}
             <div className="p-4 overflow-y-auto divide-y divide-stone-100 flex-1 space-y-2">
               <div className="text-[11px] font-bold uppercase tracking-wider text-stone-400 pb-1">
@@ -907,7 +803,7 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
                   Collect Payment
                 </h3>
                 <p className="text-xs text-stone-500 font-mono">
-                  {table.name}{customerName ? ` • Customer: ${customerName}` : ''}
+                  {table.name}
                 </p>
               </div>
               <button
