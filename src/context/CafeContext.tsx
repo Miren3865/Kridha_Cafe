@@ -667,10 +667,10 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return createdOrders.length === 1 ? createdOrders[0] : createdOrders;
   };
 
-  // The Auto-Print Station (counter PC) turns table QR orders into real orders;
-  // the effect above then prints their KOT and bill.
+  // Any logged-in staff screen turns table QR orders into real orders (only one of them
+  // can claim each). The Auto-Print Station then prints the KOT and bill (effect above).
   useCustomerOrderStation({
-    enabled: isLoggedIn && isAutoPrintStation && ordersReady && menuItems.length > 0,
+    enabled: isLoggedIn && ordersReady && menuItems.length > 0,
     tables,
     menuItems,
     createOrder,

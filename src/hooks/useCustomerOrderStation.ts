@@ -36,7 +36,7 @@ const claim = (id: string, status: CustomerOrderStatus) =>
     return true;
   });
 
-/** Runs on the counter PC: turns orders sent from table QR codes into normal orders. */
+/** Runs on every logged-in staff screen: turns orders sent from table QR codes into normal orders. */
 export function useCustomerOrderStation(options: Options) {
   const latest = useRef(options);
   latest.current = options;
