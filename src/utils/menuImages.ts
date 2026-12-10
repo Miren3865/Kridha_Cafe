@@ -1,21 +1,21 @@
 import { MenuItemCategory } from '../types';
 
 export const CATEGORY_IMAGE_MAP: Record<Exclude<MenuItemCategory, 'All'>, string> = {
-  'Combo Offer': '/images/menu/combo-offer.png',
-  'FARAL': '/images/menu/farali.png',
-  'American Thick Shake': '/images/menu/dryfruit-thickshake.png',
-  'Cold Coffee': '/images/menu/coffee.png',
-  'Mojito': '/images/menu/mojito.png',
-  'Ice Tea': '/images/menu/tea.png',
-  'Salad': '/images/menu/food.png',
-  'Food': '/images/menu/food.png',
-  'Hot Specials': '/images/menu/brownie.png',
-  'Classic Shake': '/images/menu/classic-shake.png',
-  'Cold Coco': '/images/menu/cold-coco.png',
-  'Milkshake': '/images/menu/fruit-milkshake.png',
-  'Softy': '/images/menu/softy.png',
-  'Gelato': '/images/menu/gelato.png',
-  'Fresh Juice': '/images/menu/fresh-juice.png',
+  'AMERICAN THICKSHAKE': '/images/menu/dryfruit-thickshake.png',
+  'COLD COCO': '/images/menu/cold-coco.png',
+  'CLASSICS SHAKE': '/images/menu/classic-shake.png',
+  'MILK SHAKE': '/images/menu/fruit-milkshake.png',
+  'SOFTY': '/images/menu/softy.png',
+  'GELETTO': '/images/menu/gelato.png',
+  'COLD COFFEE': '/images/menu/coffee.png',
+  'FRESH JUICE': '/images/menu/fresh-juice.png',
+  'MOJITO': '/images/menu/mojito.png',
+  'ICE TEA': '/images/menu/tea.png',
+  'SALAD': '/images/menu/food.png',
+  'FOODS': '/images/menu/food.png',
+  'HOT SP': '/images/menu/brownie.png',
+  'SWEET': '/images/menu/food.png',
+  'FARALI': '/images/menu/farali.png',
 };
 
 export const DEFAULT_MENU_IMAGE = '/images/menu/food.png';

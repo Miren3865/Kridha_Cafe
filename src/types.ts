@@ -25,21 +25,21 @@ export interface Table {
 }
 
 export const MENU_CATEGORIES = [
-  'Combo Offer',
-  'FARAL',
-  'American Thick Shake',
-  'Cold Coffee',
-  'Mojito',
-  'Ice Tea',
-  'Salad',
-  'Food',
-  'Hot Specials',
-  'Classic Shake',
-  'Cold Coco',
-  'Milkshake',
-  'Softy',
-  'Gelato',
-  'Fresh Juice',
+  'AMERICAN THICKSHAKE',
+  'COLD COCO',
+  'CLASSICS SHAKE',
+  'MILK SHAKE',
+  'SOFTY',
+  'GELETTO',
+  'COLD COFFEE',
+  'FRESH JUICE',
+  'MOJITO',
+  'ICE TEA',
+  'SALAD',
+  'FOODS',
+  'HOT SP',
+  'SWEET',
+  'FARALI',
 ] as const;
 
 export type MenuItemCategory = 'All' | typeof MENU_CATEGORIES[number];
