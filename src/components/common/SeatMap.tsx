@@ -20,31 +20,37 @@ const statusColor: Record<TableStatus, { bg: string; border: string; text: strin
 /* ── Floor plan ───────────────────────────────────────────
    Positions are in floor-plan units (FLOOR.w x FLOOR.h),
    with the counter along the bottom.                       */
-const FLOOR = { w: 1230, h: 620 };
+const FLOOR = { w: 1230, h: 690 };
 
 type Rect = { x: number; y: number; w: number; h: number };
 
+// The three table sizes: standard (as table 7), small (as table 11), long (as table 4).
+const STD   = { w: 140, h: 65 };
+const TALL  = { w: STD.h, h: STD.w }; // standard table turned upright
+const SMALL = { w: 65, h: 65 };
+const LONG  = { w: 162, h: 65 };
+
 const LAYOUT: (Rect & { number: string })[] = [
   // Left side
-  { number: '1',  x: 90,   y: 20,  w: 60,  h: 75 },
-  { number: '2',  x: 235,  y: 20,  w: 70,  h: 65 },
-  { number: '3',  x: 95,   y: 120, w: 60,  h: 75 },
-  { number: '4',  x: 58,   y: 225, w: 162, h: 65 },
-  { number: '5',  x: 24,   y: 345, w: 80,  h: 65 },
-  { number: '6',  x: 168,  y: 342, w: 108, h: 65 },
-  // Centre
-  { number: '7',  x: 532,  y: 144, w: 140, h: 65 },
-  { number: '8',  x: 446,  y: 207, w: 70,  h: 97 },
-  { number: '9',  x: 700,  y: 193, w: 65,  h: 105 },
-  { number: '10', x: 540,  y: 355, w: 146, h: 65 },
+  { number: '1',  x: 77.5,  y: 20,  ...TALL },
+  { number: '2',  x: 247.5, y: 20,  ...SMALL },
+  { number: '3',  x: 77.5,  y: 185, ...TALL },
+  { number: '4',  x: 114,   y: 355, ...LONG },
+  { number: '5',  x: 40,    y: 450, ...STD },
+  { number: '6',  x: 210,   y: 450, ...STD },
+  // Centre (symmetric around the middle of the floor)
+  { number: '7',  x: 545,   y: 135, ...STD },
+  { number: '8',  x: 455,   y: 225, ...TALL },
+  { number: '9',  x: 710,   y: 225, ...TALL },
+  { number: '10', x: 545,   y: 390, ...STD },
   // Right side
-  { number: '11', x: 870,  y: 15,  w: 65,  h: 65 },
-  { number: '12', x: 1022, y: 24,  w: 160, h: 65 },
-  { number: '13', x: 1042, y: 186, w: 162, h: 70 },
-  { number: '14', x: 1062, y: 343, w: 135, h: 72 },
+  { number: '11', x: 880,   y: 20,  ...SMALL },
+  { number: '12', x: 1028,  y: 20,  ...LONG },
+  { number: '13', x: 1028,  y: 235, ...LONG },
+  { number: '14', x: 1028,  y: 450, ...LONG },
 ];
 
-const COUNTER: Rect = { x: 55, y: 490, w: 1155, h: 110 };
+const COUNTER: Rect = { x: 40, y: 560, w: 1150, h: 110 };
 
 const toStyle = (r: Rect): React.CSSProperties => ({
   left: `${(r.x / FLOOR.w) * 100}%`,
@@ -65,7 +71,7 @@ export const SeatMap: React.FC<SeatMapProps> = ({
     <div className="w-full">
       <div className="w-full overflow-x-auto pb-3 scroll-smooth">
         <div
-          className="relative min-w-[640px] max-w-[1230px] mx-auto"
+          className="relative min-w-[640px] max-w-[1100px] mx-auto"
           style={{ aspectRatio: `${FLOOR.w} / ${FLOOR.h}` }}
         >
           {LAYOUT.map((pos) => {
