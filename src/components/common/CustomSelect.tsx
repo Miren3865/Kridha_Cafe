@@ -1,4 +1,5 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { ChevronDown, Check } from 'lucide-react';
 
 export interface SelectOption {
@@ -31,6 +32,44 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
   const [query, setQuery] = useState('');
   const containerRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const [position, setPosition] = useState<{ style: React.CSSProperties; up: boolean; listHeight: number } | null>(null);
+
+  // The panel is rendered on <body> so that modals and scroll areas cannot clip it.
+  useLayoutEffect(() => {
+    if (!open) {
+      setPosition(null);
+      return;
+    }
+    const update = () => {
+      const rect = containerRef.current?.getBoundingClientRect();
+      if (!rect) return;
+      const gap = 6;
+      const searchHeight = searchable ? 48 : 0;
+      const wanted = Math.min(options.length * 38 + 8, 208) + searchHeight;
+      const below = window.innerHeight - rect.bottom - gap - 8;
+      const above = rect.top - gap - 8;
+      const up = placement === 'top'
+        ? above >= wanted || above > below
+        : below < wanted && above > below;
+      setPosition({
+        up,
+        listHeight: Math.max(80, Math.min(208, (up ? above : below) - searchHeight)),
+        style: {
+          left: rect.left,
+          width: rect.width,
+          ...(up ? { bottom: window.innerHeight - rect.top + gap } : { top: rect.bottom + gap }),
+        },
+      });
+    };
+    update();
+    window.addEventListener('resize', update);
+    window.addEventListener('scroll', update, true);
+    return () => {
+      window.removeEventListener('resize', update);
+      window.removeEventListener('scroll', update, true);
+    };
+  }, [open, options.length, placement, searchable]);
 
   const selected = options.find((o) => o.value === value);
   const filteredOptions = searchable 
@@ -40,7 +79,8 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
   // Close on outside click
   useEffect(() => {
     const handler = (e: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      if (containerRef.current && !containerRef.current.contains(target) && !panelRef.current?.contains(target)) {
         setOpen(false);
       }
     };
@@ -89,12 +129,14 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
       </button>
 
       {/* Dropdown panel */}
-      {open && (
+      {open && position && createPortal(
         <div 
-          className={`absolute z-[200] w-full bg-white border border-stone-200 rounded-xl shadow-xl overflow-hidden animate-in fade-in duration-100 ${
-            placement === 'top' 
-              ? 'bottom-full mb-1.5 slide-in-from-bottom-1 origin-bottom' 
-              : 'mt-1.5 slide-in-from-top-1 origin-top'
+          ref={panelRef}
+          style={position.style}
+          className={`fixed z-[200] bg-white border border-stone-200 rounded-xl shadow-xl overflow-hidden animate-in fade-in duration-100 ${
+            position.up
+              ? 'slide-in-from-bottom-1 origin-bottom'
+              : 'slide-in-from-top-1 origin-top'
           }`}
         >
           {searchable && (
@@ -111,7 +153,7 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
               />
             </div>
           )}
-          <ul className="max-h-52 overflow-y-auto py-1 divide-y divide-stone-50">
+          <ul style={{ maxHeight: position.listHeight }} className="overflow-y-auto py-1 divide-y divide-stone-50">
             {filteredOptions.length === 0 ? (
               <li className="px-3.5 py-3 text-xs text-stone-400 text-center">No results found</li>
             ) : (
@@ -139,7 +181,8 @@ export const CustomSelect: React.FC<CustomSelectProps> = ({
             })
             )}
           </ul>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );
