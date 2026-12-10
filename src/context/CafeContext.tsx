@@ -489,6 +489,35 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
   };
 
+  const printOrder = (order: Order) => {
+    const kotData: KotData = {
+      orderNumber: order.orderNumber,
+      tokenNumber: order.tokenNumber,
+      tableName: order.tableNumber,
+      customerName: order.customerName || 'Guest',
+      waiterName: order.waiterName,
+      items: order.items,
+      notes: order.notes,
+      paymentMethod: order.paymentMethod,
+      date: order.date,
+      time: order.createdAt,
+    };
+
+    const billData: BillData = {
+      ...kotData,
+      cafeName: settings?.cafeName,
+      cafeAddress: settings?.cafeAddress,
+      cafePhone: settings?.cafePhone,
+      gstNumber: settings?.gstNumber,
+      taxConfig: settings?.taxConfig,
+      subtotal: order.subtotal,
+      tax: order.tax,
+      total: order.total,
+    };
+
+    printOrderDocuments(kotData, billData, settings);
+  };
+
   // Kitchen Auto-Print Station: Automatically prints newly arriving orders from any waiter mobile
   const printedOrdersRef = useRef<Set<string>>(new Set());
   const initialOrdersLoadedRef = useRef(false);
@@ -512,32 +541,7 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (order.status === 'new' && !printedOrdersRef.current.has(order.id)) {
         printedOrdersRef.current.add(order.id);
 
-        const kotData: KotData = {
-          orderNumber: order.orderNumber,
-          tokenNumber: order.tokenNumber,
-          tableName: order.tableNumber,
-          customerName: order.customerName || 'Guest',
-          waiterName: order.waiterName,
-          items: order.items,
-          notes: order.notes,
-          paymentMethod: order.paymentMethod,
-          date: order.date,
-          time: order.createdAt,
-        };
-
-        const billData: BillData = {
-          ...kotData,
-          cafeName: settings?.cafeName,
-          cafeAddress: settings?.cafeAddress,
-          cafePhone: settings?.cafePhone,
-          gstNumber: settings?.gstNumber,
-          taxConfig: settings?.taxConfig,
-          subtotal: order.subtotal,
-          tax: order.tax,
-          total: order.total,
-        };
-
-        printOrderDocuments(kotData, billData, settings);
+        printOrder(order);
       }
     });
   }, [orders, ordersReady, isAutoPrintStation, settings]);
@@ -667,10 +671,16 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return createdOrders.length === 1 ? createdOrders[0] : createdOrders;
   };
 
-  // Any logged-in staff screen turns table QR orders into real orders (only one of them
-  // can claim each). The Auto-Print Station then prints the KOT and bill (effect above).
+  // A PC (counter screen) turns table QR orders into real orders and prints them itself.
+  // Waiter phones are left out because they have no printer. Only one screen can claim an order.
+  const isPhone = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
   useCustomerOrderStation({
-    enabled: isLoggedIn && ordersReady && menuItems.length > 0,
+    enabled: isLoggedIn && ordersReady && menuItems.length > 0 && (isAutoPrintStation || !isPhone),
+    isStation: isAutoPrintStation,
+    onPlaced: (order) => {
+      markOrderPrinted(order.id); // so the station effect above does not print it again
+      printOrder(order);
+    },
     tables,
     menuItems,
     createOrder,

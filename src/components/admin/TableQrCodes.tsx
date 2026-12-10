@@ -68,7 +68,7 @@ export const TableQrCodes: React.FC<{ tables: Table[] }> = ({ tables }) => {
         </button>
       </div>
       <p className="text-xs text-stone-500">
-        QR orders are placed while any staff screen is logged in. KOT and bill print on the PC with Auto-Print Station (Settings) ON.
+        QR orders arrive while the counter PC is logged in, and that PC prints the KOT and bill.
       </p>
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
         {codes.map((c) => (

@@ -6,6 +6,10 @@ import { CreateOrderParams, MenuItem, Order, OrderItem, Table } from '../types';
 
 interface Options {
   enabled: boolean;
+  /** The Auto-Print Station takes the order first; other PCs wait a moment for it. */
+  isStation: boolean;
+  /** Called on the screen that placed the order, to print KOT and bill. */
+  onPlaced: (order: Order) => void;
   tables: Table[];
   menuItems: MenuItem[];
   createOrder: (params: CreateOrderParams) => Order | Order[];
@@ -36,7 +40,7 @@ const claim = (id: string, status: CustomerOrderStatus) =>
     return true;
   });
 
-/** Runs on every logged-in staff screen: turns orders sent from table QR codes into normal orders. */
+/** Runs on logged-in PC screens: turns orders sent from table QR codes into normal orders. */
 export function useCustomerOrderStation(options: Options) {
   const latest = useRef(options);
   latest.current = options;
@@ -46,6 +50,8 @@ export function useCustomerOrderStation(options: Options) {
     if (!options.enabled) return;
 
     const handle = async (request: CustomerOrder) => {
+      if (!latest.current.isStation) await new Promise((resolve) => setTimeout(resolve, 4000));
+
       const { tables, menuItems } = latest.current;
       const age = Date.now() - (request.createdAt?.toMillis() ?? Date.now());
       if (age > CUSTOMER_ORDER_MAX_AGE_MS) {
@@ -69,6 +75,7 @@ export function useCustomerOrderStation(options: Options) {
         waiterName: 'QR Order',
       });
       const order = Array.isArray(created) ? created[0] : created;
+      latest.current.onPlaced(order);
       latest.current.addToast(`QR order received from ${table.name}`, 'info');
       await updateDoc(doc(db, CUSTOMER_ORDERS, request.id), {
         orderNumber: order.orderNumber,
