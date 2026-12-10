@@ -23,7 +23,7 @@ import {
   SalaryPaymentRecord,
   CafeSettings,
 } from '../types';
-import { INITIAL_USERS } from '../data/initialData';
+import { INITIAL_USERS, INITIAL_TABLES } from '../data/initialData';
 import { db, registerNewUser } from '../firebase';
 import { doc, collection, onSnapshot, setDoc, updateDoc, deleteDoc, deleteField, getDoc, getDocs, query, where } from 'firebase/firestore';
 import { getCafeBusinessDate, getCafeYesterdayDate, getCalendarDate } from '../utils/dateUtils';
@@ -313,7 +313,18 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     // Shared collections for all roles
     attachListener('users', setUsers);
-    attachListener('tables', setTables);
+    // Only the tables on the current floor plan are shown; missing ones are created.
+    const unsubTables = onSnapshot(collection(db, 'tables'), (snap) => {
+      const remote = new Map(snap.docs.map((d) => [d.id, { ...d.data(), id: d.id } as Table]));
+      setTables(INITIAL_TABLES.map((t) => remote.get(t.id) ?? t));
+      if (!snap.metadata.fromCache) {
+        INITIAL_TABLES.filter((t) => !remote.has(t.id)).forEach((t) => {
+          setDoc(doc(db, 'tables', t.id), t).catch(console.error);
+        });
+      }
+      setIsSyncing(false);
+    });
+    unsubs.push(unsubTables);
     attachListener('menuItems', (rawItems: MenuItem[]) => {
       const enriched = rawItems.map((item) => {
         const resolvedImage = item.image || getCategoryImageUrl(item.category);
