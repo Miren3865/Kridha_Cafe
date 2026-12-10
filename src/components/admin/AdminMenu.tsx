@@ -62,7 +62,7 @@ export const AdminMenu: React.FC = () => {
     setName(item.name);
     setCategory(item.category);
     setImage(getMenuItemImage(item));
-    setPrice(item.price.toString());
+    setPrice(item.price > 0 ? item.price.toString() : '');
     setDescription(item.description || '');
     setIngredients(item.ingredients || []);
     setShowAddModal(true);
@@ -311,7 +311,7 @@ export const AdminMenu: React.FC = () => {
                       min="1"
                       value={price}
                       onChange={(e) => setPrice(e.target.value)}
-                      placeholder="140"
+                      placeholder="Enter price"
                       className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl focus:ring-1 focus:ring-amber-500 focus:outline-hidden"
                     />
                   </div>
