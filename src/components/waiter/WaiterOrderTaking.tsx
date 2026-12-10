@@ -133,8 +133,6 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
 
   // Filter items by category and search
   const filteredItems = menuItems.filter((item) => {
-    if (!item.available) return false;
-
     const matchesCategory =
       selectedCategory === 'All' || item.category === selectedCategory;
     const matchesSearch = item.name.toLowerCase().includes(searchQuery.toLowerCase());
@@ -418,8 +416,10 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
               {filteredItems.map((item) => {
                 const currentQty = cart[item.id]?.quantity || 0;
                 const additionalAvailable = getAdditionalAvailable(item);
+                // Same list as Menu Management: switched-off items are shown but cannot be ordered
+                const isSwitchedOff = !item.available;
                 const isOutOfStock = additionalAvailable !== null && additionalAvailable <= 0 && currentQty === 0;
-                const canAddMore = additionalAvailable === null || additionalAvailable > 0;
+                const canAddMore = !isSwitchedOff && (additionalAvailable === null || additionalAvailable > 0);
 
                 return (
                   <div
@@ -428,7 +428,9 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
                       if (canAddMore) handleAddItem(item.id, item.name, item.price);
                     }}
                     className={`bg-white border rounded-xl p-3 flex items-center justify-between transition-all gap-3 ${
-                      isOutOfStock
+                      isSwitchedOff
+                        ? 'border-stone-200/80 shadow-xs cursor-not-allowed'
+                        : isOutOfStock
                         ? 'border-red-200 bg-red-50/30 opacity-75 cursor-not-allowed'
                         : currentQty > 0
                         ? 'border-amber-400 ring-2 ring-amber-400/20 bg-amber-50/20 shadow-sm cursor-pointer'
@@ -446,14 +448,19 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
                     </div>
 
                     <div className="pr-1 flex-1 min-w-0">
-                      <h4 className="font-bold text-stone-900 text-sm leading-snug line-clamp-2">
+                      <h4 className="font-bold text-stone-900 text-sm leading-snug break-words">
                         {item.name}
                       </h4>
                       <div className="flex items-center flex-wrap gap-1.5 mt-1">
                         <span className="font-bold text-amber-700 text-sm inline-block">
                           ₹{item.price}
                         </span>
-                        {additionalAvailable !== null && (
+                        {isSwitchedOff && (
+                          <span className="text-[10px] px-1.5 py-0.5 rounded-sm font-bold bg-stone-100 text-stone-500">
+                            Out of Stock
+                          </span>
+                        )}
+                        {!isSwitchedOff && additionalAvailable !== null && (
                           <span className={`text-[10px] px-1.5 py-0.5 rounded-sm font-bold ${additionalAvailable > 0 ? 'bg-amber-100 text-amber-800' : currentQty > 0 ? 'bg-orange-100 text-orange-800' : 'bg-red-100 text-red-800'}`}>
                             {additionalAvailable > 0 ? `${additionalAvailable} left` : currentQty > 0 ? 'Limit' : 'Out'}
                           </span>
