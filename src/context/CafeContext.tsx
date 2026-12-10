@@ -314,7 +314,9 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
     // Shared collections for all roles
     attachListener('users', setUsers);
     // Only the tables on the current floor plan are shown; missing ones are created.
-    const unsubTables = onSnapshot(collection(db, 'tables'), (snap) => {
+    // includeMetadataChanges: with the persistent cache, the server confirming an unchanged
+    // result is a metadata-only event, and missing tables are created only on that event.
+    const unsubTables = onSnapshot(collection(db, 'tables'), { includeMetadataChanges: true }, (snap) => {
       const remote = new Map(snap.docs.map((d) => [d.id, { ...d.data(), id: d.id } as Table]));
       setTables(INITIAL_TABLES.map((t) => remote.get(t.id) ?? t));
       if (!snap.metadata.fromCache) {
@@ -1375,7 +1377,17 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const updateTable = (id: string, updates: Partial<Table>) => {
-    updateDoc(doc(db, 'tables', id), updates).catch(console.error);
+    // setDoc + merge also works if the table document does not exist yet.
+    // Firestore rejects `undefined`, so an undefined field means "remove it".
+    const table = tables.find((t) => t.id === id);
+    const data: Record<string, unknown> = table ? { id, number: table.number, name: table.name } : {};
+    Object.entries(updates).forEach(([key, value]) => {
+      data[key] = value === undefined ? deleteField() : value;
+    });
+    setDoc(doc(db, 'tables', id), data, { merge: true }).catch((err) => {
+      console.error(err);
+      addToast('Table could not be saved', 'error');
+    });
     if (updates.number !== undefined) {
       addToast(`Table updated to Table ${updates.number}`, 'success');
     } else if (updates.seats !== undefined) {

@@ -7,3 +7,7 @@ coverage/
 *.pdf
 .env*
 !.env.example
+
+# Firebase migration keys (secret, never commit)
+migration-keys/
+*firebase-adminsdk*.json
