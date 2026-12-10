@@ -71,7 +71,9 @@ export function useCustomerOrderStation(options: Options) {
       const created = latest.current.createOrder({
         tableId: table.id,
         items,
-        customerName: `${table.name} Guest`,
+        customerName: request.phone,
+        customerPhone: request.phone,
+        qrRequestId: request.id,
         waiterName: 'QR Order',
       });
       const order = Array.isArray(created) ? created[0] : created;

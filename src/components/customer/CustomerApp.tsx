@@ -6,13 +6,18 @@ import { INITIAL_TABLES } from '../../data/initialData';
 import { CUSTOMER_ORDERS, CustomerOrder, TABLE_CODES, TABLE_CODE_PATTERN } from '../../services/customerOrders';
 import { MENU_CATEGORIES, MenuItem, Table } from '../../types';
 import { getMenuItemImage } from '../../utils/menuImages';
+import { CustomerSession, addToHistory, clearSession, loadHistory, loadSession } from '../../services/customerSession';
+import { PhoneGate } from './PhoneGate';
+import { MyOrders } from './MyOrders';
 
 const MAX_QTY = 20;
 const MAX_LINES = 40;
 
 /** The menu a customer sees after scanning the QR code on a table. No login. */
 export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
-  const storageKey = `kridha_qr_order_${code}`;
+  const [session, setSession] = useState<CustomerSession | null>(loadSession);
+  const [history, setHistory] = useState(loadHistory);
+  const [showOrders, setShowOrders] = useState(false);
   // undefined while the code is being checked, null if it is not a valid table code
   const [table, setTable] = useState<Table | null | undefined>(undefined);
 
@@ -24,7 +29,7 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
   const [showCart, setShowCart] = useState(false);
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState('');
-  const [requestId, setRequestId] = useState(() => sessionStorage.getItem(storageKey));
+  const [requestId, setRequestId] = useState<string | null>(null);
   const [request, setRequest] = useState<CustomerOrder | null>(null);
   const [slow, setSlow] = useState(false);
 
@@ -61,6 +66,30 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
     });
   }, [requestId]);
 
+  const endSession = () => {
+    clearSession();
+    setSession(null);
+    setCart({});
+    setShowCart(false);
+    setShowOrders(false);
+    setRequestId(null);
+    setRequest(null);
+  };
+
+  // Ask for the number again after one hour, also when the page was left in the background.
+  useEffect(() => {
+    if (!session) return;
+    const check = () => {
+      if (Date.now() >= session.expiresAt) endSession();
+    };
+    const timer = setTimeout(check, Math.max(0, session.expiresAt - Date.now()));
+    document.addEventListener('visibilitychange', check);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', check);
+    };
+  }, [session]);
+
   const items = useMemo(() => (menu ?? []).filter((i) => i.available && i.price > 0), [menu]);
 
   const categories = useMemo(() => {
@@ -90,7 +119,11 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
   };
 
   const placeOrder = async () => {
-    if (!table || lines.length === 0 || sending) return;
+    if (!table || !session || lines.length === 0 || sending) return;
+    if (Date.now() >= session.expiresAt) {
+      endSession();
+      return;
+    }
     if (!navigator.onLine) {
       setSendError('No internet. Please connect and try again.');
       return;
@@ -101,24 +134,37 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
       const ref = await addDoc(collection(db, CUSTOMER_ORDERS), {
         tableId: table.id,
         code,
+        sessionId: session.id,
+        phone: session.phone,
         items: lines.map((i) => ({ menuItemId: i.id, quantity: cart[i.id] })),
         status: 'pending',
         createdAt: serverTimestamp(),
       });
-      sessionStorage.setItem(storageKey, ref.id);
+      setHistory(
+        addToHistory({
+          id: ref.id,
+          phone: session.phone,
+          tableName: table.name,
+          placedAt: Date.now(),
+          items: lines.map((i) => ({ name: i.name, quantity: cart[i.id], price: i.price })),
+          total,
+        })
+      );
+      setRequest(null);
       setRequestId(ref.id);
       setCart({});
       setShowCart(false);
     } catch (err) {
       console.error(err);
-      setSendError('Order could not be sent. Please order at the counter.');
+      // the server refuses a session older than one hour even if this phone's clock disagrees
+      if ((err as { code?: string }).code === 'permission-denied') endSession();
+      else setSendError('Order could not be sent. Please order at the counter.');
     } finally {
       setSending(false);
     }
   };
 
   const startAgain = () => {
-    sessionStorage.removeItem(storageKey);
     setRequestId(null);
     setRequest(null);
   };
@@ -147,11 +193,32 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
     return message(<XCircle className="w-14 h-14 text-rose-500" />, 'Table not found', 'Please scan the QR code on your table again.');
   }
 
+  if (!session) {
+    return shell(<PhoneGate tableName={table.name} onStart={setSession} />);
+  }
+
+  const myOrders = history.filter((o) => o.phone === session.phone);
+
+  if (showOrders) {
+    return shell(<MyOrders orders={myOrders} onBack={() => setShowOrders(false)} />);
+  }
+
   if (requestId) {
     const again = (
-      <button onClick={startAgain} className="mt-4 px-6 py-3 rounded-full bg-[#14251f] text-[#f4d58d] font-bold text-sm">
-        Order more
-      </button>
+      <div className="mt-4 flex gap-3">
+        <button onClick={startAgain} className="px-6 py-3 rounded-full bg-[#14251f] text-[#f4d58d] font-bold text-sm">
+          Order more
+        </button>
+        <button
+          onClick={() => {
+            startAgain();
+            setShowOrders(true);
+          }}
+          className="px-6 py-3 rounded-full border-2 border-[#14251f] font-bold text-sm"
+        >
+          My Orders
+        </button>
+      </div>
     );
     if (request?.status === 'accepted') {
       return message(
@@ -212,7 +279,13 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
           </div>
           <span className="px-4 py-2 rounded-full bg-[#f4d58d] text-[#14251f] text-sm font-black">{table.name}</span>
         </div>
-        <div className="relative mt-4">
+        <div className="mt-3 flex items-center justify-between text-xs">
+          <span className="text-[#a9beb2]">+91 {session.phone}</span>
+          <button onClick={() => setShowOrders(true)} className="font-black text-[#f4d58d] underline underline-offset-4">
+            My Orders{myOrders.length > 0 ? ` (${myOrders.length})` : ''}
+          </button>
+        </div>
+        <div className="relative mt-3">
           <Search className="w-4 h-4 absolute left-4 top-3 text-[#6d8579]" />
           <input
             value={search}

@@ -87,6 +87,8 @@ export interface Order {
   tableId: string;
   tableNumber: string; // "Table 04"
   customerName?: string;
+  customerPhone?: string;  // table QR orders only
+  qrRequestId?: string;    // customerOrders document this order came from
   waiterId: string;
   waiterName: string;
   items: OrderItem[];
@@ -256,6 +258,8 @@ export interface CafeSettings {
 }
 
 export interface CreateOrderParams {
+  customerPhone?: string;
+  qrRequestId?: string;
   tableId: string;
   items: OrderItem[];
   customerName?: string;

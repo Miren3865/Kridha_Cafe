@@ -32,7 +32,7 @@ service cloud.firestore {
     // Orders sent from a table QR code. A customer can send one and watch that one only.
     match /customerOrders/{orderId} {
       allow get: if true;
-      allow create: if request.resource.data.keys().hasOnly(['tableId', 'code', 'items', 'status', 'createdAt'])
+      allow create: if request.resource.data.keys().hasOnly(['tableId', 'code', 'sessionId', 'phone', 'items', 'status', 'createdAt'])
         && request.resource.data.status == 'pending'
         && request.resource.data.createdAt == request.time
         // the secret code from the table's QR must belong to that table
@@ -40,6 +40,13 @@ service cloud.firestore {
         && request.resource.data.code.matches('[A-Za-z0-9]{10}')
         && get(/databases/$(database)/documents/tableCodes/$(request.resource.data.code)).data.tableId
              == request.resource.data.tableId
+        // a mobile number session that is less than one hour old
+        && request.resource.data.sessionId is string
+        && request.resource.data.sessionId.matches('[A-Za-z0-9]{20}')
+        && get(/databases/$(database)/documents/customerSessions/$(request.resource.data.sessionId)).data.phone
+             == request.resource.data.phone
+        && request.time < get(/databases/$(database)/documents/customerSessions/$(request.resource.data.sessionId)).data.createdAt
+             + duration.value(1, 'h')
         && request.resource.data.items is list
         && request.resource.data.items.size() > 0
         && request.resource.data.items.size() <= 40;
@@ -53,9 +60,19 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // Mobile number sessions from the table QR menu. Customers can only start one.
+    match /customerSessions/{sessionId} {
+      allow create: if request.resource.data.keys().hasOnly(['phone', 'createdAt'])
+        && request.resource.data.phone is string
+        && request.resource.data.phone.matches('[6-9][0-9]{9}')
+        && request.resource.data.createdAt == request.time;
+      allow read: if isStaff();
+    }
+
     // Everything else is for staff only.
     match /{collection}/{document=**} {
-      allow read, write: if collection != 'users' && collection != 'tableCodes' && isStaff();
+      allow read, write: if collection != 'users' && collection != 'tableCodes'
+        && collection != 'customerSessions' && isStaff();
     }
   }
 }

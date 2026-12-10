@@ -26,6 +26,10 @@ export interface CustomerOrder {
   id: string;
   tableId: string;
   code: string;
+  sessionId: string;
+  phone: string;
+  /** Copied from the real order by the staff app, so the customer can follow it. */
+  orderStatus?: string;
   items: CustomerOrderLine[];
   status: CustomerOrderStatus;
   createdAt?: { toMillis: () => number } | null;

@@ -32,6 +32,7 @@ import { getCategoryImageUrl, getMenuItemImage, getOrderItemImage } from '../uti
 import { KotData, BillData } from '../utils/kotGenerator';
 import { printOrderDocuments } from '../utils/printerService';
 import { useCustomerOrderStation } from '../hooks/useCustomerOrderStation';
+import { CUSTOMER_ORDERS } from '../services/customerOrders';
 
 
 interface CafeContextType {
@@ -283,6 +284,17 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return () => unsubAuth();
   }, []);
 
+  // Copies an order's progress to the customer's QR request, for their "My Orders" screen.
+  const syncQrOrderStatus = (snap: any) => {
+    snap.docChanges().forEach((change: any) => {
+      const order = change.doc.data() as Order;
+      if (!order.qrRequestId || change.type === 'added') return;
+      updateDoc(doc(db, CUSTOMER_ORDERS, order.qrRequestId), {
+        orderStatus: change.type === 'removed' ? 'cancelled' : order.status,
+      }).catch(console.error);
+    });
+  };
+
   // Listen for Firestore changes — one listener per collection
   useEffect(() => {
     // Only subscribe if we are logged in, so we know the correct role
@@ -293,11 +305,13 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const attachListener = (
       source: any,
       setter: ((data: any[]) => void) | React.Dispatch<React.SetStateAction<any[]>>,
-      onLoaded?: () => void
+      onLoaded?: () => void,
+      onChanges?: (snap: any) => void
     ) => {
       // source can be a collection reference or a query
       const unsub = onSnapshot(typeof source === 'string' ? collection(db, source) : source, (snap: any) => {
         setter(snap.docs.map((d: any) => ({ id: d.id, ...d.data() })));
+        onChanges?.(snap);
         setIsSyncing(false);
         onLoaded?.();
       });
@@ -335,7 +349,7 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     // Admins need everything for reports and full history
     if (currentRole === 'admin') {
-      attachListener('orders', setOrders, () => setOrdersReady(true));
+      attachListener('orders', setOrders, () => setOrdersReady(true), syncQrOrderStatus);
       attachListener('expenses', setExpenses);
       attachListener('stockAdditions', setStockAdditions);
       attachListener('materialUsageLogs', setMaterialUsageLogs);
@@ -358,6 +372,7 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
       );
       const unsubRecent = onSnapshot(recentOrdersQuery, (snap) => {
         recentShiftOrdersRef.current = snap.docs.map((d) => ({ id: d.id, ...d.data() } as Order));
+        syncQrOrderStatus(snap);
       });
       unsubs.push(unsubRecent);
 
@@ -584,7 +599,7 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   // Order Actions
-  const createOrder = ({ tableId, items, customerName, notes, waiterId, waiterName, paymentMethod }: CreateOrderParams): Order | Order[] => {
+  const createOrder = ({ tableId, items, customerName, notes, waiterId, waiterName, paymentMethod, customerPhone, qrRequestId }: CreateOrderParams): Order | Order[] => {
     const createdOrders: Order[] = [];
     const table = tables.find((t) => t.id === tableId);
     const tableNumStr = table ? table.name : 'Table';
@@ -629,6 +644,8 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
         tableId,
         tableNumber: tableNumStr,
         customerName: customerName ? customerName.trim() : undefined,
+        customerPhone,
+        qrRequestId,
         waiterId: waiterId || currentUser?.id || 'u-waiter-1',
         waiterName: waiterName || currentUser?.name || 'Rahul Sharma',
         items: groupItems.map(i => ({
