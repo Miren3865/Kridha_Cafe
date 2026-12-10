@@ -17,7 +17,7 @@ import { INITIAL_MENU } from '../../data/initialData';
 import { sendTestPrintBoth, checkLocalDualPrinterService } from '../../utils/printerService';
 
 export const AdminSettings: React.FC = () => {
-  const { resetDemoData, showConfirm, settings, updateSettings, isAutoPrintStation, toggleAutoPrintStation } = useCafe();
+  const { resetDemoData, showConfirm, settings, updateSettings, isAutoPrintStation, toggleAutoPrintStation, addToast } = useCafe();
   const [resetDone, setResetDone] = useState(false);
   const [menuLoading, setMenuLoading] = useState(false);
 
@@ -45,10 +45,10 @@ export const AdminSettings: React.FC = () => {
             });
             await batch.commit();
           }
-          alert(`Kridha menu loaded: ${INITIAL_MENU.length} items.`);
+          addToast(`Kridha menu loaded: ${INITIAL_MENU.length} items`, 'success');
         } catch (err) {
           console.error(err);
-          alert('Failed to load Kridha menu');
+          addToast('Failed to load Kridha menu', 'error');
         } finally {
           setMenuLoading(false);
         }

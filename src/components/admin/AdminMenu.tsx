@@ -158,9 +158,7 @@ export const AdminMenu: React.FC = () => {
           <div
             key={item.id}
             style={{ animationDelay: `${(idx % 12) * 35}ms` }}
-            className={`card-interactive bg-white rounded-2xl border p-4 shadow-sm flex flex-col justify-between ${
-              item.available ? 'border-stone-200/90' : 'border-stone-200 opacity-60 bg-stone-50/50'
-            }`}
+            className={`card-interactive bg-white rounded-2xl border border-stone-200/90 p-4 shadow-sm flex flex-col justify-between`}
           >
             <div>
               {/* Category / Item Image with uniform pure white background */}

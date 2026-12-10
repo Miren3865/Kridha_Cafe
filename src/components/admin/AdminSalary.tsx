@@ -86,6 +86,7 @@ export const AdminSalary: React.FC = () => {
     editUpaad,
     deleteUpaad,
     paySalary,
+    showConfirm,
   } = useCafe();
 
   // Navigation tabs within Staff Salary
@@ -811,9 +812,12 @@ export const AdminSalary: React.FC = () => {
                         </button>
                         <button
                           onClick={() => {
-                            if (window.confirm(`Delete this ₹${upd.amount} Upaad record?`)) {
-                              deleteUpaad(upd.id);
-                            }
+                            showConfirm(
+                              'Delete Upaad Record',
+                              `Delete this ₹${upd.amount} Upaad record?`,
+                              () => deleteUpaad(upd.id),
+                              { isDestructive: true, confirmText: 'Delete' }
+                            );
                           }}
                           className="p-1.5 text-red-500 hover:text-red-700 rounded-lg hover:bg-red-50"
                           title="Delete Upaad"
@@ -1540,10 +1544,15 @@ export const AdminSalary: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => {
-                      if (window.confirm(`Delete ${staffForm.name} from staff directory?`)) {
-                        deleteStaffMember(staffForm.id!);
-                        setShowAddStaffModal(false);
-                      }
+                      showConfirm(
+                        'Delete Staff',
+                        `Delete ${staffForm.name} from staff directory?`,
+                        () => {
+                          deleteStaffMember(staffForm.id!);
+                          setShowAddStaffModal(false);
+                        },
+                        { isDestructive: true, confirmText: 'Delete' }
+                      );
                     }}
                     className="text-xs text-red-600 hover:text-red-800 font-semibold"
                   >
