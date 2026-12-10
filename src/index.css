@@ -278,3 +278,6 @@ div:has(> div.overflow-x-auto):has(table),
 div:has(> table) {
   border: none !important;
 }
+
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }

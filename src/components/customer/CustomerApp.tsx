@@ -1,0 +1,306 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { addDoc, collection, doc, onSnapshot, serverTimestamp } from 'firebase/firestore';
+import { CheckCircle2, Clock, Minus, Plus, Search, ShoppingBag, X, XCircle } from 'lucide-react';
+import { db } from '../../firebase';
+import { INITIAL_TABLES } from '../../data/initialData';
+import { CUSTOMER_ORDERS, CustomerOrder } from '../../services/customerOrders';
+import { MENU_CATEGORIES, MenuItem } from '../../types';
+import { getMenuItemImage } from '../../utils/menuImages';
+
+const MAX_QTY = 20;
+const MAX_LINES = 40;
+
+/** The menu a customer sees after scanning the QR code on a table. No login. */
+export const CustomerApp: React.FC<{ tableNumber: string }> = ({ tableNumber }) => {
+  const table = INITIAL_TABLES.find((t) => t.number === tableNumber);
+  const storageKey = `kridha_qr_order_${table?.id}`;
+
+  const [menu, setMenu] = useState<MenuItem[] | null>(null);
+  const [loadError, setLoadError] = useState(false);
+  const [category, setCategory] = useState('');
+  const [search, setSearch] = useState('');
+  const [cart, setCart] = useState<Record<string, number>>({});
+  const [showCart, setShowCart] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState('');
+  const [requestId, setRequestId] = useState(() => sessionStorage.getItem(storageKey));
+  const [request, setRequest] = useState<CustomerOrder | null>(null);
+  const [slow, setSlow] = useState(false);
+
+  useEffect(() => {
+    setSlow(false);
+    if (!requestId) return;
+    const timer = setTimeout(() => setSlow(true), 60_000);
+    return () => clearTimeout(timer);
+  }, [requestId]);
+
+  useEffect(() => {
+    document.title = 'Kridha | Order from your table';
+    return onSnapshot(
+      collection(db, 'menuItems'),
+      (snap) => setMenu(snap.docs.map((d) => ({ ...(d.data() as MenuItem), id: d.id }))),
+      () => setLoadError(true)
+    );
+  }, []);
+
+  useEffect(() => {
+    if (!requestId) return;
+    return onSnapshot(doc(db, CUSTOMER_ORDERS, requestId), (snap) => {
+      if (snap.exists()) setRequest({ ...(snap.data() as CustomerOrder), id: snap.id });
+    });
+  }, [requestId]);
+
+  const items = useMemo(() => (menu ?? []).filter((i) => i.available && i.price > 0), [menu]);
+
+  const categories = useMemo(() => {
+    const present = new Set<string>(items.map((i) => i.category));
+    const known: string[] = MENU_CATEGORIES.filter((c) => present.has(c));
+    return [...known, ...[...present].filter((c) => !known.includes(c))];
+  }, [items]);
+
+  const activeCategory = categories.includes(category) ? category : categories[0];
+  const query = search.trim().toLowerCase();
+  const visible = items.filter((i) =>
+    query ? i.name.toLowerCase().includes(query) : i.category === activeCategory
+  );
+
+  const lines = items.filter((i) => cart[i.id] > 0);
+  const count = lines.reduce((n, i) => n + cart[i.id], 0);
+  const total = lines.reduce((n, i) => n + cart[i.id] * i.price, 0);
+
+  const change = (id: string, delta: number) => {
+    setSendError('');
+    setCart((prev) => {
+      const qty = Math.min(MAX_QTY, Math.max(0, (prev[id] || 0) + delta));
+      const next = { ...prev, [id]: qty };
+      if (qty === 0) delete next[id];
+      return Object.keys(next).length > MAX_LINES ? prev : next;
+    });
+  };
+
+  const placeOrder = async () => {
+    if (!table || lines.length === 0 || sending) return;
+    if (!navigator.onLine) {
+      setSendError('No internet. Please connect and try again.');
+      return;
+    }
+    setSending(true);
+    setSendError('');
+    try {
+      const ref = await addDoc(collection(db, CUSTOMER_ORDERS), {
+        tableId: table.id,
+        items: lines.map((i) => ({ menuItemId: i.id, quantity: cart[i.id] })),
+        status: 'pending',
+        createdAt: serverTimestamp(),
+      });
+      sessionStorage.setItem(storageKey, ref.id);
+      setRequestId(ref.id);
+      setCart({});
+      setShowCart(false);
+    } catch (err) {
+      console.error(err);
+      setSendError('Order could not be sent. Please order at the counter.');
+    } finally {
+      setSending(false);
+    }
+  };
+
+  const startAgain = () => {
+    sessionStorage.removeItem(storageKey);
+    setRequestId(null);
+    setRequest(null);
+  };
+
+  const shell = (children: React.ReactNode) => (
+    <div className="min-h-screen bg-[#14251f] flex justify-center">
+      <div className="w-full max-w-md min-h-screen bg-[#fbf6ea] flex flex-col text-[#1f2d27]">{children}</div>
+    </div>
+  );
+
+  const message = (icon: React.ReactNode, title: string, text: string, action?: React.ReactNode) =>
+    shell(
+      <div className="flex-1 flex flex-col items-center justify-center text-center px-8 gap-3">
+        {icon}
+        <h1 className="text-2xl font-extrabold">{title}</h1>
+        <p className="text-sm text-[#5c6b63]">{text}</p>
+        {action}
+      </div>
+    );
+
+  if (!table) {
+    return message(<XCircle className="w-14 h-14 text-rose-500" />, 'Table not found', 'Please scan the QR code on your table again.');
+  }
+
+  if (requestId) {
+    const again = (
+      <button onClick={startAgain} className="mt-4 px-6 py-3 rounded-full bg-[#14251f] text-[#f4d58d] font-bold text-sm">
+        Order more
+      </button>
+    );
+    if (request?.status === 'accepted') {
+      return message(
+        <CheckCircle2 className="w-16 h-16 text-emerald-600" />,
+        'Order placed!',
+        `${table.name}. Your order is in the kitchen. Please pay at the counter.`,
+        <>
+          {request.tokenNumber != null && (
+            <div className="mt-3 px-10 py-5 rounded-3xl bg-white border-2 border-dashed border-[#c9a24b]">
+              <div className="text-[11px] font-bold tracking-[0.25em] text-[#8a7a52]">TOKEN</div>
+              <div className="text-5xl font-black">{request.tokenNumber}</div>
+            </div>
+          )}
+          {again}
+        </>
+      );
+    }
+    if (request?.status === 'rejected' || request?.status === 'expired') {
+      return message(<XCircle className="w-14 h-14 text-rose-500" />, 'Order not placed', 'Please try again or order at the counter.', again);
+    }
+    return message(
+      <Clock className="w-14 h-14 text-[#c9a24b] animate-pulse" />,
+      'Sending to counter…',
+      slow
+        ? 'This is taking longer than usual. Please tell our staff at the counter.'
+        : 'Keep this page open. If it takes more than a minute, please tell our staff.',
+      slow ? again : undefined
+    );
+  }
+
+  const stepper = (item: MenuItem) =>
+    cart[item.id] ? (
+      <div className="flex items-center gap-3 rounded-full bg-[#14251f] text-[#f4d58d] px-2 py-1.5">
+        <button aria-label={`Remove one ${item.name}`} onClick={() => change(item.id, -1)}>
+          <Minus className="w-4 h-4" />
+        </button>
+        <span className="text-sm font-black w-4 text-center">{cart[item.id]}</span>
+        <button aria-label={`Add one ${item.name}`} onClick={() => change(item.id, 1)}>
+          <Plus className="w-4 h-4" />
+        </button>
+      </div>
+    ) : (
+      <button
+        onClick={() => change(item.id, 1)}
+        className="px-5 py-1.5 rounded-full border-2 border-[#14251f] text-xs font-black tracking-wider"
+      >
+        ADD
+      </button>
+    );
+
+  return shell(
+    <>
+      <header className="bg-[#14251f] text-[#fbf6ea] px-5 pt-6 pb-5 rounded-b-[2rem]">
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-3xl font-black tracking-tight text-[#f4d58d]">Kridha</h1>
+            <p className="text-xs text-[#a9beb2]">Order from your table</p>
+          </div>
+          <span className="px-4 py-2 rounded-full bg-[#f4d58d] text-[#14251f] text-sm font-black">{table.name}</span>
+        </div>
+        <div className="relative mt-4">
+          <Search className="w-4 h-4 absolute left-4 top-3 text-[#6d8579]" />
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search shakes, coffee, snacks"
+            className="w-full pl-11 pr-4 py-2.5 rounded-full bg-white/10 text-sm text-white placeholder-[#8fa79b] outline-none focus:bg-white/15"
+          />
+        </div>
+      </header>
+
+      {!query && (
+        <nav className="sticky top-0 z-10 bg-[#fbf6ea] flex gap-2 overflow-x-auto no-scrollbar px-4 py-3">
+          {categories.map((c) => (
+            <button
+              key={c}
+              onClick={() => setCategory(c)}
+              className={`whitespace-nowrap px-4 py-2 rounded-full text-xs font-bold ${
+                c === activeCategory ? 'bg-[#c9a24b] text-white' : 'bg-[#efe6d0] text-[#5c6b63]'
+              }`}
+            >
+              {c}
+            </button>
+          ))}
+        </nav>
+      )}
+
+      <main className="flex-1 px-4 pt-1 pb-28 space-y-3">
+        {loadError ? (
+          <p className="text-center text-sm text-rose-600 py-12">Menu could not be loaded. Please order at the counter.</p>
+        ) : menu === null ? (
+          <p className="text-center text-sm text-[#8a968f] py-12">Loading menu…</p>
+        ) : visible.length === 0 ? (
+          <p className="text-center text-sm text-[#8a968f] py-12">No items found.</p>
+        ) : (
+          visible.map((item) => (
+            <article key={item.id} className="flex items-center gap-3 bg-white rounded-3xl p-3 shadow-sm">
+              <img src={getMenuItemImage(item)} alt="" loading="lazy" className="w-20 h-20 rounded-2xl object-cover shrink-0" />
+              <div className="flex-1 min-w-0">
+                <h2 className="text-sm font-extrabold leading-snug break-words">{item.name}</h2>
+                {item.description && <p className="text-[11px] text-[#8a968f] truncate">{item.description}</p>}
+                <div className="flex items-center justify-between mt-2">
+                  <span className="text-base font-black text-[#9a7423]">₹{item.price}</span>
+                  {stepper(item)}
+                </div>
+              </div>
+            </article>
+          ))
+        )}
+      </main>
+
+      {count > 0 && !showCart && (
+        <div className="fixed bottom-0 inset-x-0 mx-auto max-w-md p-4">
+          <button
+            onClick={() => setShowCart(true)}
+            className="w-full flex items-center justify-between bg-[#14251f] text-[#fbf6ea] rounded-full px-6 py-4 shadow-xl"
+          >
+            <span className="flex items-center gap-2 text-sm font-bold">
+              <ShoppingBag className="w-5 h-5 text-[#f4d58d]" />
+              {count} item{count > 1 ? 's' : ''} • ₹{total}
+            </span>
+            <span className="text-sm font-black text-[#f4d58d]">View order →</span>
+          </button>
+        </div>
+      )}
+
+      {showCart && (
+        <div className="fixed inset-0 z-20 bg-black/50 flex items-end justify-center" onClick={() => setShowCart(false)}>
+          <div className="w-full max-w-md max-h-[85vh] flex flex-col bg-[#fbf6ea] rounded-t-[2rem]" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between px-5 pt-5 pb-3">
+              <h2 className="text-lg font-black">Your order • {table.name}</h2>
+              <button aria-label="Close" onClick={() => setShowCart(false)}>
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="overflow-y-auto px-5 space-y-3">
+              {lines.length === 0 && <p className="text-sm text-[#8a968f] py-6 text-center">Your order is empty.</p>}
+              {lines.map((item) => (
+                <div key={item.id} className="flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="text-sm font-bold break-words">{item.name}</div>
+                    <div className="text-xs text-[#8a968f]">₹{item.price * cart[item.id]}</div>
+                  </div>
+                  {stepper(item)}
+                </div>
+              ))}
+            </div>
+            <div className="p-5 space-y-3">
+              <div className="flex justify-between text-base font-black">
+                <span>Total</span>
+                <span>₹{total}</span>
+              </div>
+              {sendError && <p className="text-xs font-bold text-rose-600">{sendError}</p>}
+              <button
+                onClick={placeOrder}
+                disabled={sending || lines.length === 0}
+                className="w-full py-4 rounded-full bg-[#c9a24b] text-white text-sm font-black tracking-wider disabled:opacity-50"
+              >
+                {sending ? 'SENDING…' : 'PLACE ORDER'}
+              </button>
+              <p className="text-center text-[11px] text-[#8a968f]">Payment at the counter</p>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+};

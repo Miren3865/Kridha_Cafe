@@ -2,15 +2,16 @@ import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useCafe } from '../../context/CafeContext';
 import { Table, TableStatus } from '../../types';
-import { Plus, Users, Edit, X, Grid, Map } from 'lucide-react';
+import { Plus, Users, Edit, X, Grid, Map, QrCode } from 'lucide-react';
 import { CustomSelect } from '../common/CustomSelect';
 import { useModalClose } from '../../hooks/useModalClose';
 import { SeatMap } from '../common/SeatMap';
+import { TableQrCodes } from './TableQrCodes';
 
 export const AdminTables: React.FC = () => {
   const { tables, addTable, updateTable } = useCafe();
 
-  const [view, setView] = useState<'grid' | 'map'>('map');
+  const [view, setView] = useState<'grid' | 'map' | 'qr'>('map');
   const [showAddModal, setShowAddModal] = useState(false);
   const [editingTable, setEditingTable] = useState<Table | null>(null);
   const [number, setNumber] = useState('');
@@ -105,9 +106,20 @@ export const AdminTables: React.FC = () => {
               <Grid className="w-3.5 h-3.5" />
               Grid
             </button>
+            <button
+              onClick={() => setView('qr')}
+              className={`px-3 py-2 flex items-center gap-1.5 text-xs font-bold transition-colors ${
+                view === 'qr' ? 'bg-stone-900 text-white' : 'bg-white text-stone-500 hover:bg-stone-50'
+              }`}
+            >
+              <QrCode className="w-3.5 h-3.5" />
+              QR Codes
+            </button>
           </div>
         </div>
       </div>
+
+      {view === 'qr' && <TableQrCodes tables={tables} />}
 
       {/* Seat Map View */}
       {view === 'map' && (

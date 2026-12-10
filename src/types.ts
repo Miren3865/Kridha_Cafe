@@ -254,3 +254,13 @@ export interface CafeSettings {
   autoPrintKot?: boolean;
   autoPrintBill?: boolean;
 }
+
+export interface CreateOrderParams {
+  tableId: string;
+  items: OrderItem[];
+  customerName?: string;
+  notes?: string;
+  waiterId?: string;
+  waiterName?: string;
+  paymentMethod?: PaymentMethod;
+}

@@ -22,6 +22,7 @@ import {
   UpaadRecord,
   SalaryPaymentRecord,
   CafeSettings,
+  CreateOrderParams,
 } from '../types';
 import { INITIAL_USERS, INITIAL_TABLES } from '../data/initialData';
 import { db, registerNewUser } from '../firebase';
@@ -30,16 +31,8 @@ import { getCafeBusinessDate, getCafeYesterdayDate, getCalendarDate } from '../u
 import { getCategoryImageUrl, getMenuItemImage, getOrderItemImage } from '../utils/menuImages';
 import { KotData, BillData } from '../utils/kotGenerator';
 import { printOrderDocuments } from '../utils/printerService';
+import { useCustomerOrderStation } from '../hooks/useCustomerOrderStation';
 
-interface CreateOrderParams {
-  tableId: string;
-  items: OrderItem[];
-  customerName?: string;
-  notes?: string;
-  waiterId?: string;
-  waiterName?: string;
-  paymentMethod?: PaymentMethod;
-}
 
 interface CafeContextType {
   currentUser: User | null;
@@ -673,6 +666,16 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     return createdOrders.length === 1 ? createdOrders[0] : createdOrders;
   };
+
+  // The Auto-Print Station (counter PC) turns table QR orders into real orders;
+  // the effect above then prints their KOT and bill.
+  useCustomerOrderStation({
+    enabled: isLoggedIn && isAutoPrintStation && ordersReady && menuItems.length > 0,
+    tables,
+    menuItems,
+    createOrder,
+    addToast,
+  });
 
   const addItemsToOrder = (orderId: string, newItems: OrderItem[], additionalNotes?: string, paymentMethod?: PaymentMethod) => {
     const existingOrder = orders.find(o => o.id === orderId);
