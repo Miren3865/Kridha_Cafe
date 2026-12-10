@@ -13,6 +13,7 @@ export const AdminMenu: React.FC = () => {
   const { menuItems, addMenuItem, updateMenuItem, toggleMenuItemAvailability, stockItems } = useCafe();
 
   const [activeCategory, setActiveCategory] = useState<string>('All');
+  const [availability, setAvailability] = useState<'all' | 'available' | 'unavailable'>('all');
   const [showAddModal, setShowAddModal] = useState(false);
   const [editingItem, setEditingItem] = useState<MenuItem | null>(null);
 
@@ -31,8 +32,17 @@ export const AdminMenu: React.FC = () => {
   const handleCloseModal = () => setShowAddModal(false);
   useModalClose(handleCloseModal, showAddModal);
 
-  const filteredItems = menuItems.filter(
+  const categoryItems = menuItems.filter(
     (item) => activeCategory === 'All' || item.category === activeCategory
+  );
+  const availableCount = categoryItems.filter((item) => item.available).length;
+  const availabilityFilters = [
+    { id: 'all', label: 'All', count: categoryItems.length, active: 'bg-stone-900 text-white border-stone-900' },
+    { id: 'available', label: 'Available', count: availableCount, active: 'bg-emerald-600 text-white border-emerald-600' },
+    { id: 'unavailable', label: 'Not Available', count: categoryItems.length - availableCount, active: 'bg-rose-500 text-white border-rose-500' },
+  ] as const;
+  const filteredItems = categoryItems.filter(
+    (item) => availability === 'all' || item.available === (availability === 'available')
   );
 
   const handleOpenAdd = () => {
@@ -151,6 +161,25 @@ export const AdminMenu: React.FC = () => {
         </div>
 
       </div>
+
+      {/* Availability Filter */}
+      <div className="flex flex-wrap gap-2">
+        {availabilityFilters.map((f) => (
+          <button
+            key={f.id}
+            onClick={() => setAvailability(f.id)}
+            className={`btn-interactive px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all border ${
+              availability === f.id ? f.active : 'bg-white border-[#EFE7DA] text-stone-600 hover:bg-[#FAF7F2]'
+            }`}
+          >
+            {f.label} ({f.count})
+          </button>
+        ))}
+      </div>
+
+      {filteredItems.length === 0 && (
+        <p className="text-center text-sm text-stone-400 py-12">No items found.</p>
+      )}
 
       {/* Menu Cards Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
