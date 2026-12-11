@@ -1,55 +1,165 @@
 import React, { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
-import { Clock } from 'lucide-react';
-import { PaymentSettings, buildUpiLink, formatAmount } from '../../services/customerOrders';
+import { AnimatePresence, animate, motion, useMotionValue, useTransform } from 'motion/react';
+import { ArrowLeft, ChevronDown, Lock, QrCode, ShieldCheck, Smartphone } from 'lucide-react';
+import { PAYMENT_WINDOW_MS, PaymentSettings, buildUpiLink } from '../../services/customerOrders';
+import { DISPLAY_FONT, ProgressSteps, TableChip, Wordmark, GlowBlobs } from './ui';
 
 interface Props {
   settings: PaymentSettings;
   amount: number;
   orderId: string;
   tableName: string;
+  /** When the order was sent; the payment window counts down from here. */
+  startedAt: number;
   onBack: () => void;
 }
 
+const useCountdown = (endsAt: number) => {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  const left = Math.max(0, endsAt - now);
+  const m = Math.floor(left / 60000);
+  const s = Math.floor((left % 60000) / 1000);
+  return { left, text: `${m}:${String(s).padStart(2, '0')}` };
+};
+
 /** Shown after "Pay": opens the customer's UPI app and waits for the counter to confirm the payment. */
-export const PayScreen: React.FC<Props> = ({ settings, amount, orderId, tableName, onBack }) => {
+export const PayScreen: React.FC<Props> = ({ settings, amount, orderId, tableName, startedAt, onBack }) => {
   const link = buildUpiLink(settings, amount, orderId, `Kridha ${tableName}`);
   const [qr, setQr] = useState('');
+  const [showQr, setShowQr] = useState(false);
+  const [opened, setOpened] = useState(false);
+  const { left, text } = useCountdown(startedAt + PAYMENT_WINDOW_MS);
+
+  // the amount counts up once when the screen opens
+  const shown = useMotionValue(0);
+  const amountText = useTransform(shown, (v) => `₹${Math.round(v)}`);
+  useEffect(() => {
+    const controls = animate(shown, amount, { duration: 0.9, ease: 'easeOut' });
+    return () => controls.stop();
+  }, [amount, shown]);
 
   useEffect(() => {
     QRCode.toDataURL(link, { width: 360, margin: 1 }).then(setQr).catch(() => setQr(''));
   }, [link]);
 
   return (
-    <div className="flex-1 flex flex-col items-center justify-center text-center px-8 py-10 gap-3">
-      <Clock className="w-12 h-12 text-[#c9a24b] animate-pulse" />
-      <h1 className="text-2xl font-extrabold">Pay ₹{formatAmount(amount).replace(/\.00$/, '')}</h1>
-      <p className="text-sm text-[#5c6b63]">
-        {tableName}. Your order goes to the kitchen as soon as the payment is received.
-      </p>
-
-      <a
-        href={link}
-        className="mt-2 w-full py-4 rounded-full bg-[#c9a24b] text-white text-sm font-black tracking-wider"
-      >
-        PAY WITH UPI APP
-      </a>
-      <p className="text-[11px] text-[#8a968f]">GPay, PhonePe, Paytm, BHIM or any UPI app</p>
-
-      {qr && (
-        <div className="mt-2 flex flex-col items-center gap-1">
-          <img src={qr} alt="UPI payment QR code" className="w-40 h-40 rounded-xl bg-white p-2" />
-          <span className="text-[11px] text-[#8a968f]">Or scan with another phone</span>
+    <div className="flex-1 flex flex-col">
+      {/* amount header */}
+      <div className="relative bg-gradient-to-br from-[#14251f] via-[#1a3128] to-[#10201a] text-white px-6 pt-6 pb-20 rounded-b-[2.5rem] overflow-hidden">
+        <GlowBlobs />
+        <div className="relative flex items-center justify-between">
+          <motion.button
+            whileTap={{ scale: 0.85 }}
+            onClick={onBack}
+            aria-label="Back to menu"
+            className="w-10 h-10 rounded-full bg-white/10 ring-1 ring-white/15 flex items-center justify-center"
+          >
+            <ArrowLeft className="w-5 h-5 text-[#f4d58d]" />
+          </motion.button>
+          <Wordmark className="text-2xl" />
+          <TableChip name={tableName} />
         </div>
-      )}
+        <div className="relative text-center mt-8">
+          <p className="text-xs font-bold tracking-[0.3em] text-[#a9beb2]">AMOUNT TO PAY</p>
+          <motion.p className="text-6xl font-semibold text-[#f4d58d] mt-2" style={DISPLAY_FONT}>
+            {amountText}
+          </motion.p>
+          <p className="text-xs text-[#a9beb2] mt-2 flex items-center justify-center gap-1.5">
+            <ShieldCheck className="w-4 h-4 text-emerald-400" /> Paid directly to {settings.payeeName || 'Kridha'}
+          </p>
+        </div>
+      </div>
 
-      <p className="mt-2 text-xs font-bold text-[#5c6b63]">
-        After paying, keep this page open. Waiting for payment…
+      <motion.div
+        initial={{ opacity: 0, y: 30 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ type: 'spring', stiffness: 260, damping: 26, delay: 0.1 }}
+        className="relative -mt-12 mx-5 bg-white rounded-[2rem] p-5 shadow-[0_24px_60px_-28px_rgba(16,32,26,0.55)] space-y-4"
+      >
+        <ProgressSteps steps={['Pay', 'Confirming', 'In kitchen']} active={opened ? 1 : 0} />
+
+        <motion.a
+          href={link}
+          onClick={() => setOpened(true)}
+          whileTap={{ scale: 0.97 }}
+          animate={{ boxShadow: ['0 10px 30px -10px rgba(212,164,65,0.9)', '0 10px 40px -6px rgba(212,164,65,1)', '0 10px 30px -10px rgba(212,164,65,0.9)'] }}
+          transition={{ duration: 2, repeat: Infinity }}
+          className="relative overflow-hidden w-full py-4 rounded-2xl bg-gradient-to-r from-[#d4a441] via-[#e0b456] to-[#c4922f] text-[#10201a] text-sm font-extrabold tracking-wide flex items-center justify-center gap-2"
+        >
+          <motion.span
+            aria-hidden
+            className="absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/45 to-transparent skew-x-[-20deg]"
+            animate={{ left: ['-35%', '135%'] }}
+            transition={{ duration: 2.2, repeat: Infinity, repeatDelay: 1, ease: 'easeInOut' }}
+          />
+          <Smartphone className="relative w-5 h-5" />
+          <span className="relative">{opened ? 'Open UPI app again' : 'Pay with UPI app'}</span>
+        </motion.a>
+        <div className="flex justify-center gap-2 flex-wrap">
+          {['GPay', 'PhonePe', 'Paytm', 'BHIM'].map((app) => (
+            <span key={app} className="px-2.5 py-1 rounded-full bg-[#faf5ea] text-[10px] font-extrabold text-[#6f7d75]">
+              {app}
+            </span>
+          ))}
+        </div>
+
+        {/* waiting */}
+        <div className="flex items-center gap-3 rounded-2xl bg-[#faf5ea] p-3.5">
+          <div className="relative w-9 h-9 shrink-0">
+            <motion.span
+              className="absolute inset-0 rounded-full border-[3px] border-[#efe6d0] border-t-[#d4a441]"
+              animate={{ rotate: 360 }}
+              transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
+            />
+            <Lock className="absolute inset-0 m-auto w-3.5 h-3.5 text-[#b8862b]" />
+          </div>
+          <div className="flex-1 text-left">
+            <p className="text-sm font-extrabold">Waiting for payment…</p>
+            <p className="text-[11px] text-[#8a968f]">Keep this page open after paying.</p>
+          </div>
+          {left > 0 && (
+            <span className="px-2.5 py-1 rounded-lg bg-white text-xs font-black tabular-nums text-[#b8862b]">{text}</span>
+          )}
+        </div>
+
+        {/* QR for another phone */}
+        {qr && (
+          <div className="rounded-2xl ring-1 ring-[#efe6d0] overflow-hidden">
+            <button
+              onClick={() => setShowQr((v) => !v)}
+              className="w-full flex items-center justify-between px-4 py-3 text-xs font-extrabold text-[#6f7d75]"
+            >
+              <span className="flex items-center gap-2">
+                <QrCode className="w-4 h-4" /> Pay from another phone
+              </span>
+              <motion.span animate={{ rotate: showQr ? 180 : 0 }}>
+                <ChevronDown className="w-4 h-4" />
+              </motion.span>
+            </button>
+            <AnimatePresence initial={false}>
+              {showQr && (
+                <motion.div
+                  initial={{ height: 0, opacity: 0 }}
+                  animate={{ height: 'auto', opacity: 1 }}
+                  exit={{ height: 0, opacity: 0 }}
+                  className="overflow-hidden"
+                >
+                  <img src={qr} alt="UPI payment QR code" className="w-48 h-48 mx-auto mb-4 rounded-xl" />
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+        )}
+      </motion.div>
+
+      <p className="text-center text-[11px] text-[#8a968f] px-10 mt-5 mb-8">
+        Money deducted but order not placed? Show your payment at the counter.
       </p>
-      <p className="text-[11px] text-[#8a968f]">Money deducted but order not placed? Show your payment at the counter.</p>
-      <button onClick={onBack} className="mt-2 text-xs font-bold underline underline-offset-4 text-[#5c6b63]">
-        Back to menu
-      </button>
     </div>
   );
 };

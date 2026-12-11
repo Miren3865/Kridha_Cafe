@@ -1,0 +1,179 @@
+/** What the customer sees after sending an order: placed, not placed, or still sending. */
+import React from 'react';
+import { motion } from 'motion/react';
+import { ClipboardList, Plus, XCircle } from 'lucide-react';
+import { ActionButton, DISPLAY_FONT, ProgressSteps } from './ui';
+
+const ORDER_STEPS = ['Paid', 'In kitchen', 'Ready', 'Served'];
+
+const Actions: React.FC<{ onMore: () => void; onOrders: () => void }> = ({ onMore, onOrders }) => (
+  <div className="w-full grid grid-cols-2 gap-3 mt-2">
+    <ActionButton tone="dark" onClick={onMore}>
+      <Plus className="w-4 h-4" /> Order more
+    </ActionButton>
+    <ActionButton tone="ghost" onClick={onOrders}>
+      <ClipboardList className="w-4 h-4" /> My orders
+    </ActionButton>
+  </div>
+);
+
+/** A few gold and green dots bursting out of the tick. */
+const Confetti: React.FC = () => (
+  <div className="pointer-events-none absolute inset-0" aria-hidden>
+    {Array.from({ length: 14 }, (_, i) => {
+      const angle = (i / 14) * Math.PI * 2;
+      const distance = 80 + (i % 3) * 22;
+      return (
+        <motion.span
+          key={i}
+          className={`absolute left-1/2 top-1/2 w-2.5 h-2.5 rounded-full ${
+            ['bg-[#d4a441]', 'bg-emerald-500', 'bg-[#f4d58d]', 'bg-rose-400'][i % 4]
+          }`}
+          initial={{ x: 0, y: 0, opacity: 1, scale: 0 }}
+          animate={{ x: Math.cos(angle) * distance, y: Math.sin(angle) * distance, opacity: 0, scale: 1 }}
+          transition={{ duration: 1.1, delay: 0.35, ease: 'easeOut' }}
+        />
+      );
+    })}
+  </div>
+);
+
+const Tick: React.FC = () => (
+  <div className="relative w-28 h-28">
+    <Confetti />
+    <motion.div
+      initial={{ scale: 0 }}
+      animate={{ scale: 1 }}
+      transition={{ type: 'spring', stiffness: 260, damping: 16 }}
+      className="w-28 h-28 rounded-full bg-emerald-600 flex items-center justify-center shadow-[0_18px_40px_-12px_rgba(5,150,105,0.8)]"
+    >
+      <svg viewBox="0 0 52 52" className="w-14 h-14">
+        <motion.path
+          d="M14 27 l8 8 l17 -18"
+          fill="none"
+          stroke="white"
+          strokeWidth={5}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          initial={{ pathLength: 0 }}
+          animate={{ pathLength: 1 }}
+          transition={{ delay: 0.25, duration: 0.45, ease: 'easeOut' }}
+        />
+      </svg>
+    </motion.div>
+  </div>
+);
+
+const fadeUp = (delay: number) => ({
+  initial: { opacity: 0, y: 16 },
+  animate: { opacity: 1, y: 0 },
+  transition: { delay, duration: 0.4 },
+});
+
+export const OrderPlacedScreen: React.FC<{
+  tableName: string;
+  paid: boolean;
+  tokenNumber?: number;
+  orderNumber?: string;
+  onMore: () => void;
+  onOrders: () => void;
+}> = ({ tableName, paid, tokenNumber, orderNumber, onMore, onOrders }) => (
+  <div className="flex-1 flex flex-col items-center justify-center text-center px-6 py-10 gap-5">
+    <Tick />
+    <motion.div {...fadeUp(0.4)}>
+      <h1 className="text-3xl font-semibold" style={DISPLAY_FONT}>
+        {paid ? 'Payment received!' : 'Order placed!'}
+      </h1>
+      <p className="text-sm text-[#6f7d75] mt-1">
+        {tableName} · {paid ? 'Your order is in the kitchen.' : 'Your order is in the kitchen. Please pay at the counter.'}
+      </p>
+    </motion.div>
+
+    {tokenNumber != null && (
+      <motion.div
+        initial={{ opacity: 0, rotateX: 70 }}
+        animate={{ opacity: 1, rotateX: 0 }}
+        transition={{ delay: 0.55, type: 'spring', stiffness: 180, damping: 18 }}
+        className="relative w-64 bg-white rounded-3xl shadow-[0_20px_50px_-24px_rgba(16,32,26,0.6)] overflow-hidden"
+        style={{ transformPerspective: 600 }}
+      >
+        <div className="bg-[#14251f] py-2 text-[11px] font-black tracking-[0.3em] text-[#f4d58d]">YOUR TOKEN</div>
+        <div className="py-5 text-7xl font-semibold text-[#10201a]" style={DISPLAY_FONT}>
+          {tokenNumber}
+        </div>
+        {/* ticket notches */}
+        <span className="absolute left-0 top-[58%] -translate-x-1/2 w-6 h-6 rounded-full bg-[#faf5ea]" />
+        <span className="absolute right-0 top-[58%] translate-x-1/2 w-6 h-6 rounded-full bg-[#faf5ea]" />
+        <div className="border-t-2 border-dashed border-[#efe6d0] py-2.5 text-xs font-bold text-[#8a968f]">
+          {orderNumber ? `Bill #${orderNumber} · ` : ''}Keep this token handy
+        </div>
+      </motion.div>
+    )}
+
+    {paid && (
+      <motion.div {...fadeUp(0.75)} className="w-full bg-white rounded-3xl p-4">
+        <ProgressSteps steps={ORDER_STEPS} active={1} />
+      </motion.div>
+    )}
+
+    <motion.div {...fadeUp(0.85)} className="w-full">
+      <Actions onMore={onMore} onOrders={onOrders} />
+    </motion.div>
+  </div>
+);
+
+export const OrderFailedScreen: React.FC<{ paidOnline: boolean; onMore: () => void; onOrders: () => void }> = ({
+  paidOnline,
+  onMore,
+  onOrders,
+}) => (
+  <div className="flex-1 flex flex-col items-center justify-center text-center px-6 py-10 gap-4">
+    <motion.div initial={{ scale: 0 }} animate={{ scale: 1, rotate: [0, -10, 10, -6, 0] }} transition={{ duration: 0.6 }}>
+      <div className="w-24 h-24 rounded-full bg-rose-50 flex items-center justify-center">
+        <XCircle className="w-14 h-14 text-rose-500" />
+      </div>
+    </motion.div>
+    <motion.div {...fadeUp(0.2)}>
+      <h1 className="text-3xl font-semibold" style={DISPLAY_FONT}>
+        Order not placed
+      </h1>
+      <p className="text-sm text-[#6f7d75] mt-2 max-w-xs mx-auto">
+        {paidOnline
+          ? 'We did not receive the payment in time. If money was deducted, please show the payment at the counter.'
+          : 'Please try again or order at the counter.'}
+      </p>
+    </motion.div>
+    <motion.div {...fadeUp(0.35)} className="w-full">
+      <Actions onMore={onMore} onOrders={onOrders} />
+    </motion.div>
+  </div>
+);
+
+/** Pay at the counter: the order is on its way to the counter PC. */
+export const SendingScreen: React.FC<{ slow: boolean; onMore: () => void; onOrders: () => void }> = ({
+  slow,
+  onMore,
+  onOrders,
+}) => (
+  <div className="flex-1 flex flex-col items-center justify-center text-center px-6 py-10 gap-5">
+    <div className="relative w-24 h-24">
+      <motion.span
+        className="absolute inset-0 rounded-full border-4 border-[#efe6d0] border-t-[#d4a441]"
+        animate={{ rotate: 360 }}
+        transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
+      />
+      <span className="absolute inset-0 flex items-center justify-center text-3xl">☕</span>
+    </div>
+    <div>
+      <h1 className="text-3xl font-semibold" style={DISPLAY_FONT}>
+        Sending to counter…
+      </h1>
+      <p className="text-sm text-[#6f7d75] mt-2 max-w-xs mx-auto">
+        {slow
+          ? 'This is taking longer than usual. Please tell our staff at the counter.'
+          : 'Keep this page open. If it takes more than a minute, please tell our staff.'}
+      </p>
+    </div>
+    {slow && <Actions onMore={onMore} onOrders={onOrders} />}
+  </div>
+);

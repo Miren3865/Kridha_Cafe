@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { doc, onSnapshot } from 'firebase/firestore';
-import { ArrowLeft } from 'lucide-react';
+import { motion } from 'motion/react';
+import { ArrowLeft, Receipt } from 'lucide-react';
 import { db } from '../../firebase';
 import { CUSTOMER_ORDERS, CustomerOrder } from '../../services/customerOrders';
 import { PastOrder } from '../../services/customerSession';
+import { ActionButton, DISPLAY_FONT, GlowBlobs, ProgressSteps, rupees } from './ui';
 
 const STATUS: Record<string, string> = {
   new: 'In the kitchen',
@@ -21,7 +23,32 @@ export const statusLabel = (order: CustomerOrder | undefined) => {
   return STATUS[order.orderStatus ?? 'new'] ?? 'In the kitchen';
 };
 
-const OrderCard: React.FC<{ order: PastOrder }> = ({ order }) => {
+/** Where the order is on Placed → Preparing → Ready → Served, or null when it has no progress. */
+const progressOf = (order: CustomerOrder | undefined): number | null => {
+  if (!order || order.status !== 'accepted') return null;
+  switch (order.orderStatus ?? 'new') {
+    case 'new':
+      return 0;
+    case 'preparing':
+      return 1;
+    case 'ready':
+      return 2;
+    case 'served':
+    case 'completed':
+      return 4;
+    default:
+      return null;
+  }
+};
+
+const pillTone = (order: CustomerOrder | undefined) => {
+  if (!order || order.status === 'pending' || order.status === 'awaiting_payment') return 'bg-amber-100 text-amber-800';
+  if (order.status !== 'accepted' || order.orderStatus === 'cancelled') return 'bg-rose-100 text-rose-700';
+  if (order.orderStatus === 'ready') return 'bg-emerald-600 text-white';
+  return 'bg-emerald-100 text-emerald-800';
+};
+
+const OrderCard: React.FC<{ order: PastOrder; index: number }> = ({ order, index }) => {
   const [live, setLive] = useState<CustomerOrder>();
 
   useEffect(
@@ -32,51 +59,97 @@ const OrderCard: React.FC<{ order: PastOrder }> = ({ order }) => {
     [order.id]
   );
 
+  const progress = progressOf(live);
+
   return (
-    <article className="bg-white rounded-3xl p-4 shadow-sm space-y-2">
-      <div className="flex items-center justify-between gap-2">
-        <div className="text-sm font-black">
-          {order.tableName}
-          {live?.tokenNumber != null && ` • Token ${live.tokenNumber}`}
+    <motion.article
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: index * 0.06, duration: 0.35 }}
+      className="bg-white rounded-[1.75rem] p-5 shadow-[0_14px_36px_-24px_rgba(16,32,26,0.6)] space-y-3"
+    >
+      <div className="flex items-start justify-between gap-2">
+        <div>
+          <div className="text-base font-extrabold">
+            {order.tableName}
+            {live?.tokenNumber != null && <span className="text-[#b8862b]"> · Token {live.tokenNumber}</span>}
+          </div>
+          <div className="text-[11px] font-semibold text-[#8a968f]">
+            {new Date(order.placedAt).toLocaleString([], { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}
+            {live?.paidVia && ' · Paid by UPI'}
+          </div>
         </div>
-        <span className="px-3 py-1 rounded-full bg-[#efe6d0] text-[11px] font-black">{statusLabel(live)}</span>
+        <motion.span
+          key={statusLabel(live)}
+          initial={{ scale: 0.7, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          className={`px-3 py-1 rounded-full text-[11px] font-black whitespace-nowrap ${pillTone(live)}`}
+        >
+          {statusLabel(live)}
+        </motion.span>
       </div>
-      <div className="text-[11px] text-[#8a968f]">
-        {new Date(order.placedAt).toLocaleString([], { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}
-      </div>
-      {order.items.map((i) => (
-        <div key={i.name} className="flex justify-between gap-3 text-xs">
-          <span className="font-bold break-words">
-            {i.quantity} × {i.name}
-          </span>
-          <span>₹{i.price * i.quantity}</span>
+
+      {progress !== null && (
+        <div className="bg-[#faf5ea] rounded-2xl p-3">
+          <ProgressSteps steps={['Placed', 'Preparing', 'Ready', 'Served']} active={progress} />
         </div>
-      ))}
-      <div className="flex justify-between text-sm font-black border-t border-dashed border-[#d8ccab] pt-2">
+      )}
+
+      <div className="space-y-1.5">
+        {order.items.map((i) => (
+          <div key={i.name} className="flex justify-between gap-3 text-sm">
+            <span className="font-semibold break-words">
+              <span className="text-[#b8862b] font-black">{i.quantity}×</span> {i.name}
+            </span>
+            <span className="font-bold">{rupees(i.price * i.quantity)}</span>
+          </div>
+        ))}
+      </div>
+      <div className="flex justify-between text-base font-black border-t-2 border-dashed border-[#efe6d0] pt-2.5">
         <span>Total</span>
-        <span>₹{order.total}</span>
+        <span>{rupees(order.total)}</span>
       </div>
-    </article>
+    </motion.article>
   );
 };
 
 /** Orders placed from this phone, with this mobile number, in the last 24 hours. */
 export const MyOrders: React.FC<{ orders: PastOrder[]; onBack: () => void }> = ({ orders, onBack }) => (
   <>
-    <header className="bg-[#14251f] text-[#fbf6ea] px-5 py-6 rounded-b-[2rem] flex items-center gap-3">
-      <button aria-label="Back to menu" onClick={onBack}>
-        <ArrowLeft className="w-6 h-6 text-[#f4d58d]" />
-      </button>
-      <div>
-        <h1 className="text-xl font-black text-[#f4d58d]">My Orders</h1>
-        <p className="text-xs text-[#a9beb2]">Last 24 hours</p>
+    <header className="relative bg-gradient-to-br from-[#14251f] via-[#1a3128] to-[#10201a] text-white px-5 pt-6 pb-8 rounded-b-[2.25rem] overflow-hidden">
+      <GlowBlobs />
+      <div className="relative flex items-center gap-4">
+        <motion.button
+          whileTap={{ scale: 0.85 }}
+          aria-label="Back to menu"
+          onClick={onBack}
+          className="w-10 h-10 rounded-full bg-white/10 ring-1 ring-white/15 flex items-center justify-center"
+        >
+          <ArrowLeft className="w-5 h-5 text-[#f4d58d]" />
+        </motion.button>
+        <div>
+          <h1 className="text-3xl font-semibold text-[#f4d58d]" style={DISPLAY_FONT}>
+            My orders
+          </h1>
+          <p className="text-xs text-[#a9beb2]">Last 24 hours · updates live</p>
+        </div>
       </div>
     </header>
     <main className="flex-1 p-4 space-y-3">
       {orders.length === 0 ? (
-        <p className="text-center text-sm text-[#8a968f] py-12">No orders yet.</p>
+        <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="text-center py-16 space-y-4">
+          <div className="w-20 h-20 mx-auto rounded-full bg-white flex items-center justify-center shadow-sm">
+            <Receipt className="w-9 h-9 text-[#d4a441]" />
+          </div>
+          <p className="text-sm font-bold text-[#6f7d75]">No orders yet.</p>
+          <div className="max-w-[14rem] mx-auto">
+            <ActionButton tone="dark" onClick={onBack}>
+              Browse the menu
+            </ActionButton>
+          </div>
+        </motion.div>
       ) : (
-        orders.map((o) => <OrderCard key={o.id} order={o} />)
+        orders.map((o, i) => <OrderCard key={o.id} order={o} index={i} />)
       )}
     </main>
   </>

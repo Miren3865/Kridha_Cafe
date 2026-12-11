@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { addDoc, collection, doc, getDoc, onSnapshot, serverTimestamp } from 'firebase/firestore';
-import { CheckCircle2, Clock, Minus, Plus, Search, ShoppingBag, X, XCircle } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
+import { ClipboardList, Search, X, XCircle } from 'lucide-react';
 import { db } from '../../firebase';
 import { INITIAL_TABLES } from '../../data/initialData';
 import {
@@ -14,11 +15,20 @@ import {
   UPI_ID_PATTERN,
 } from '../../services/customerOrders';
 import { MENU_CATEGORIES, MenuItem, Table } from '../../types';
-import { getMenuItemImage } from '../../utils/menuImages';
 import { CustomerSession, addToHistory, clearSession, loadHistory, loadSession } from '../../services/customerSession';
 import { PhoneGate } from './PhoneGate';
 import { MyOrders } from './MyOrders';
 import { PayScreen } from './PayScreen';
+import { CartBar, CartSheet, MenuItemCard, MenuSkeleton } from './MenuParts';
+import { OrderFailedScreen, OrderPlacedScreen, SendingScreen } from './StatusScreens';
+import { DISPLAY_FONT, GlowBlobs, Shell, TableChip, Wordmark, spring } from './ui';
+
+const greeting = () => {
+  const h = new Date().getHours();
+  if (h < 12) return 'Good morning';
+  if (h < 17) return 'Good afternoon';
+  return 'Good evening';
+};
 
 const MAX_QTY = 20;
 const MAX_LINES = 40;
@@ -45,6 +55,8 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
   const [payment, setPayment] = useState<PaymentSettings | null>(null);
   /** The amount of the order on the Pay screen (online payment only). */
   const [payAmount, setPayAmount] = useState<number | null>(null);
+  /** When this phone sent the order, until the server time arrives. */
+  const [sentAt, setSentAt] = useState(0);
 
   // Online payment is on when the admin has turned it on with a valid UPI ID.
   useEffect(
@@ -178,6 +190,7 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
       );
       setRequest(null);
       setPayAmount(payOnline ? total : null);
+      setSentAt(Date.now());
       setRequestId(ref.id);
       setCart({});
       setShowCart(false);
@@ -197,244 +210,217 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
     setPayAmount(null);
   };
 
-  const shell = (children: React.ReactNode) => (
-    <div className="min-h-screen bg-[#14251f] flex justify-center">
-      <div className="w-full max-w-md min-h-screen bg-[#fbf6ea] flex flex-col text-[#1f2d27]">{children}</div>
-    </div>
-  );
+  const page = (children: React.ReactNode) => <Shell>{children}</Shell>;
 
-  const message = (icon: React.ReactNode, title: string, text: string, action?: React.ReactNode) =>
-    shell(
-      <div className="flex-1 flex flex-col items-center justify-center text-center px-8 gap-3">
-        {icon}
-        <h1 className="text-2xl font-extrabold">{title}</h1>
-        <p className="text-sm text-[#5c6b63]">{text}</p>
-        {action}
-      </div>
-    );
+  const centered = (children: React.ReactNode) =>
+    page(<div className="flex-1 flex flex-col items-center justify-center text-center px-8 gap-3">{children}</div>);
 
   if (table === undefined) {
-    return shell(<p className="m-auto text-sm text-[#8a968f]">Loading…</p>);
+    return centered(
+      <motion.div animate={{ opacity: [0.4, 1, 0.4] }} transition={{ duration: 1.6, repeat: Infinity }}>
+        <span className="text-5xl font-semibold text-[#14251f]" style={DISPLAY_FONT}>
+          Kridha
+        </span>
+      </motion.div>
+    );
   }
 
   if (!table) {
-    return message(<XCircle className="w-14 h-14 text-rose-500" />, 'Table not found', 'Please scan the QR code on your table again.');
+    return centered(
+      <>
+        <XCircle className="w-14 h-14 text-rose-500" />
+        <h1 className="text-3xl font-semibold" style={DISPLAY_FONT}>
+          Table not found
+        </h1>
+        <p className="text-sm text-[#6f7d75]">Please scan the QR code on your table again.</p>
+      </>
+    );
   }
 
   if (!session) {
-    return shell(<PhoneGate tableName={table.name} onStart={setSession} />);
+    return page(<PhoneGate tableName={table.name} onStart={setSession} />);
   }
 
   const myOrders = history.filter((o) => o.phone === session.phone);
 
   if (showOrders) {
-    return shell(<MyOrders orders={myOrders} onBack={() => setShowOrders(false)} />);
+    return page(<MyOrders orders={myOrders} onBack={() => setShowOrders(false)} />);
   }
 
   if (requestId) {
-    const again = (
-      <div className="mt-4 flex gap-3">
-        <button onClick={startAgain} className="px-6 py-3 rounded-full bg-[#14251f] text-[#f4d58d] font-bold text-sm">
-          Order more
-        </button>
-        <button
-          onClick={() => {
-            startAgain();
-            setShowOrders(true);
-          }}
-          className="px-6 py-3 rounded-full border-2 border-[#14251f] font-bold text-sm"
-        >
-          My Orders
-        </button>
-      </div>
-    );
+    const openOrders = () => {
+      startAgain();
+      setShowOrders(true);
+    };
     if (request?.status === 'accepted') {
-      return message(
-        <CheckCircle2 className="w-16 h-16 text-emerald-600" />,
-        'Order placed!',
-        request.paidVia
-          ? `${table.name}. Payment received. Your order is in the kitchen.`
-          : `${table.name}. Your order is in the kitchen. Please pay at the counter.`,
-        <>
-          {request.tokenNumber != null && (
-            <div className="mt-3 px-10 py-5 rounded-3xl bg-white border-2 border-dashed border-[#c9a24b]">
-              <div className="text-[11px] font-bold tracking-[0.25em] text-[#8a7a52]">TOKEN</div>
-              <div className="text-5xl font-black">{request.tokenNumber}</div>
-            </div>
-          )}
-          {again}
-        </>
+      return page(
+        <OrderPlacedScreen
+          tableName={table.name}
+          paid={!!request.paidVia}
+          tokenNumber={request.tokenNumber}
+          orderNumber={request.orderNumber}
+          onMore={startAgain}
+          onOrders={openOrders}
+        />
       );
     }
     if (request?.status === 'rejected' || request?.status === 'expired') {
-      return message(
-        <XCircle className="w-14 h-14 text-rose-500" />,
-        'Order not placed',
-        request.amount
-          ? 'Payment was not received. If money was deducted, please show the payment at the counter.'
-          : 'Please try again or order at the counter.',
-        again
-      );
+      return page(<OrderFailedScreen paidOnline={!!request.amount} onMore={startAgain} onOrders={openOrders} />);
     }
     const amountToPay = request?.amount ?? payAmount;
     if (payment && amountToPay && (request?.status ?? 'awaiting_payment') === 'awaiting_payment' && payAmount !== null) {
-      return shell(
-        <PayScreen settings={payment} amount={amountToPay} orderId={requestId} tableName={table.name} onBack={startAgain} />
+      return page(
+        <PayScreen
+          settings={payment}
+          amount={amountToPay}
+          orderId={requestId}
+          tableName={table.name}
+          startedAt={request?.createdAt?.toMillis() ?? sentAt}
+          onBack={startAgain}
+        />
       );
     }
-    return message(
-      <Clock className="w-14 h-14 text-[#c9a24b] animate-pulse" />,
-      'Sending to counter…',
-      slow
-        ? 'This is taking longer than usual. Please tell our staff at the counter.'
-        : 'Keep this page open. If it takes more than a minute, please tell our staff.',
-      slow ? again : undefined
-    );
+    return page(<SendingScreen slow={slow} onMore={startAgain} onOrders={openOrders} />);
   }
 
-  const stepper = (item: MenuItem) =>
-    cart[item.id] ? (
-      <div className="flex items-center gap-3 rounded-full bg-[#14251f] text-[#f4d58d] px-2 py-1.5">
-        <button aria-label={`Remove one ${item.name}`} onClick={() => change(item.id, -1)}>
-          <Minus className="w-4 h-4" />
-        </button>
-        <span className="text-sm font-black w-4 text-center">{cart[item.id]}</span>
-        <button aria-label={`Add one ${item.name}`} onClick={() => change(item.id, 1)}>
-          <Plus className="w-4 h-4" />
-        </button>
-      </div>
-    ) : (
-      <button
-        onClick={() => change(item.id, 1)}
-        className="px-5 py-1.5 rounded-full border-2 border-[#14251f] text-xs font-black tracking-wider"
-      >
-        ADD
-      </button>
-    );
-
-  return shell(
+  return page(
     <>
-      <header className="bg-[#14251f] text-[#fbf6ea] px-5 pt-6 pb-5 rounded-b-[2rem]">
-        <div className="flex items-center justify-between">
+      <header className="relative bg-gradient-to-br from-[#14251f] via-[#1a3128] to-[#10201a] text-white px-5 pt-6 pb-6 rounded-b-[2.25rem] overflow-hidden">
+        <GlowBlobs />
+        <div className="relative flex items-start justify-between">
           <div>
-            <h1 className="text-3xl font-black tracking-tight text-[#f4d58d]">Kridha</h1>
-            <p className="text-xs text-[#a9beb2]">Order from your table</p>
+            <p className="text-xs font-bold text-[#a9beb2]">{greeting()} 👋</p>
+            <Wordmark className="text-4xl" />
           </div>
-          <span className="px-4 py-2 rounded-full bg-[#f4d58d] text-[#14251f] text-sm font-black">{table.name}</span>
+          <TableChip name={table.name} />
         </div>
-        <div className="mt-3 flex items-center justify-between text-xs">
-          <span className="text-[#a9beb2]">+91 {session.phone}</span>
-          <button onClick={() => setShowOrders(true)} className="font-black text-[#f4d58d] underline underline-offset-4">
-            My Orders{myOrders.length > 0 ? ` (${myOrders.length})` : ''}
-          </button>
+        <div className="relative mt-3 flex items-center justify-between text-xs">
+          <span className="text-[#a9beb2] font-semibold tracking-wide">+91 {session.phone}</span>
+          <motion.button
+            whileTap={{ scale: 0.92 }}
+            onClick={() => setShowOrders(true)}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#d4a441] text-[#10201a] font-extrabold"
+          >
+            <ClipboardList className="w-3.5 h-3.5" />
+            My orders
+            {myOrders.length > 0 && (
+              <span className="min-w-4 h-4 px-1 rounded-full bg-[#10201a] text-[#f4d58d] text-[10px] flex items-center justify-center">
+                {myOrders.length}
+              </span>
+            )}
+          </motion.button>
         </div>
-        <div className="relative mt-3">
-          <Search className="w-4 h-4 absolute left-4 top-3 text-[#6d8579]" />
+        <div className="relative mt-4">
+          <Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-[#8fa79b]" />
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search shakes, coffee, snacks"
-            className="w-full pl-11 pr-4 py-2.5 rounded-full bg-white/10 text-sm text-white placeholder-[#8fa79b] outline-none focus:bg-white/15"
+            placeholder="Search shakes, coffee, snacks…"
+            className="w-full pl-11 pr-10 py-3 rounded-2xl bg-white/10 ring-1 ring-white/10 text-sm text-white placeholder-[#8fa79b] outline-none focus:bg-white/15 focus:ring-[#d4a441]/60 transition"
           />
+          <AnimatePresence>
+            {search && (
+              <motion.button
+                initial={{ scale: 0 }}
+                animate={{ scale: 1 }}
+                exit={{ scale: 0 }}
+                aria-label="Clear search"
+                onClick={() => setSearch('')}
+                className="absolute right-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-white/15 flex items-center justify-center"
+              >
+                <X className="w-3.5 h-3.5" />
+              </motion.button>
+            )}
+          </AnimatePresence>
         </div>
       </header>
 
       {!query && (
-        <nav className="sticky top-0 z-10 bg-[#fbf6ea] flex gap-2 overflow-x-auto no-scrollbar px-4 py-3">
-          {categories.map((c) => (
-            <button
-              key={c}
-              onClick={() => setCategory(c)}
-              className={`whitespace-nowrap px-4 py-2 rounded-full text-xs font-bold ${
-                c === activeCategory ? 'bg-[#c9a24b] text-white' : 'bg-[#efe6d0] text-[#5c6b63]'
-              }`}
-            >
-              {c}
-            </button>
-          ))}
+        <nav className="sticky top-0 z-10 bg-[#faf5ea]/90 backdrop-blur-md flex gap-2 overflow-x-auto no-scrollbar px-4 py-3">
+          {categories.map((c) => {
+            const active = c === activeCategory;
+            const inCart = items.some((i) => i.category === c && cart[i.id] > 0);
+            return (
+              <button
+                key={c}
+                ref={(el) => {
+                  if (active && el) el.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+                }}
+                onClick={() => setCategory(c)}
+                className={`relative whitespace-nowrap px-4 py-2 rounded-full text-xs font-extrabold transition-colors ${
+                  active ? 'text-[#10201a]' : 'text-[#6f7d75] bg-[#efe6d0]/70'
+                }`}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="category-pill"
+                    className="absolute inset-0 rounded-full bg-[#d4a441] shadow-[0_6px_16px_-6px_rgba(212,164,65,0.9)]"
+                    transition={spring}
+                  />
+                )}
+                <span className="relative flex items-center gap-1.5">
+                  {c}
+                  {inCart && <span className={`w-1.5 h-1.5 rounded-full ${active ? 'bg-[#10201a]' : 'bg-[#d4a441]'}`} />}
+                </span>
+              </button>
+            );
+          })}
         </nav>
       )}
 
-      <main className="flex-1 px-4 pt-1 pb-28 space-y-3">
+      <main className="flex-1 px-4 pt-2 pb-32">
+        {!loadError && menu !== null && (
+          <div className="flex items-baseline justify-between px-1 mb-3">
+            <h2 className="text-xl font-semibold capitalize" style={DISPLAY_FONT}>
+              {query ? `Results for “${search.trim()}”` : (activeCategory || '').toLowerCase()}
+            </h2>
+            <span className="text-xs font-bold text-[#8a968f]">{visible.length} items</span>
+          </div>
+        )}
         {loadError ? (
           <p className="text-center text-sm text-rose-600 py-12">Menu could not be loaded. Please order at the counter.</p>
         ) : menu === null ? (
-          <p className="text-center text-sm text-[#8a968f] py-12">Loading menu…</p>
+          <MenuSkeleton />
         ) : visible.length === 0 ? (
-          <p className="text-center text-sm text-[#8a968f] py-12">No items found.</p>
+          <div className="text-center py-16 space-y-2">
+            <div className="text-5xl">🔍</div>
+            <p className="text-sm font-bold text-[#6f7d75]">No items found.</p>
+          </div>
         ) : (
-          visible.map((item) => (
-            <article key={item.id} className="flex items-center gap-3 bg-white rounded-3xl p-3 shadow-sm">
-              <img src={getMenuItemImage(item)} alt="" loading="lazy" className="w-20 h-20 rounded-2xl object-cover shrink-0" />
-              <div className="flex-1 min-w-0">
-                <h2 className="text-sm font-extrabold leading-snug break-words">{item.name}</h2>
-                {item.description && <p className="text-[11px] text-[#8a968f] truncate">{item.description}</p>}
-                <div className="flex items-center justify-between mt-2">
-                  <span className="text-base font-black text-[#9a7423]">₹{item.price}</span>
-                  {stepper(item)}
-                </div>
-              </div>
-            </article>
-          ))
+          <div key={query || activeCategory} className="space-y-3">
+            {visible.map((item, index) => (
+              <MenuItemCard
+                key={item.id}
+                item={item}
+                index={index}
+                qty={cart[item.id] || 0}
+                onChange={(delta) => change(item.id, delta)}
+              />
+            ))}
+          </div>
         )}
       </main>
 
-      {count > 0 && !showCart && (
-        <div className="fixed bottom-0 inset-x-0 mx-auto max-w-md p-4">
-          <button
-            onClick={() => setShowCart(true)}
-            className="w-full flex items-center justify-between bg-[#14251f] text-[#fbf6ea] rounded-full px-6 py-4 shadow-xl"
-          >
-            <span className="flex items-center gap-2 text-sm font-bold">
-              <ShoppingBag className="w-5 h-5 text-[#f4d58d]" />
-              {count} item{count > 1 ? 's' : ''} • ₹{total}
-            </span>
-            <span className="text-sm font-black text-[#f4d58d]">View order →</span>
-          </button>
-        </div>
-      )}
+      <AnimatePresence>
+        {count > 0 && !showCart && <CartBar count={count} total={total} onOpen={() => setShowCart(true)} />}
+      </AnimatePresence>
 
-      {showCart && (
-        <div className="fixed inset-0 z-20 bg-black/50 flex items-end justify-center" onClick={() => setShowCart(false)}>
-          <div className="w-full max-w-md max-h-[85vh] flex flex-col bg-[#fbf6ea] rounded-t-[2rem]" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between px-5 pt-5 pb-3">
-              <h2 className="text-lg font-black">Your order • {table.name}</h2>
-              <button aria-label="Close" onClick={() => setShowCart(false)}>
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <div className="overflow-y-auto px-5 space-y-3">
-              {lines.length === 0 && <p className="text-sm text-[#8a968f] py-6 text-center">Your order is empty.</p>}
-              {lines.map((item) => (
-                <div key={item.id} className="flex items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <div className="text-sm font-bold break-words">{item.name}</div>
-                    <div className="text-xs text-[#8a968f]">₹{item.price * cart[item.id]}</div>
-                  </div>
-                  {stepper(item)}
-                </div>
-              ))}
-            </div>
-            <div className="p-5 space-y-3">
-              <div className="flex justify-between text-base font-black">
-                <span>Total</span>
-                <span>₹{total}</span>
-              </div>
-              {sendError && <p className="text-xs font-bold text-rose-600">{sendError}</p>}
-              <button
-                onClick={placeOrder}
-                disabled={sending || lines.length === 0}
-                className="w-full py-4 rounded-full bg-[#c9a24b] text-white text-sm font-black tracking-wider disabled:opacity-50"
-              >
-                {sending ? 'SENDING…' : payOnline ? `PAY ₹${total}` : 'PLACE ORDER'}
-              </button>
-              <p className="text-center text-[11px] text-[#8a968f]">
-                {payOnline ? 'Pay by UPI: GPay, PhonePe, Paytm or any UPI app' : 'Payment at the counter'}
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
+      <AnimatePresence>
+        {showCart && (
+          <CartSheet
+            tableName={table.name}
+            lines={lines}
+            cart={cart}
+            total={total}
+            payOnline={payOnline}
+            sending={sending}
+            sendError={sendError}
+            onChange={change}
+            onClose={() => setShowCart(false)}
+            onSubmit={placeOrder}
+          />
+        )}
+      </AnimatePresence>
     </>
   );
 };
