@@ -1,17 +1,21 @@
 import React, { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import { collection, doc, getDocs, setDoc } from 'firebase/firestore';
-import { Printer } from 'lucide-react';
+import { Check, Printer } from 'lucide-react';
 import { db } from '../../firebase';
 import { TABLE_CODES, TABLE_CODE_PATTERN } from '../../services/customerOrders';
 import { Table } from '../../types';
+import { useCafe } from '../../context/CafeContext';
 
 const LIVE_URL = 'https://kridha-cafe.vercel.app';
 
+/** Older versions remembered the address on one PC only. */
 const STORAGE_KEY = 'kridha_customer_menu_url';
 
-/** The customer website, remembered on this PC. A phone cannot open "localhost". */
-const defaultBaseUrl = () =>
+const cleanUrl = (url: string) => url.trim().replace(/\/+$/, '');
+
+/** Before anything is saved: this PC's old address, else this website. A phone cannot open "localhost". */
+const fallbackBaseUrl = () =>
   localStorage.getItem(STORAGE_KEY) ||
   (/^(localhost|127\.|\[::1\])/.test(window.location.hostname) ? LIVE_URL : window.location.origin);
 
@@ -38,7 +42,22 @@ const loadTableCodes = async (tables: Table[]) => {
 };
 
 export const TableQrCodes: React.FC<{ tables: Table[] }> = ({ tables }) => {
-  const [baseUrl, setBaseUrl] = useState(defaultBaseUrl);
+  const { settings, updateSettings } = useCafe();
+  const savedUrl = settings?.customerMenuUrl || '';
+  const [baseUrl, setBaseUrl] = useState(() => savedUrl || fallbackBaseUrl());
+  const isSaved = !!savedUrl && cleanUrl(baseUrl) === cleanUrl(savedUrl);
+
+  // The saved address arrives from the database after the screen opens.
+  useEffect(() => {
+    if (savedUrl) setBaseUrl(savedUrl);
+  }, [savedUrl]);
+
+  const saveUrl = () => {
+    const url = cleanUrl(baseUrl);
+    if (!/^https?:\/\/[^\s/]+/.test(url)) return;
+    updateSettings({ customerMenuUrl: url });
+    setBaseUrl(url);
+  };
   const [codes, setCodes] = useState<{ table: Table; url: string; image: string }[]>([]);
 
   const [tableCodes, setTableCodes] = useState<Map<string, string> | null>(null);
@@ -96,13 +115,18 @@ export const TableQrCodes: React.FC<{ tables: Table[] }> = ({ tables }) => {
           Customer menu website (inside the QR codes)
           <input
             value={baseUrl}
-            onChange={(e) => {
-              setBaseUrl(e.target.value);
-              localStorage.setItem(STORAGE_KEY, e.target.value.trim());
-            }}
+            onChange={(e) => setBaseUrl(e.target.value)}
             className="mt-1 w-full px-3 py-2 border border-stone-300 rounded-xl text-sm font-medium text-stone-900"
           />
         </label>
+        <button
+          onClick={saveUrl}
+          disabled={isSaved || !/^https?:\/\/[^\s/]+/.test(cleanUrl(baseUrl))}
+          className="btn-interactive px-4 py-2.5 rounded-xl bg-stone-900 hover:bg-stone-800 disabled:opacity-50 text-white text-sm font-black flex items-center justify-center gap-2"
+        >
+          <Check className="w-4 h-4" />
+          {isSaved ? 'Saved' : 'Save Address'}
+        </button>
         <button
           onClick={handlePrint}
           disabled={codes.length === 0}
@@ -115,7 +139,12 @@ export const TableQrCodes: React.FC<{ tables: Table[] }> = ({ tables }) => {
       <p className="text-xs text-stone-500">
         QR orders arrive while the counter PC is logged in, and that PC prints the KOT and bill.
       </p>
-      {baseUrl.replace(/\/+$/, '') === LIVE_URL && (
+      {!isSaved && (
+        <p className="text-xs font-bold text-amber-700">
+          This address is not saved yet. Press Save Address so every PC uses it.
+        </p>
+      )}
+      {cleanUrl(baseUrl) === LIVE_URL && (
         <p className="text-xs font-bold text-rose-600">
           This is the staff website. Enter the separate customer website address before printing.
         </p>

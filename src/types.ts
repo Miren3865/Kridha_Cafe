@@ -256,6 +256,8 @@ export interface CafeSettings {
   kitchenPrinterName?: string;
   autoPrintKot?: boolean;
   autoPrintBill?: boolean;
+  /** Customer menu website inside the table QR codes (saved for every PC) */
+  customerMenuUrl?: string;
 }
 
 export interface CreateOrderParams {
