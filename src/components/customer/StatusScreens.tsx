@@ -1,8 +1,9 @@
 /** What the customer sees after sending an order: placed, not placed, or still sending. */
-import React from 'react';
+import React, { useEffect } from 'react';
 import { motion } from 'motion/react';
 import { ClipboardList, Plus, XCircle } from 'lucide-react';
 import { ActionButton, DISPLAY_FONT, ProgressSteps } from './ui';
+import { playSuccess } from './sounds';
 
 const ORDER_STEPS = ['Paid', 'In kitchen', 'Ready', 'Served'];
 
@@ -77,7 +78,13 @@ export const OrderPlacedScreen: React.FC<{
   orderNumber?: string;
   onMore: () => void;
   onOrders: () => void;
-}> = ({ tableName, paid, tokenNumber, orderNumber, onMore, onOrders }) => (
+}> = ({ tableName, paid, tokenNumber, orderNumber, onMore, onOrders }) => {
+  // the chime plays with the tick animation
+  useEffect(() => {
+    const timer = setTimeout(playSuccess, 250);
+    return () => clearTimeout(timer);
+  }, []);
+  return (
   <div className="flex-1 flex flex-col items-center justify-center text-center px-6 py-10 gap-5">
     <Tick />
     <motion.div {...fadeUp(0.4)}>
@@ -120,7 +127,8 @@ export const OrderPlacedScreen: React.FC<{
       <Actions onMore={onMore} onOrders={onOrders} />
     </motion.div>
   </div>
-);
+  );
+};
 
 export const OrderFailedScreen: React.FC<{ paidOnline: boolean; onMore: () => void; onOrders: () => void }> = ({
   paidOnline,

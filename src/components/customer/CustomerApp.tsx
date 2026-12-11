@@ -19,6 +19,7 @@ import { CustomerSession, addToHistory, clearSession, loadHistory, loadSession }
 import { PhoneGate } from './PhoneGate';
 import { MyOrders } from './MyOrders';
 import { PayScreen } from './PayScreen';
+import { playAdd, playRemove } from './sounds';
 import { CartBar, CartSheet, MenuItemCard, MenuSkeleton } from './MenuParts';
 import { OrderFailedScreen, OrderPlacedScreen, SendingScreen } from './StatusScreens';
 import { DISPLAY_FONT, GlowBlobs, Shell, TableChip, Wordmark, spring } from './ui';
@@ -148,6 +149,9 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
 
   const change = (id: string, delta: number) => {
     setSendError('');
+    const current = cart[id] || 0;
+    if (delta > 0 && current < MAX_QTY) playAdd();
+    else if (delta < 0 && current > 0) playRemove();
     setCart((prev) => {
       const qty = Math.min(MAX_QTY, Math.max(0, (prev[id] || 0) + delta));
       const next = { ...prev, [id]: qty };
