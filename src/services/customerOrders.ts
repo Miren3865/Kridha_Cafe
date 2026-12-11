@@ -15,7 +15,15 @@ export const TABLE_CODE_PATTERN = /^[A-Za-z0-9]{10}$/;
 /** Requests older than this are never accepted (the customer has given up by then). */
 export const CUSTOMER_ORDER_MAX_AGE_MS = 10 * 60 * 1000;
 
-export type CustomerOrderStatus = 'pending' | 'accepted' | 'rejected' | 'expired';
+/** How long a table QR order waits for its UPI payment before it is dropped. */
+export const PAYMENT_WINDOW_MS = 15 * 60 * 1000;
+
+/**
+ * pending: pay at the counter, the counter places it at once.
+ * awaiting_payment: paid online; placed only after the payment is confirmed
+ * (automatically on the counter PC, or by staff with "Mark Paid").
+ */
+export type CustomerOrderStatus = 'pending' | 'awaiting_payment' | 'accepted' | 'rejected' | 'expired';
 
 export interface CustomerOrderLine {
   menuItemId: string;
@@ -35,4 +43,43 @@ export interface CustomerOrder {
   createdAt?: { toMillis: () => number } | null;
   orderNumber?: string;
   tokenNumber?: number;
+  /** The amount the customer was asked to pay (online payment only). */
+  amount?: number;
+  /** Set by the counter when an online payment is accepted. */
+  paidVia?: 'auto' | 'manual';
+  paymentRef?: string | null;
 }
+
+/**
+ * publicSettings/payment: what a customer's phone needs to pay online. Anyone can read it,
+ * only an admin can change it. The UPI ID is printed on every bill anyway, so it is not secret.
+ */
+export const PUBLIC_SETTINGS = 'publicSettings';
+export const PAYMENT_SETTINGS_ID = 'payment';
+
+export interface PaymentSettings {
+  enabled: boolean;
+  upiId: string;
+  payeeName: string;
+}
+
+export const UPI_ID_PATTERN = /^[A-Za-z0-9._-]{2,256}@[A-Za-z]{2,64}$/;
+
+export const formatAmount = (amount: number) => amount.toFixed(2);
+
+/**
+ * A UPI payment link with the amount filled in. `tr` carries our order id, so the payment
+ * can be found again by that id (Paytm for Business reports it as ORDERID).
+ */
+export const buildUpiLink = (settings: PaymentSettings, amount: number, orderId: string, note: string) =>
+  'upi://pay?' +
+  [
+    ['pa', settings.upiId],
+    ['pn', settings.payeeName || 'Kridha'],
+    ['am', formatAmount(amount)],
+    ['cu', 'INR'],
+    ['tr', orderId],
+    ['tn', note],
+  ]
+    .map(([k, v]) => `${k}=${encodeURIComponent(v)}`)
+    .join('&');

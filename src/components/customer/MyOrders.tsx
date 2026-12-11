@@ -16,6 +16,7 @@ const STATUS: Record<string, string> = {
 
 export const statusLabel = (order: CustomerOrder | undefined) => {
   if (!order || order.status === 'pending') return 'Sending…';
+  if (order.status === 'awaiting_payment') return 'Waiting for payment';
   if (order.status !== 'accepted') return 'Not placed';
   return STATUS[order.orderStatus ?? 'new'] ?? 'In the kitchen';
 };

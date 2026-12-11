@@ -89,6 +89,7 @@ export interface Order {
   customerName?: string;
   customerPhone?: string;  // table QR orders only
   qrRequestId?: string;    // customerOrders document this order came from
+  paidOnline?: boolean;    // table QR order already paid by UPI before it was placed
   waiterId: string;
   waiterName: string;
   items: OrderItem[];
@@ -260,6 +261,7 @@ export interface CafeSettings {
 export interface CreateOrderParams {
   customerPhone?: string;
   qrRequestId?: string;
+  paidOnline?: boolean;
   tableId: string;
   items: OrderItem[];
   customerName?: string;

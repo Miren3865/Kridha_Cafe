@@ -177,6 +177,7 @@ export const WaiterActiveOrders: React.FC<WaiterActiveOrdersProps> = ({ hideHead
                               subtotal: order.subtotal,
                               tax: order.tax,
                               total: order.total,
+                              paidOnline: order.paidOnline,
                             };
                             sendBillToPrinter(billData, settings);
                           }}

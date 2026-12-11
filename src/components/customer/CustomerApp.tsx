@@ -3,12 +3,22 @@ import { addDoc, collection, doc, getDoc, onSnapshot, serverTimestamp } from 'fi
 import { CheckCircle2, Clock, Minus, Plus, Search, ShoppingBag, X, XCircle } from 'lucide-react';
 import { db } from '../../firebase';
 import { INITIAL_TABLES } from '../../data/initialData';
-import { CUSTOMER_ORDERS, CustomerOrder, TABLE_CODES, TABLE_CODE_PATTERN } from '../../services/customerOrders';
+import {
+  CUSTOMER_ORDERS,
+  CustomerOrder,
+  PAYMENT_SETTINGS_ID,
+  PUBLIC_SETTINGS,
+  PaymentSettings,
+  TABLE_CODES,
+  TABLE_CODE_PATTERN,
+  UPI_ID_PATTERN,
+} from '../../services/customerOrders';
 import { MENU_CATEGORIES, MenuItem, Table } from '../../types';
 import { getMenuItemImage } from '../../utils/menuImages';
 import { CustomerSession, addToHistory, clearSession, loadHistory, loadSession } from '../../services/customerSession';
 import { PhoneGate } from './PhoneGate';
 import { MyOrders } from './MyOrders';
+import { PayScreen } from './PayScreen';
 
 const MAX_QTY = 20;
 const MAX_LINES = 40;
@@ -32,6 +42,21 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
   const [requestId, setRequestId] = useState<string | null>(null);
   const [request, setRequest] = useState<CustomerOrder | null>(null);
   const [slow, setSlow] = useState(false);
+  const [payment, setPayment] = useState<PaymentSettings | null>(null);
+  /** The amount of the order on the Pay screen (online payment only). */
+  const [payAmount, setPayAmount] = useState<number | null>(null);
+
+  // Online payment is on when the admin has turned it on with a valid UPI ID.
+  useEffect(
+    () =>
+      onSnapshot(
+        doc(db, PUBLIC_SETTINGS, PAYMENT_SETTINGS_ID),
+        (snap) => setPayment(snap.exists() ? (snap.data() as PaymentSettings) : null),
+        () => setPayment(null)
+      ),
+    []
+  );
+  const payOnline = !!payment?.enabled && UPI_ID_PATTERN.test(payment.upiId || '');
 
   useEffect(() => {
     setSlow(false);
@@ -74,6 +99,7 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
     setShowOrders(false);
     setRequestId(null);
     setRequest(null);
+    setPayAmount(null);
   };
 
   // Ask for the number again after one hour, also when the page was left in the background.
@@ -137,8 +163,8 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
         sessionId: session.id,
         phone: session.phone,
         items: lines.map((i) => ({ menuItemId: i.id, quantity: cart[i.id] })),
-        status: 'pending',
         createdAt: serverTimestamp(),
+        ...(payOnline ? { status: 'awaiting_payment', amount: total } : { status: 'pending' }),
       });
       setHistory(
         addToHistory({
@@ -151,6 +177,7 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
         })
       );
       setRequest(null);
+      setPayAmount(payOnline ? total : null);
       setRequestId(ref.id);
       setCart({});
       setShowCart(false);
@@ -167,6 +194,7 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
   const startAgain = () => {
     setRequestId(null);
     setRequest(null);
+    setPayAmount(null);
   };
 
   const shell = (children: React.ReactNode) => (
@@ -224,7 +252,9 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
       return message(
         <CheckCircle2 className="w-16 h-16 text-emerald-600" />,
         'Order placed!',
-        `${table.name}. Your order is in the kitchen. Please pay at the counter.`,
+        request.paidVia
+          ? `${table.name}. Payment received. Your order is in the kitchen.`
+          : `${table.name}. Your order is in the kitchen. Please pay at the counter.`,
         <>
           {request.tokenNumber != null && (
             <div className="mt-3 px-10 py-5 rounded-3xl bg-white border-2 border-dashed border-[#c9a24b]">
@@ -237,7 +267,20 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
       );
     }
     if (request?.status === 'rejected' || request?.status === 'expired') {
-      return message(<XCircle className="w-14 h-14 text-rose-500" />, 'Order not placed', 'Please try again or order at the counter.', again);
+      return message(
+        <XCircle className="w-14 h-14 text-rose-500" />,
+        'Order not placed',
+        request.amount
+          ? 'Payment was not received. If money was deducted, please show the payment at the counter.'
+          : 'Please try again or order at the counter.',
+        again
+      );
+    }
+    const amountToPay = request?.amount ?? payAmount;
+    if (payment && amountToPay && (request?.status ?? 'awaiting_payment') === 'awaiting_payment' && payAmount !== null) {
+      return shell(
+        <PayScreen settings={payment} amount={amountToPay} orderId={requestId} tableName={table.name} onBack={startAgain} />
+      );
     }
     return message(
       <Clock className="w-14 h-14 text-[#c9a24b] animate-pulse" />,
@@ -383,9 +426,11 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
                 disabled={sending || lines.length === 0}
                 className="w-full py-4 rounded-full bg-[#c9a24b] text-white text-sm font-black tracking-wider disabled:opacity-50"
               >
-                {sending ? 'SENDING…' : 'PLACE ORDER'}
+                {sending ? 'SENDING…' : payOnline ? `PAY ₹${total}` : 'PLACE ORDER'}
               </button>
-              <p className="text-center text-[11px] text-[#8a968f]">Payment at the counter</p>
+              <p className="text-center text-[11px] text-[#8a968f]">
+                {payOnline ? 'Pay by UPI: GPay, PhonePe, Paytm or any UPI app' : 'Payment at the counter'}
+              </p>
             </div>
           </div>
         </div>

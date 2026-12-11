@@ -31,6 +31,8 @@ export interface BillData extends KotData {
   subtotal?: number;
   tax?: number;
   total?: number;
+  /** Already paid by UPI from the table QR menu: the bill shows PAID instead of a pay QR. */
+  paidOnline?: boolean;
 }
 
 export const DEFAULT_BILL_PROFILE = {

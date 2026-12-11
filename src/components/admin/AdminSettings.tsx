@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { INITIAL_MENU } from '../../data/initialData';
 import { sendTestPrintBoth, checkLocalDualPrinterService } from '../../utils/printerService';
+import { OnlinePaymentSettings } from './OnlinePaymentSettings';
 
 export const AdminSettings: React.FC = () => {
   const { resetDemoData, showConfirm, settings, updateSettings, isAutoPrintStation, toggleAutoPrintStation, addToast } = useCafe();
@@ -468,6 +469,8 @@ export const AdminSettings: React.FC = () => {
             )}
           </div>
         </div>
+
+      <OnlinePaymentSettings />
 
       {/* Load Kridha Menu Card */}
       <div className="bg-white border border-stone-200/90 rounded-2xl p-5 shadow-xs space-y-4">

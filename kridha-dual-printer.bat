@@ -710,6 +710,14 @@ function Build-BillBytes($data) {
     $g.DrawRectangle($linePen, $boxL, $bT, $boxW, ($y - $bT))
 
     # ---------- BOX 4: UPI PAYMENT QR (amount pre-filled) ----------
+    # Already paid by UPI from the table QR menu: no QR, so nobody pays twice.
+    if ($data.paidOnline -eq $true) {
+      $qT = $y + 14
+      $yc = $qT + 26
+      Draw-At $g 'PAID ONLINE (UPI)' $fFooter $boxL $yc $boxW 'C'
+      $y = $yc + 26
+      $g.DrawRectangle($linePen, $boxL, $qT, $boxW, ($y - $qT))
+    } else {
     $upiId = if ($data.upiId) { (Sanitize-Ascii ([string]$data.upiId)).Trim() } else { $UPI_ID_DEFAULT }
     $upiUrl = "upi://pay?pa=$upiId&pn=" + [Uri]::EscapeDataString($firmName) + "&am=$netTotalStr&cu=INR&tn=" + [Uri]::EscapeDataString("Bill $billNo")
     $qr = [KridhaQr]::Encode($upiUrl)
@@ -733,6 +741,7 @@ function Build-BillBytes($data) {
     Draw-At $g "Pay Rs. $netTotalStr" $fFooter $boxL $yc $boxW 'C'
     $y = $yc + 26
     $g.DrawRectangle($linePen, $boxL, $qT, $boxW, ($y - $qT))
+    }
 
     $finalH = [int][Math]::Ceiling($y + 12)
     $cropped = Crop-Bitmap $canvas $finalH
@@ -886,6 +895,39 @@ while ($listener.IsListening) {
       $kotTarget = Send-RawToPrinter $kitchenName $kotBytes
       Write-Host "[TEST PRINT + BEEP] BILL -> $billTarget | KITCHEN -> $kotTarget" -ForegroundColor Green
       Write-JsonResponse $res 200 @{ success = $true; message = "Printed Test Bill ($billTarget) and Test KOT ($kotTarget) with beep!" }
+      continue
+    }
+
+    # Table QR online payment: asks Paytm for Business whether our order id was paid.
+    # The website checks the answer (order id, amount) before it places the order.
+    if ($req.HttpMethod -eq 'POST' -and $path -eq '/payment-status') {
+      $mid = if ($payload -and $payload.mid) { [string]$payload.mid } else { '' }
+      $orderId = if ($payload -and $payload.orderId) { [string]$payload.orderId } else { '' }
+      if ($mid -notmatch '^[A-Za-z0-9]{6,40}$' -or $orderId -notmatch '^[A-Za-z0-9_-]{6,50}$') {
+        Write-JsonResponse $res 400 @{ success = $false; error = 'Invalid MID or order id' }
+        continue
+      }
+      try {
+        [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+        $json = (@{ MID = $mid; ORDERID = $orderId } | ConvertTo-Json -Compress)
+        $url = 'https://securegw.paytm.in/merchant-status/getTxnStatus?JsonData=' + [Uri]::EscapeDataString($json)
+        $answer = Invoke-RestMethod -Uri $url -Method Get -TimeoutSec 10
+        $data = @{
+          STATUS = [string]$answer.STATUS
+          ORDERID = [string]$answer.ORDERID
+          TXNAMOUNT = [string]$answer.TXNAMOUNT
+          CURRENCY = if ($answer.CURRENCY) { [string]$answer.CURRENCY } else { 'INR' }
+          TXNID = [string]$answer.TXNID
+          BANKTXNID = [string]$answer.BANKTXNID
+        }
+        if ($data.STATUS -eq 'TXN_SUCCESS') {
+          Write-Host "[PAYMENT] $orderId paid Rs. $($data.TXNAMOUNT)" -ForegroundColor Green
+        }
+        Write-JsonResponse $res 200 @{ success = $true; data = $data }
+      } catch {
+        Write-Host "[PAYMENT] Paytm check failed for ${orderId}: $($_.Exception.Message)" -ForegroundColor Yellow
+        Write-JsonResponse $res 502 @{ success = $false; error = 'Paytm could not be reached' }
+      }
       continue
     }
 

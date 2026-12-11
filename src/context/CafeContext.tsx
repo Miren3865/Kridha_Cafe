@@ -32,7 +32,7 @@ import { getCategoryImageUrl, getMenuItemImage, getOrderItemImage } from '../uti
 import { KotData, BillData } from '../utils/kotGenerator';
 import { printOrderDocuments } from '../utils/printerService';
 import { useCustomerOrderStation } from '../hooks/useCustomerOrderStation';
-import { CUSTOMER_ORDERS } from '../services/customerOrders';
+import { CUSTOMER_ORDERS, CustomerOrder } from '../services/customerOrders';
 
 
 interface CafeContextType {
@@ -134,6 +134,12 @@ interface CafeContextType {
   isAutoPrintStation: boolean;
   toggleAutoPrintStation: () => void;
   markOrderPrinted: (orderId: string) => void;
+
+  // Table QR orders paid online, waiting for the payment to be confirmed (PC screens only)
+  awaitingPayments: CustomerOrder[];
+  paymentNotes: Record<string, string>;
+  markQrOrderPaid: (requestId: string) => Promise<void>;
+  markQrOrderNotPaid: (requestId: string) => Promise<void>;
 }
 
 const STORAGE_KEY = 'brew_and_bite_cafe_state_v1';
@@ -528,6 +534,7 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
       subtotal: order.subtotal,
       tax: order.tax,
       total: order.total,
+      paidOnline: order.paidOnline,
     };
 
     printOrderDocuments(kotData, billData, settings);
@@ -599,7 +606,7 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   // Order Actions
-  const createOrder = ({ tableId, items, customerName, notes, waiterId, waiterName, paymentMethod, customerPhone, qrRequestId }: CreateOrderParams): Order | Order[] => {
+  const createOrder = ({ tableId, items, customerName, notes, waiterId, waiterName, paymentMethod, customerPhone, qrRequestId, paidOnline }: CreateOrderParams): Order | Order[] => {
     const createdOrders: Order[] = [];
     const table = tables.find((t) => t.id === tableId);
     const tableNumStr = table ? table.name : 'Table';
@@ -646,6 +653,7 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
         customerName: customerName ? customerName.trim() : undefined,
         customerPhone,
         qrRequestId,
+        paidOnline: paidOnline || undefined,
         waiterId: waiterId || currentUser?.id || 'u-waiter-1',
         waiterName: waiterName || currentUser?.name || 'Rahul Sharma',
         items: groupItems.map(i => ({
@@ -691,7 +699,7 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // A PC (counter screen) turns table QR orders into real orders and prints them itself.
   // Waiter phones are left out because they have no printer. Only one screen can claim an order.
   const isPhone = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
-  useCustomerOrderStation({
+  const { awaitingPayments, paymentNotes, markPaid: markQrOrderPaid, markNotPaid: markQrOrderNotPaid } = useCustomerOrderStation({
     enabled: isLoggedIn && ordersReady && menuItems.length > 0 && (isAutoPrintStation || !isPhone),
     isStation: isAutoPrintStation,
     onPlaced: (order) => {
@@ -1791,6 +1799,10 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isAutoPrintStation,
         toggleAutoPrintStation,
         markOrderPrinted,
+        awaitingPayments,
+        paymentNotes,
+        markQrOrderPaid,
+        markQrOrderNotPaid,
       }}
     >
       {children}

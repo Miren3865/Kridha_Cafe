@@ -253,6 +253,7 @@ const OrderDetailModal: React.FC<{ order: Order; onClose: () => void }> = ({ ord
                       subtotal: order.subtotal,
                       tax: order.tax,
                       total: order.total,
+                      paidOnline: order.paidOnline,
                     };
                     sendBillToPrinter(billData, settings);
                   }}

@@ -30,10 +30,18 @@ service cloud.firestore {
     }
 
     // Orders sent from a table QR code. A customer can send one and watch that one only.
+    // 'pending' = pay at the counter. 'awaiting_payment' = paid by UPI; only staff (the counter
+    // PC) can move it on to 'accepted' after the payment is confirmed, never the customer.
     match /customerOrders/{orderId} {
       allow get: if true;
-      allow create: if request.resource.data.keys().hasOnly(['tableId', 'code', 'sessionId', 'phone', 'items', 'status', 'createdAt'])
-        && request.resource.data.status == 'pending'
+      allow create: if request.resource.data.keys().hasOnly(['tableId', 'code', 'sessionId', 'phone', 'items', 'status', 'createdAt', 'amount'])
+        && (
+          (request.resource.data.status == 'pending' && !('amount' in request.resource.data))
+          || (request.resource.data.status == 'awaiting_payment'
+              && request.resource.data.amount is number
+              && request.resource.data.amount > 0
+              && request.resource.data.amount <= 100000)
+        )
         && request.resource.data.createdAt == request.time
         // the secret code from the table's QR must belong to that table
         && request.resource.data.code is string
@@ -51,6 +59,13 @@ service cloud.firestore {
         && request.resource.data.items.size() > 0
         && request.resource.data.items.size() <= 40;
       allow list, update, delete: if isStaff();
+    }
+
+    // What a customer's phone needs to pay by UPI (on/off, UPI ID). Anyone reads, only an admin changes.
+    match /publicSettings/{settingId} {
+      allow get: if true;
+      allow list: if isStaff();
+      allow write: if isAdmin();
     }
 
     // Secret table codes: a customer can look up only the code they hold.
@@ -72,7 +87,7 @@ service cloud.firestore {
     // Everything else is for staff only.
     match /{collection}/{document=**} {
       allow read, write: if collection != 'users' && collection != 'tableCodes'
-        && collection != 'customerSessions' && isStaff();
+        && collection != 'customerSessions' && collection != 'publicSettings' && isStaff();
     }
   }
 }
