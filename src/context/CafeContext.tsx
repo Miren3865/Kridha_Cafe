@@ -545,9 +545,29 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const printedOrdersRef = useRef<Set<string>>(new Set());
   const initialOrdersLoadedRef = useRef(false);
 
+  /**
+   * Remembers printed orders in this tab AND in localStorage, shared by all tabs of this PC:
+   * with the app open in two tabs, both used to print every new order.
+   */
+  const PRINTED_KEY = 'kridha_printed_orders';
+  const readPrinted = (): Record<string, number> => {
+    try {
+      return JSON.parse(localStorage.getItem(PRINTED_KEY) || '{}');
+    } catch {
+      return {};
+    }
+  };
   const markOrderPrinted = (orderId: string) => {
     printedOrdersRef.current.add(orderId);
+    try {
+      const dayAgo = Date.now() - 24 * 60 * 60 * 1000;
+      const kept = Object.fromEntries(Object.entries(readPrinted()).filter(([, at]) => at > dayAgo));
+      localStorage.setItem(PRINTED_KEY, JSON.stringify({ ...kept, [orderId]: Date.now() }));
+    } catch {
+      // storage blocked: this tab still remembers it
+    }
   };
+  const printedElsewhere = (orderId: string) => orderId in readPrinted();
 
   useEffect(() => {
     if (!isAutoPrintStation || !ordersReady) return;
@@ -562,8 +582,11 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
     // When new orders arrive in real-time from any waiter's mobile or tablet:
     orders.forEach((order) => {
       if (order.status === 'new' && !printedOrdersRef.current.has(order.id)) {
-        printedOrdersRef.current.add(order.id);
-
+        if (printedElsewhere(order.id)) {
+          printedOrdersRef.current.add(order.id); // another tab of this PC printed it
+          return;
+        }
+        markOrderPrinted(order.id);
         printOrder(order);
       }
     });

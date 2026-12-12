@@ -15,11 +15,17 @@ export interface PrintResponse {
 
 const LOCAL_DUAL_PRINTER_URL = 'http://localhost:8080';
 
+/**
+ * Sends a print job to kridha-dual-printer.bat.
+ * `ok`: printed. `busy`: the service has the job but did not answer in time (a bill with a
+ * UPI QR code takes a few seconds to draw): it will still print, so nothing may be printed again.
+ * Otherwise the service is not running or failed, and the browser print is the fallback.
+ */
 async function postToLocalPrinterService(
   endpoint: string,
   payload: Record<string, unknown>,
-  timeoutMs = 3500
-): Promise<{ ok: boolean; message?: string }> {
+  timeoutMs = 20000
+): Promise<{ ok: boolean; busy?: boolean; message?: string }> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
@@ -36,7 +42,9 @@ async function postToLocalPrinterService(
       return { ok: true, message: data.message };
     }
     return { ok: false, message: data?.error || data?.message };
-  } catch {
+  } catch (err) {
+    // timed out = the service took the job and is still printing; never print it a second time
+    if ((err as Error)?.name === 'AbortError') return { ok: false, busy: true };
     return { ok: false };
   } finally {
     clearTimeout(timer);
@@ -94,7 +102,7 @@ export async function sendKotToPrinter(
     kotData,
   });
 
-  if (localRes.ok) {
+  if (localRes.ok || localRes.busy) {
     onAfterPrint?.();
     return {
       success: true,
@@ -128,7 +136,7 @@ export async function sendBillToPrinter(
     billData: enrichedBill,
   });
 
-  if (localRes.ok) {
+  if (localRes.ok || localRes.busy) {
     onAfterPrint?.();
     return {
       success: true,
@@ -172,7 +180,7 @@ export async function printOrderDocuments(
     billData: enrichedBill,
   });
 
-  if (localRes.ok) return;
+  if (localRes.ok || localRes.busy) return; // busy: still printing, a browser print would be a 2nd copy
 
   if (wantKot && wantBill) {
     printKotTicket(kotData, () => {
@@ -204,11 +212,10 @@ export async function sendTestPrintBoth(
       cafeAddress: settings?.cafeAddress,
       cafePhone: settings?.cafePhone,
       gstNumber: settings?.gstNumber,
-    },
-    5000
+    }
   );
 
-  if (localRes.ok) {
+  if (localRes.ok || localRes.busy) {
     return {
       success: true,
       message:
