@@ -5,7 +5,7 @@ import { ArrowLeft, Receipt } from 'lucide-react';
 import { db } from '../../firebase';
 import { CUSTOMER_ORDERS, CustomerOrder } from '../../services/customerOrders';
 import { PastOrder } from '../../services/customerSession';
-import { ActionButton, DISPLAY_FONT, GlowBlobs, ProgressSteps, rupees } from './ui';
+import { ActionButton, DISPLAY_FONT, GlowBlobs, rupees } from './ui';
 import { DownloadBillButton } from './DownloadBillButton';
 
 const STATUS: Record<string, string> = {
@@ -22,24 +22,6 @@ export const statusLabel = (order: CustomerOrder | undefined) => {
   if (order.status === 'awaiting_payment') return 'Waiting for payment';
   if (order.status !== 'accepted') return 'Not placed';
   return STATUS[order.orderStatus ?? 'new'] ?? 'In the kitchen';
-};
-
-/** Where the order is on Placed → Preparing → Ready → Served, or null when it has no progress. */
-const progressOf = (order: CustomerOrder | undefined): number | null => {
-  if (!order || order.status !== 'accepted') return null;
-  switch (order.orderStatus ?? 'new') {
-    case 'new':
-      return 0;
-    case 'preparing':
-      return 1;
-    case 'ready':
-      return 2;
-    case 'served':
-    case 'completed':
-      return 4;
-    default:
-      return null;
-  }
 };
 
 const pillTone = (order: CustomerOrder | undefined) => {
@@ -59,8 +41,6 @@ const OrderCard: React.FC<{ order: PastOrder; index: number }> = ({ order, index
       }),
     [order.id]
   );
-
-  const progress = progressOf(live);
 
   return (
     <motion.article
@@ -89,12 +69,6 @@ const OrderCard: React.FC<{ order: PastOrder; index: number }> = ({ order, index
           {statusLabel(live)}
         </motion.span>
       </div>
-
-      {progress !== null && (
-        <div className="bg-[#faf5ea] rounded-2xl p-3">
-          <ProgressSteps steps={['Placed', 'Preparing', 'Ready', 'Served']} active={progress} />
-        </div>
-      )}
 
       <div className="space-y-1.5">
         {order.items.map((i) => (

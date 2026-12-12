@@ -2,12 +2,10 @@
 import React, { useEffect } from 'react';
 import { motion } from 'motion/react';
 import { ClipboardList, Plus, XCircle } from 'lucide-react';
-import { ActionButton, DISPLAY_FONT, ProgressSteps } from './ui';
+import { ActionButton, DISPLAY_FONT } from './ui';
 import { playSuccess } from './sounds';
 import { DownloadBillButton } from './DownloadBillButton';
 import { BillPdfInput } from './billPdf';
-
-const ORDER_STEPS = ['Paid', 'In kitchen', 'Ready', 'Served'];
 
 const Actions: React.FC<{ onMore: () => void; onOrders: () => void }> = ({ onMore, onOrders }) => (
   <div className="w-full grid grid-cols-2 gap-3 mt-2">
@@ -118,12 +116,6 @@ export const OrderPlacedScreen: React.FC<{
         <div className="border-t-2 border-dashed border-[#efe6d0] py-2.5 text-xs font-bold text-[#8a968f]">
           {orderNumber ? `Bill #${orderNumber} · ` : ''}Keep this token handy
         </div>
-      </motion.div>
-    )}
-
-    {paid && (
-      <motion.div {...fadeUp(0.75)} className="w-full bg-white rounded-3xl p-4">
-        <ProgressSteps steps={ORDER_STEPS} active={1} />
       </motion.div>
     )}
 
