@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { collection, doc, onSnapshot, query, runTransaction, updateDoc, where } from 'firebase/firestore';
+import { collection, doc, getDocFromServer, onSnapshot, query, runTransaction, updateDoc, where } from 'firebase/firestore';
 import { db } from '../firebase';
 import {
   CUSTOMER_ORDERS,
@@ -72,6 +72,20 @@ export function useCustomerOrderStation(options: Options) {
   /** Why an order was not placed automatically, shown to staff next to it. */
   const [notes, setNotes] = useState<Record<string, string>>({});
 
+  /** Shows the open list again (oldest first). */
+  const publish = () =>
+    setAwaiting(
+      [...awaitingRef.current.values()].sort((a, b) => (a.createdAt?.toMillis() ?? 0) - (b.createdAt?.toMillis() ?? 0))
+    );
+
+  /**
+   * Takes an order off "Payment pending" at once. The live listener does this too, but with the
+   * offline cache it can be late, which left the box on screen until a refresh.
+   */
+  const drop = (id: string) => {
+    if (awaitingRef.current.delete(id)) publish();
+  };
+
   const note = (id: string, text: string | null) =>
     setNotes((prev) => {
       if ((prev[id] ?? null) === text) return prev;
@@ -88,9 +102,9 @@ export function useCustomerOrderStation(options: Options) {
     const items = toOrderItems(request, menuItems, true);
     if (!table || !items) return 'An item or the table of this order no longer exists. Please take the order by hand.';
 
-    if (!(await claim(request.id, 'awaiting_payment', 'accepted', { paidVia, paymentRef }))) {
-      return 'This order was already handled.';
-    }
+    const claimed = await claim(request.id, 'awaiting_payment', 'accepted', { paidVia, paymentRef });
+    drop(request.id);
+    if (!claimed) return 'This order was already handled.';
 
     const created = latest.current.createOrder({
       tableId: table.id,
@@ -153,6 +167,17 @@ export function useCustomerOrderStation(options: Options) {
 
     // Paid online: ask Paytm; place only when the right amount was paid for this order.
     const checkAwaiting = async (request: CustomerOrder) => {
+      // Already handled (on this or another PC)? Ask the server, not the cache, and clear it here.
+      try {
+        const fresh = await getDocFromServer(doc(db, CUSTOMER_ORDERS, request.id));
+        if (!fresh.exists() || fresh.data().status !== 'awaiting_payment') {
+          drop(request.id);
+          return;
+        }
+      } catch {
+        // offline: keep it and try again on the next round
+      }
+
       const mid = loadPaytmMid();
       const tooOld = ageOf(request) > PAYMENT_WINDOW_MS;
       // only the station asks Paytm while the order is open; any PC closes old ones
@@ -184,7 +209,10 @@ export function useCustomerOrderStation(options: Options) {
         }
       }
 
-      if (tooOld) await claim(request.id, 'awaiting_payment', 'expired');
+      if (tooOld) {
+        await claim(request.id, 'awaiting_payment', 'expired');
+        drop(request.id);
+      }
     };
 
     const open = query(collection(db, CUSTOMER_ORDERS), where('status', 'in', ['pending', 'awaiting_payment']));
@@ -202,6 +230,7 @@ export function useCustomerOrderStation(options: Options) {
             awaitingRef.current.set(id, request);
             return;
           }
+          awaitingRef.current.delete(id); // moved on (paid / removed) while still in the cached result
           if (change.type !== 'added' || handled.current.has(id)) return;
           handled.current.add(id);
           handlePending(request).catch((err) => {
@@ -210,11 +239,7 @@ export function useCustomerOrderStation(options: Options) {
             latest.current.addToast('A table QR order could not be placed', 'error');
           });
         });
-        setAwaiting(
-          [...awaitingRef.current.values()].sort(
-            (a, b) => (a.createdAt?.toMillis() ?? 0) - (b.createdAt?.toMillis() ?? 0)
-          )
-        );
+        publish();
       },
       (err) => console.error(err)
     );
@@ -252,6 +277,7 @@ export function useCustomerOrderStation(options: Options) {
   /** Staff confirm no money came: the customer sees "Order not placed". */
   const markNotPaid = useCallback(async (id: string) => {
     await claim(id, 'awaiting_payment', 'rejected');
+    drop(id);
     note(id, null);
   }, []);
 
