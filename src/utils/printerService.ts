@@ -154,7 +154,32 @@ export async function sendBillToPrinter(
 }
 
 /**
- * Prints enabled order documents (KOT -> Bill).
+ * Automatic printing of a new order happens at most once per bill number on this PC, even when
+ * more than one screen asks for it (the counter screen that took the order, the Auto-Print
+ * Station, a second tab). Kept in localStorage so every tab of the PC sees it.
+ * The Print Bill / Print KOT buttons do not go through here, so reprints always work.
+ */
+const AUTO_PRINTED_KEY = 'kridha_auto_printed_bills';
+const AUTO_PRINT_MEMORY_MS = 10 * 60 * 1000;
+
+function claimAutoPrint(kotData: KotData): boolean {
+  const bill = String(kotData.orderNumber ?? '').trim();
+  if (!bill) return true;
+  const key = `${bill}|${kotData.tokenNumber ?? ''}|${kotData.date ?? ''}`;
+  try {
+    const now = Date.now();
+    const seen: Record<string, number> = JSON.parse(localStorage.getItem(AUTO_PRINTED_KEY) || '{}');
+    if (seen[key] && now - seen[key] < AUTO_PRINT_MEMORY_MS) return false;
+    const kept = Object.fromEntries(Object.entries(seen).filter(([, at]) => now - at < AUTO_PRINT_MEMORY_MS));
+    localStorage.setItem(AUTO_PRINTED_KEY, JSON.stringify({ ...kept, [key]: now }));
+  } catch {
+    // storage blocked: print anyway
+  }
+  return true;
+}
+
+/**
+ * Prints enabled order documents (KOT -> Bill) for a NEW order, once.
  * Uses silent dual-printer routing via localhost:8080 when kridha-dual-printer.bat is running,
  * otherwise falls back to sequential browser print dialogs.
  */
@@ -166,6 +191,10 @@ export async function printOrderDocuments(
   const wantKot = settings?.autoPrintKot !== false;
   const wantBill = settings?.autoPrintBill !== false;
   if (!wantKot && !wantBill) return;
+  if (!claimAutoPrint(kotData)) {
+    console.info(`[print] bill ${kotData.orderNumber} was already printed on this PC, skipped the copy`);
+    return;
+  }
 
   const billPrinterName = settings?.billPrinterName?.trim() || 'BILL';
   const kitchenPrinterName = settings?.kitchenPrinterName?.trim() || 'KITCHEN';

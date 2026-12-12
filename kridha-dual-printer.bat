@@ -825,6 +825,10 @@ function Write-JsonResponse($res, [int]$statusCode, $obj) {
   $res.OutputStream.Close()
 }
 
+# New-order prints already done, by bill number: a second request for the same new order
+# (another tab, another browser, a retry) is skipped. Reprint buttons use /print-bill and /print-kot.
+$RecentAutoPrints = @{}
+
 $listener = New-Object System.Net.HttpListener
 $listener.Prefixes.Add('http://localhost:8080/')
 $listener.Start()
@@ -972,6 +976,21 @@ while ($listener.IsListening) {
       $printKot = if ($null -ne $payload.printKot) { [bool]$payload.printKot } else { $true }
       $printBill = if ($null -ne $payload.printBill) { [bool]$payload.printBill } else { $true }
 
+      $billKey = ''
+      if ($payload.billData -and $payload.billData.orderNumber) {
+        $billKey = "$($payload.billData.orderNumber)|$($payload.billData.tokenNumber)|$($payload.billData.date)"
+      } elseif ($payload.kotData -and $payload.kotData.orderNumber) {
+        $billKey = "$($payload.kotData.orderNumber)|$($payload.kotData.tokenNumber)|$($payload.kotData.date)"
+      }
+      foreach ($old in @($RecentAutoPrints.Keys)) {
+        if (((Get-Date) - $RecentAutoPrints[$old]).TotalMinutes -gt 10) { $RecentAutoPrints.Remove($old) }
+      }
+      if ($billKey -and $RecentAutoPrints.ContainsKey($billKey)) {
+        Write-Host "[SKIP DUPLICATE] Bill $($billKey.Split('|')[0]) was already printed" -ForegroundColor DarkYellow
+        Write-JsonResponse $res 200 @{ success = $true; message = 'Already printed (duplicate skipped)' }
+        continue
+      }
+
       $msgs = @()
       if ($printKot -and $payload.kotData) {
         $t1 = Send-RawToPrinter $kitchenName (Build-KotBytes $payload.kotData)
@@ -981,6 +1000,8 @@ while ($listener.IsListening) {
         $t2 = Send-RawToPrinter $billName (Build-BillBytes $payload.billData)
         $msgs += "BILL -> $t2"
       }
+      # remembered only after it printed, so a failed print can be tried again
+      if ($billKey) { $RecentAutoPrints[$billKey] = Get-Date }
       Write-Host "[PRINT BOTH + BEEP] $($msgs -join ' | ')" -ForegroundColor Green
       Write-JsonResponse $res 200 @{ success = $true; message = ($msgs -join ' | ') }
       continue
