@@ -590,18 +590,23 @@ function Build-BillBytes($data) {
     $fNetTot  = [System.Drawing.Font]::new('Segoe UI', 12.8, [System.Drawing.FontStyle]::Bold)
     $fFooter  = [System.Drawing.Font]::new('Segoe UI', 9, [System.Drawing.FontStyle]::Bold)
 
-    # ---------- BOX 1: TOKEN (+ table name, only for table QR orders) ----------
-    $qrTable = if ($data.qrTableName) { (Sanitize-Ascii ([string]$data.qrTableName)).Trim().ToUpper() } else { '' }
-    if ($qrTable) {
-      $fTable = [System.Drawing.Font]::new('Segoe UI', 14, [System.Drawing.FontStyle]::Bold)
-      Draw-At $g "Token No : $tokenNo" $fToken $boxL ($T + 34) $boxW 'C'
-      Draw-At $g "$qrTable  (QR ORDER)" $fTable $boxL ($T + 76) $boxW 'C'
-      $fTable.Dispose()
-      $tokenBoxH = 108
-    } else {
-      Draw-At $g "Token No : $tokenNo" $fToken $boxL ($T + 42) $boxW 'C'
-      $tokenBoxH = 84
+    # ---------- BOX 1: TOKEN (+ table number, only for table QR orders) ----------
+    # QR order: "Token No : 7 / Table No : 4" on one line. Counter order: "Token No : 7".
+    $tokenLine = "Token No : $tokenNo"
+    if ($data.qrTableName) {
+      $tableText = (Sanitize-Ascii ([string]$data.qrTableName)).Trim()
+      $tableNo = if ($tableText -match '\d+') { [string][int]$Matches[0] } else { $tableText }
+      if ($tableNo) { $tokenLine = "$tokenLine / Table No : $tableNo" }
     }
+    # shrink the font only if the line would not fit the box
+    $fTokenLine = $fToken
+    $size = 18.0
+    while ($size -gt 11 -and $g.MeasureString($tokenLine, $fTokenLine).Width -gt ($boxW - 16)) {
+      $size -= 1
+      $fTokenLine = [System.Drawing.Font]::new('Segoe UI', $size, [System.Drawing.FontStyle]::Bold)
+    }
+    Draw-At $g $tokenLine $fTokenLine $boxL ($T + 42) $boxW 'C'
+    $tokenBoxH = 84
     $g.DrawRectangle($linePen, $boxL, $T, $boxW, $tokenBoxH)
 
     # ---------- BOX 2: FIRM DETAILS ----------

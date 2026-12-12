@@ -728,8 +728,11 @@ export function generateBillPrintHtml(data: BillData): string {
 <body>
   <div class="bill-box">
     <div class="sec-header">
-      <div class="token-no">Token No : ${escapeHtml(tokenNo)}</div>
-      ${data.qrTableName ? `<div class="token-no" style="font-size:15px;margin-top:-6px">${escapeHtml(data.qrTableName.toUpperCase())} (QR ORDER)</div>` : ''}
+      <div class="token-no">Token No : ${escapeHtml(tokenNo)}${
+        data.qrTableName
+          ? ` / Table No : ${escapeHtml(data.qrTableName.match(/\d+/) ? String(Number(data.qrTableName.match(/\d+/)![0])) : data.qrTableName)}`
+          : ''
+      }</div>
       <div class="firm-name">${escapeHtml(firmName)}</div>
       ${addressRaw ? `<div class="firm-address">${formattedAddressHtml}</div>` : ''}
       ${phoneNo ? `<div class="firm-phone">Phone No : ${escapeHtml(phoneNo)}</div>` : ''}
