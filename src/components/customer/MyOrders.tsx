@@ -6,6 +6,7 @@ import { db } from '../../firebase';
 import { CUSTOMER_ORDERS, CustomerOrder } from '../../services/customerOrders';
 import { PastOrder } from '../../services/customerSession';
 import { ActionButton, DISPLAY_FONT, GlowBlobs, ProgressSteps, rupees } from './ui';
+import { DownloadBillButton } from './DownloadBillButton';
 
 const STATUS: Record<string, string> = {
   new: 'In the kitchen',
@@ -109,6 +110,10 @@ const OrderCard: React.FC<{ order: PastOrder; index: number }> = ({ order, index
         <span>Total</span>
         <span>{rupees(order.total)}</span>
       </div>
+      {/* a bill exists once the counter has placed the order */}
+      {live?.status === 'accepted' && live.orderNumber && live.orderStatus !== 'cancelled' && (
+        <DownloadBillButton order={order} live={live} />
+      )}
     </motion.article>
   );
 };

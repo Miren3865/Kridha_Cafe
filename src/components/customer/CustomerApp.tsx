@@ -263,6 +263,10 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
           orderNumber={request.orderNumber}
           onMore={startAgain}
           onOrders={openOrders}
+          bill={(() => {
+            const past = history.find((o) => o.id === requestId);
+            return past ? { order: past, live: request } : undefined;
+          })()}
         />
       );
     }

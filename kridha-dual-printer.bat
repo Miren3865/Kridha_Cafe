@@ -590,12 +590,22 @@ function Build-BillBytes($data) {
     $fNetTot  = [System.Drawing.Font]::new('Segoe UI', 12.8, [System.Drawing.FontStyle]::Bold)
     $fFooter  = [System.Drawing.Font]::new('Segoe UI', 9, [System.Drawing.FontStyle]::Bold)
 
-    # ---------- BOX 1: TOKEN ----------
-    Draw-At $g "Token No : $tokenNo" $fToken $boxL ($T + 42) $boxW 'C'
-    $g.DrawRectangle($linePen, $boxL, $T, $boxW, 84)
+    # ---------- BOX 1: TOKEN (+ table name, only for table QR orders) ----------
+    $qrTable = if ($data.qrTableName) { (Sanitize-Ascii ([string]$data.qrTableName)).Trim().ToUpper() } else { '' }
+    if ($qrTable) {
+      $fTable = [System.Drawing.Font]::new('Segoe UI', 14, [System.Drawing.FontStyle]::Bold)
+      Draw-At $g "Token No : $tokenNo" $fToken $boxL ($T + 34) $boxW 'C'
+      Draw-At $g "$qrTable  (QR ORDER)" $fTable $boxL ($T + 76) $boxW 'C'
+      $fTable.Dispose()
+      $tokenBoxH = 108
+    } else {
+      Draw-At $g "Token No : $tokenNo" $fToken $boxL ($T + 42) $boxW 'C'
+      $tokenBoxH = 84
+    }
+    $g.DrawRectangle($linePen, $boxL, $T, $boxW, $tokenBoxH)
 
     # ---------- BOX 2: FIRM DETAILS ----------
-    $B2 = $T + 98
+    $B2 = $T + $tokenBoxH + 14
     Draw-At $g $firmName $fFirm $boxL ($B2 + 42) $boxW 'C'
 
     $addrLines = @([regex]::Replace($addressRaw, 'Farm,\s*', "Farm,`n") -split "`n" | ForEach-Object { $_.Trim() } | Where-Object { $_ })
@@ -617,7 +627,7 @@ function Build-BillBytes($data) {
     $g.DrawRectangle($linePen, $boxL, $B2, $boxW, 356)
 
     # ---------- BOTTOM BOX ----------
-    $bT = $T + 478
+    $bT = $B2 + 380   # items box follows the firm box (same gap as before; moves down for QR orders)
     $hdrY = $bT + 21
     $colQtC  = $boxL + 301
     $colRtR  = $boxL + 392

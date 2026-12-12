@@ -178,6 +178,7 @@ export const WaiterActiveOrders: React.FC<WaiterActiveOrdersProps> = ({ hideHead
                               tax: order.tax,
                               total: order.total,
                               paidOnline: order.paidOnline,
+                              qrTableName: order.qrRequestId ? order.tableNumber : undefined,
                             };
                             sendBillToPrinter(billData, settings);
                           }}

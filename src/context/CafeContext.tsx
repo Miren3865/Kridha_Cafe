@@ -535,6 +535,7 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
       tax: order.tax,
       total: order.total,
       paidOnline: order.paidOnline,
+      qrTableName: order.qrRequestId ? order.tableNumber : undefined,
     };
 
     printOrderDocuments(kotData, billData, settings);

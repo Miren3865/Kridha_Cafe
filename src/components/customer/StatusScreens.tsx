@@ -4,6 +4,8 @@ import { motion } from 'motion/react';
 import { ClipboardList, Plus, XCircle } from 'lucide-react';
 import { ActionButton, DISPLAY_FONT, ProgressSteps } from './ui';
 import { playSuccess } from './sounds';
+import { DownloadBillButton } from './DownloadBillButton';
+import { BillPdfInput } from './billPdf';
 
 const ORDER_STEPS = ['Paid', 'In kitchen', 'Ready', 'Served'];
 
@@ -78,7 +80,9 @@ export const OrderPlacedScreen: React.FC<{
   orderNumber?: string;
   onMore: () => void;
   onOrders: () => void;
-}> = ({ tableName, paid, tokenNumber, orderNumber, onMore, onOrders }) => {
+  /** The order as this phone remembers it, for the PDF bill. */
+  bill?: BillPdfInput;
+}> = ({ tableName, paid, tokenNumber, orderNumber, onMore, onOrders, bill }) => {
   // the chime plays with the tick animation
   useEffect(() => {
     const timer = setTimeout(playSuccess, 250);
@@ -123,7 +127,8 @@ export const OrderPlacedScreen: React.FC<{
       </motion.div>
     )}
 
-    <motion.div {...fadeUp(0.85)} className="w-full">
+    <motion.div {...fadeUp(0.85)} className="w-full space-y-3">
+      {bill && orderNumber && <DownloadBillButton {...bill} />}
       <Actions onMore={onMore} onOrders={onOrders} />
     </motion.div>
   </div>

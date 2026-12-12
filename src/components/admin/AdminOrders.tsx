@@ -254,6 +254,7 @@ const OrderDetailModal: React.FC<{ order: Order; onClose: () => void }> = ({ ord
                       tax: order.tax,
                       total: order.total,
                       paidOnline: order.paidOnline,
+                      qrTableName: order.qrRequestId ? order.tableNumber : undefined,
                     };
                     sendBillToPrinter(billData, settings);
                   }}

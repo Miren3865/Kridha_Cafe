@@ -31,6 +31,8 @@ export interface BillData extends KotData {
   subtotal?: number;
   tax?: number;
   total?: number;
+  /** Set only for orders from a table QR code: printed under the token number. */
+  qrTableName?: string;
   /** Already paid by UPI from the table QR menu: the bill shows PAID instead of a pay QR. */
   paidOnline?: boolean;
 }
@@ -111,7 +113,7 @@ function extractBillNumber(orderNumber?: string): string {
 /**
  * Computes pre-GST base rates and 2.5% SGST + 2.5% CGST breakdown matching 5% GST-inclusive menu pricing.
  */
-function calculateGstBreakdown(items: (KotItem | OrderItem)[], explicitTotal?: number) {
+export function calculateGstBreakdown(items: (KotItem | OrderItem)[], explicitTotal?: number) {
   let inclusiveSum = 0;
   let taxableSum = 0;
 
@@ -727,6 +729,7 @@ export function generateBillPrintHtml(data: BillData): string {
   <div class="bill-box">
     <div class="sec-header">
       <div class="token-no">Token No : ${escapeHtml(tokenNo)}</div>
+      ${data.qrTableName ? `<div class="token-no" style="font-size:15px;margin-top:-6px">${escapeHtml(data.qrTableName.toUpperCase())} (QR ORDER)</div>` : ''}
       <div class="firm-name">${escapeHtml(firmName)}</div>
       ${addressRaw ? `<div class="firm-address">${formattedAddressHtml}</div>` : ''}
       ${phoneNo ? `<div class="firm-phone">Phone No : ${escapeHtml(phoneNo)}</div>` : ''}
