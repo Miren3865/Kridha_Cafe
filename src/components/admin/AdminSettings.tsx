@@ -16,6 +16,7 @@ import {
 import { INITIAL_MENU } from '../../data/initialData';
 import { sendTestPrintBoth, checkLocalDualPrinterService } from '../../utils/printerService';
 import { OnlinePaymentSettings } from './OnlinePaymentSettings';
+import { ImageUploadButton } from '../common/ImageUploadButton';
 
 export const AdminSettings: React.FC = () => {
   const { resetDemoData, showConfirm, settings, updateSettings, isAutoPrintStation, toggleAutoPrintStation, addToast } = useCafe();
@@ -153,20 +154,12 @@ export const AdminSettings: React.FC = () => {
                   <img src={profile.logoUrl} alt="Preview" className="w-full h-full object-contain" />
                 </div>
               )}
-              <input
-                type="file"
-                accept="image/*"
-                onChange={(e) => {
-                  const file = e.target.files?.[0];
-                  if (file) {
-                    const reader = new FileReader();
-                    reader.onloadend = () => {
-                      setProfile({ ...profile, logoUrl: reader.result as string });
-                    };
-                    reader.readAsDataURL(file);
-                  }
-                }}
-                className={`w-full text-sm text-stone-600 file:mr-3 file:py-1.5 file:px-4 file:rounded-full file:border file:border-amber-300 file:text-xs file:font-bold file:bg-amber-100 file:text-amber-900 hover:file:bg-amber-200 file:cursor-pointer transition-all`}
+              {/* uploaded to Cloudinary; press Save Settings to keep it */}
+              <ImageUploadButton
+                tag="logo"
+                maxSide={600}
+                label={profile.logoUrl ? 'Change logo' : 'Upload logo'}
+                onUploaded={(url) => setProfile({ ...profile, logoUrl: url })}
               />
             </div>
           </div>

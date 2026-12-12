@@ -1,4 +1,5 @@
 import { MenuItemCategory } from '../types';
+import { optimizedImageUrl } from '../services/cloudinary';
 
 export const CATEGORY_IMAGE_MAP: Record<Exclude<MenuItemCategory, 'All'>, string> = {
   'AMERICAN THICKSHAKE': '/images/menu/dryfruit-thickshake.png',
@@ -49,7 +50,8 @@ export function getCategoryImageUrl(category?: string | null): string {
 export function getMenuItemImage(item?: { image?: string; category?: string } | null): string {
   if (!item) return DEFAULT_MENU_IMAGE;
   if (item.image && typeof item.image === 'string' && item.image.trim() !== '') {
-    return item.image;
+    // uploaded photos come resized and in the lightest format for the device
+    return optimizedImageUrl(item.image);
   }
   return getCategoryImageUrl(item.category);
 }
@@ -65,7 +67,8 @@ export function getOrderItemImage(
 ): string {
   if (!item) return DEFAULT_MENU_IMAGE;
   if (item.image && typeof item.image === 'string' && item.image.trim() !== '') {
-    return item.image;
+    // uploaded photos come resized and in the lightest format for the device
+    return optimizedImageUrl(item.image);
   }
   if (menuItems && menuItems.length > 0) {
     const found = menuItems.find(

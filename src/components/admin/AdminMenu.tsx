@@ -5,7 +5,12 @@ import { MenuItem, MenuItemCategory, MENU_CATEGORIES, RecipeIngredient } from '.
 import { Plus, Check, X, Edit, ToggleLeft, ToggleRight, Coffee, Trash2 } from 'lucide-react';
 import { CustomSelect } from '../common/CustomSelect';
 import { useModalClose } from '../../hooks/useModalClose';
-import { getMenuItemImage, getCategoryImageUrl } from '../../utils/menuImages';
+import { getMenuItemImage, getCategoryImageUrl, CATEGORY_IMAGE_MAP, DEFAULT_MENU_IMAGE } from '../../utils/menuImages';
+import { ImageUploadButton } from '../common/ImageUploadButton';
+
+/** True when the photo is one of our built-in category photos, not one uploaded for this item. */
+const isCategoryPhoto = (url: string) =>
+  !url || url === DEFAULT_MENU_IMAGE || (Object.values(CATEGORY_IMAGE_MAP) as string[]).includes(url);
 
 const CATEGORIES: Exclude<MenuItemCategory, 'All'>[] = [...MENU_CATEGORIES];
 
@@ -297,7 +302,8 @@ export const AdminMenu: React.FC = () => {
                       onChange={(val) => {
                         const newCat = val as Exclude<MenuItemCategory, 'All'>;
                         setCategory(newCat);
-                        setImage(getCategoryImageUrl(newCat));
+                        // keep an uploaded photo; only the built-in category photo follows the category
+                        if (isCategoryPhoto(image)) setImage(getCategoryImageUrl(newCat));
                       }}
                       options={modalCategories.map((cat) => ({ value: cat, label: cat }))}
                     />
@@ -317,21 +323,41 @@ export const AdminMenu: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Category Image Preview with Pure White Background */}
+                {/* Item photo: uploaded to Cloudinary, or the built-in category photo */}
                 <div>
-                  <label className="block font-semibold text-stone-700 mb-1">Category Image</label>
+                  <label className="block font-semibold text-stone-700 mb-1">Item Photo</label>
                   <div className="flex items-center gap-3.5 p-2.5 bg-stone-50 rounded-xl border border-stone-200">
                     <div className="w-16 h-16 rounded-xl bg-white border border-stone-200 p-1 flex items-center justify-center shadow-2xs shrink-0 overflow-hidden">
                       <img
                         src={image || getCategoryImageUrl(category)}
-                        alt="Category preview"
-                        className="max-h-full max-w-full object-contain"
+                        alt="Item photo preview"
+                        className={isCategoryPhoto(image) ? 'max-h-full max-w-full object-contain' : 'w-full h-full object-cover rounded-lg'}
                       />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <div className="text-xs font-bold text-stone-800">{category} Image</div>
-                      <div className="text-[11px] text-stone-500 truncate">
-                        Applied across all items in {category} with uniform white background
+                      <div className="text-xs font-bold text-stone-800">
+                        {isCategoryPhoto(image) ? `${category} photo (default)` : 'Own photo'}
+                      </div>
+                      <div className="text-[11px] text-stone-500 mb-1.5">
+                        {isCategoryPhoto(image)
+                          ? 'Upload a photo of this item, or keep the category photo.'
+                          : 'Shown on the customer menu and order screens.'}
+                      </div>
+                      <div className="flex flex-wrap items-start gap-2">
+                        <ImageUploadButton
+                          tag="menu"
+                          label={isCategoryPhoto(image) ? 'Upload photo' : 'Change photo'}
+                          onUploaded={setImage}
+                        />
+                        {!isCategoryPhoto(image) && (
+                          <button
+                            type="button"
+                            onClick={() => setImage(getCategoryImageUrl(category))}
+                            className="px-3 py-1.5 rounded-lg border border-stone-300 hover:bg-stone-100 text-stone-700 text-xs font-bold"
+                          >
+                            Use category photo
+                          </button>
+                        )}
                       </div>
                     </div>
                   </div>
