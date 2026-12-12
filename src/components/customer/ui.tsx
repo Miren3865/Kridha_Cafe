@@ -39,6 +39,13 @@ export const Wordmark: React.FC<{ className?: string }> = ({ className = 'text-4
   </span>
 );
 
+/** Round Kridha logo on a white disc with a gold ring. */
+export const LogoBadge: React.FC<{ className?: string }> = ({ className = 'w-12 h-12' }) => (
+  <span className={`inline-block shrink-0 rounded-full bg-white overflow-hidden ring-2 ring-[#d4a441]/70 shadow-lg ${className}`}>
+    <img src="/logo-round.png" alt="Kridha logo" className="w-full h-full object-cover" />
+  </span>
+);
+
 /** Table name with a softly pulsing "live" dot. */
 export const TableChip: React.FC<{ name: string; dark?: boolean }> = ({ name, dark = true }) => (
   <span

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
+import { CafeLogo } from '../common/CafeLogo';
 import { useCafe } from '../../context/CafeContext';
-import { Coffee, LogOut, Home, ClipboardList, Grid, User } from 'lucide-react';
+import { LogOut, Home, ClipboardList, Grid, User } from 'lucide-react';
 import { useModalClose } from '../../hooks/useModalClose';
 
 export type CounterTab = 'home' | 'orders' | 'tables' | 'profile';
@@ -34,13 +35,7 @@ export const WaiterHeader: React.FC<WaiterHeaderProps> = ({
     <header className="bg-gradient-to-r from-amber-50 via-[#FAF7F2] to-orange-50/80 text-stone-900 border-b border-amber-200/80 px-4 sm:px-6 py-3 flex items-center justify-between gap-4 shadow-2xs shrink-0 z-30">
       {/* Left: Cafe Name & Logo */}
       <div className="flex items-center space-x-2.5 min-w-0">
-        <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center text-amber-600 shadow-sm overflow-hidden shrink-0 border-2 border-amber-200/80">
-          {settings?.logoUrl ? (
-            <img src={settings.logoUrl} alt="Logo" className="w-full h-full object-contain p-0.5" />
-          ) : (
-            <Coffee className="w-5 h-5 text-amber-700" />
-          )}
-        </div>
+        <CafeLogo src={settings?.logoUrl} className="w-10 h-10" />
         <div className="min-w-0">
           <h1 className="text-base sm:text-lg font-extrabold tracking-tight text-stone-900 truncate">
             {cafeName}

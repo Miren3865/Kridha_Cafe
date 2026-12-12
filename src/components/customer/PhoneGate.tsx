@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
-import { ArrowRight, Coffee, IceCream, Phone, Sandwich } from 'lucide-react';
+import { ArrowRight, Phone } from 'lucide-react';
 import { CustomerSession, PHONE_PATTERN, startSession } from '../../services/customerSession';
-import { ActionButton, DISPLAY_FONT, GlowBlobs, TableChip, Wordmark } from './ui';
+import { ActionButton, DISPLAY_FONT, GlowBlobs, LogoBadge, TableChip } from './ui';
 
 const greeting = () => {
   const h = new Date().getHours();
@@ -42,8 +42,6 @@ export const PhoneGate: React.FC<{ tableName: string; onStart: (session: Custome
     }
   };
 
-  const icons = [Coffee, IceCream, Sandwich];
-
   return (
     <form onSubmit={submit} className="flex-1 flex flex-col">
       {/* hero */}
@@ -55,19 +53,16 @@ export const PhoneGate: React.FC<{ tableName: string; onStart: (session: Custome
           transition={{ duration: 0.6, ease: 'easeOut' }}
           className="relative flex flex-col items-center text-center gap-3"
         >
-          <div className="flex gap-3 mb-1">
-            {icons.map((Icon, i) => (
-              <motion.div
-                key={i}
-                className="w-11 h-11 rounded-2xl bg-white/10 ring-1 ring-white/15 flex items-center justify-center"
-                animate={{ y: [0, -6, 0] }}
-                transition={{ duration: 2.4, repeat: Infinity, delay: i * 0.3, ease: 'easeInOut' }}
-              >
-                <Icon className="w-5 h-5 text-[#f4d58d]" />
-              </motion.div>
-            ))}
-          </div>
-          <Wordmark className="text-6xl" />
+          {/* the logo gently floats, with a soft gold glow behind it */}
+          <motion.div
+            className="relative"
+            initial={{ scale: 0.6, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1, y: [0, -6, 0] }}
+            transition={{ scale: { type: 'spring', stiffness: 200, damping: 14 }, y: { duration: 3.2, repeat: Infinity, ease: 'easeInOut' } }}
+          >
+            <span className="absolute inset-0 rounded-full bg-[#d4a441]/40 blur-2xl scale-125" aria-hidden />
+            <LogoBadge className="relative w-36 h-36 ring-4" />
+          </motion.div>
           <p className="text-[11px] font-bold tracking-[0.35em] text-[#a9beb2]">SHAKES · COFFEE · SNACKS</p>
           <TableChip name={tableName} />
         </motion.div>

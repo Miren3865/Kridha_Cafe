@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { CafeLogo } from '../common/CafeLogo';
 import { useCafe } from '../../context/CafeContext';
 import { AdminDashboard } from './AdminDashboard';
 import { AdminOrders } from './AdminOrders';
@@ -198,9 +199,7 @@ export const AdminView: React.FC = () => {
       {/* Mobile Top bar */}
       <div className="md:hidden bg-white border-b border-stone-200 text-stone-900 px-4 py-3 flex items-center justify-between sticky top-0 z-30 shadow-2xs">
         <div className="flex items-center space-x-2.5">
-          <div className="w-10 h-10 rounded-full bg-white border border-[#EFE7DA] overflow-hidden flex items-center justify-center shadow-xs shrink-0">
-            <img src="/logo.png" alt="Logo" className="w-full h-full object-contain p-0.5" />
-          </div>
+          <CafeLogo className="w-10 h-10" ring="ring-1 ring-[#EFE7DA]" />
           <div>
             <span className="font-extrabold text-sm tracking-tight text-stone-900">KRIDHA CAFE</span>
             <span className="text-[10px] text-amber-700/80 block -mt-0.5 uppercase tracking-widest font-bold">Artisanal Cafe Central</span>

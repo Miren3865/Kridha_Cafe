@@ -211,7 +211,7 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
     cafeAddress: '51/54, Dharmanandan Farm, Dabholi Char Rasta, Ved Road, Surat',
     cafePhone: '9723442203',
     gstNumber: '24ABCFK6606M1Z7',
-    logoUrl: '/logo.png',
+    logoUrl: '/logo-round.png',
     currencySymbol: 'INR (₹)',
     outletTerminal: 'Main Dining Floor — Counter PC #01',
     taxConfig: '5% Inclusive CGST + SGST',

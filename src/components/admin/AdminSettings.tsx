@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { CafeLogo, CAFE_LOGO } from '../common/CafeLogo';
 import { useCafe } from '../../context/CafeContext';
 import {
   Coffee,
@@ -149,10 +150,15 @@ export const AdminSettings: React.FC = () => {
           <div>
             <label className="block text-stone-500 font-semibold mb-1">Upload Logo</label>
             <div className="flex items-center space-x-3">
-              {profile.logoUrl && (
-                <div className="w-10 h-10 rounded-lg bg-white border border-stone-200 p-1 shrink-0 overflow-hidden shadow-xs">
-                  <img src={profile.logoUrl} alt="Preview" className="w-full h-full object-contain" />
-                </div>
+              <CafeLogo src={profile.logoUrl} className="w-12 h-12" />
+              {profile.logoUrl && profile.logoUrl.startsWith('http') && (
+                <button
+                  type="button"
+                  onClick={() => setProfile({ ...profile, logoUrl: CAFE_LOGO })}
+                  className="text-[11px] font-bold text-stone-500 hover:text-stone-800 underline"
+                >
+                  Use Kridha logo
+                </button>
               )}
               {/* uploaded to Cloudinary; press Save Settings to keep it */}
               <ImageUploadButton

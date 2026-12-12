@@ -22,7 +22,7 @@ import { PayScreen } from './PayScreen';
 import { playAdd, playRemove } from './sounds';
 import { CartBar, CartSheet, MenuItemCard, MenuSkeleton } from './MenuParts';
 import { OrderFailedScreen, OrderPlacedScreen, SendingScreen } from './StatusScreens';
-import { DISPLAY_FONT, GlowBlobs, Shell, TableChip, Wordmark, spring } from './ui';
+import { DISPLAY_FONT, GlowBlobs, LogoBadge, Shell, TableChip, Wordmark, spring } from './ui';
 
 const greeting = () => {
   const h = new Date().getHours();
@@ -221,10 +221,8 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
 
   if (table === undefined) {
     return centered(
-      <motion.div animate={{ opacity: [0.4, 1, 0.4] }} transition={{ duration: 1.6, repeat: Infinity }}>
-        <span className="text-5xl font-semibold text-[#14251f]" style={DISPLAY_FONT}>
-          Kridha
-        </span>
+      <motion.div animate={{ scale: [1, 1.06, 1], opacity: [0.7, 1, 0.7] }} transition={{ duration: 1.6, repeat: Infinity }}>
+        <LogoBadge className="w-28 h-28" />
       </motion.div>
     );
   }
@@ -292,9 +290,12 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
       <header className="relative bg-gradient-to-br from-[#14251f] via-[#1a3128] to-[#10201a] text-white px-5 pt-6 pb-6 rounded-b-[2.25rem] overflow-hidden">
         <GlowBlobs />
         <div className="relative flex items-start justify-between">
-          <div>
-            <p className="text-xs font-bold text-[#a9beb2]">{greeting()} 👋</p>
-            <Wordmark className="text-4xl" />
+          <div className="flex items-center gap-3">
+            <LogoBadge className="w-14 h-14" />
+            <div>
+              <p className="text-xs font-bold text-[#a9beb2]">{greeting()} 👋</p>
+              <Wordmark className="text-4xl leading-none" />
+            </div>
           </div>
           <TableChip name={table.name} />
         </div>
