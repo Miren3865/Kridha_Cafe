@@ -4,7 +4,6 @@ import {
   BarChart3,
   TrendingUp,
   Receipt,
-  Package,
   Award,
   Calendar,
   Download,
@@ -12,7 +11,7 @@ import {
 } from 'lucide-react';
 
 export const AdminReports: React.FC = () => {
-  const { orders, expenses, stockItems, todayStockUsage } = useCafe();
+  const { orders, expenses } = useCafe();
   const [timeframe, setTimeframe] = useState<'Daily' | 'Weekly' | 'Monthly'>('Daily');
 
   const completed = orders.filter((o) => o.status === 'completed');
@@ -48,7 +47,7 @@ export const AdminReports: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <h2 className="text-xl font-extrabold text-stone-900 tracking-tight">CAFÉ REPORTS</h2>
-          <p className="text-xs text-stone-500">Consolidated financial, stock usage, and popularity analysis</p>
+          <p className="text-xs text-stone-500">Consolidated financial and popularity analysis</p>
         </div>
 
         <div className="flex items-center space-x-1.5 bg-[#F2EDE4] p-1 rounded-xl border border-[#E5DDCF]">
@@ -116,8 +115,7 @@ export const AdminReports: React.FC = () => {
         </div>
       </div>
 
-      {/* Best Selling Items & Stock Usage Breakdown (Section 18) */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div>
         {/* Best Selling Items */}
         <div className="bg-white border border-stone-200/90 rounded-2xl p-5 shadow-xs">
           <div className="flex items-center justify-between mb-4">
@@ -159,43 +157,6 @@ export const AdminReports: React.FC = () => {
                 No sales data available yet.
               </p>
             )}
-          </div>
-        </div>
-
-        {/* Stock Usage Report */}
-        <div className="bg-white border border-stone-200/90 rounded-2xl p-5 shadow-xs flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center space-x-2">
-                <Package className="w-5 h-5 text-amber-600" />
-                <h3 className="font-extrabold text-stone-900 text-base">Stock Usage Report</h3>
-              </div>
-              <span className="text-xs text-stone-400">Deducted consumption</span>
-            </div>
-
-            <p className="text-xs text-stone-500 mb-4">
-              High-velocity ingredients automatically calculated from customer tickets:
-            </p>
-
-            <div className="space-y-3 text-xs sm:text-sm">
-              {Object.keys(todayStockUsage).length > 0 ? (
-                Object.entries(todayStockUsage).map(([id, usage]: [string, any]) => (
-                  <div key={id} className="p-3 bg-stone-50 rounded-xl border border-stone-200 flex items-center justify-between">
-                    <div>
-                      <h4 className="font-bold text-stone-900">{usage.name}</h4>
-                    </div>
-                    <span className="font-extrabold text-amber-700 font-mono text-sm">{usage.amount} {usage.unit}</span>
-                  </div>
-                ))
-              ) : (
-                <p className="text-stone-400 italic p-3">No usage recorded yet.</p>
-              )}
-            </div>
-          </div>
-
-          <div className="mt-4 pt-3 border-t border-stone-100 flex items-center justify-between text-xs text-stone-400">
-            <span>Inventory formula verified</span>
-            <span className="text-emerald-600 font-semibold">100% In Sync</span>
           </div>
         </div>
       </div>

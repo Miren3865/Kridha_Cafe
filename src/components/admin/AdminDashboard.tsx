@@ -3,13 +3,8 @@ import { useCafe } from '../../context/CafeContext';
 import {
   TrendingUp,
   ShoppingBag,
-  Receipt,
-  Wallet,
   Coins,
-  AlertTriangle,
-  Clock,
   ArrowUpRight,
-  Plus,
 } from 'lucide-react';
 import { getCafeBusinessDate, getCafeYesterdayDate } from '../../utils/dateUtils';
 
@@ -18,7 +13,7 @@ interface AdminDashboardProps {
 }
 
 export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) => {
-  const { orders, expenses, stockItems, tables, staffMembers, upaadRecords, salaryHistory } = useCafe();
+  const { orders, expenses, tables } = useCafe();
 
   const [currentPage, setCurrentPage] = useState(1);
 
@@ -50,42 +45,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
   // Today's expenses for current cafe business cycle
   const todayExpenses = expenses.filter(e => !e.date || e.date === todayBusinessDate || e.date === calendarTodayStr).reduce((sum, e) => sum + e.amount, 0);
   const estimatedNet = todaySales - todayExpenses;
-
-  // Low stock items
-  const lowStockItems = stockItems.filter((s) => s.status === 'low' || s.status === 'out');
-
-  // Staff Salary Calculations (Sections 16 & 17)
-  const totalMonthlySalary = staffMembers.reduce((sum, s) => sum + s.monthlySalary, 0);
-  let totalUpaadGiven = 0;
-  let totalSalaryPaid = 0;
-  let totalSalaryDue = 0;
-
-  const staffPayables = staffMembers.map((staff) => {
-    const upaad = upaadRecords
-      .filter((u) => u.staffId === staff.id && u.salaryPeriod === staff.currentPeriod)
-      .reduce((sum, u) => sum + u.amount, 0);
-    totalUpaadGiven += upaad;
-
-    const isPaid = salaryHistory.some(
-      (s) => s.staffId === staff.id && s.month === staff.currentPeriod
-    );
-    const payable = Math.max(0, staff.monthlySalary - upaad);
-
-    if (isPaid) {
-      totalSalaryPaid += payable;
-    } else {
-      totalSalaryDue += payable;
-    }
-
-    return {
-      ...staff,
-      upaad,
-      payable,
-      isPaid,
-    };
-  });
-
-  const upcomingSalaries = staffPayables.filter((s) => !s.isPaid).slice(0, 4);
 
   // Hourly Sales Data for Chart (8 AM to 8 PM)
   const hourlyLabels = [
@@ -145,7 +104,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
       </div>
 
       {/* Top Section: Multi-colored Pastel Cafe Metric Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+      <div className="grid grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
         {/* Today's Sales - Matcha / Fresh Sage */}
         <div className="col-span-1 bg-gradient-to-br from-emerald-50/80 via-teal-50/40 to-white p-5 rounded-2xl border border-emerald-200/80 shadow-2xs card-interactive animate-page-enter stagger-1 group">
           <div className="flex items-center justify-between">
@@ -171,7 +130,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
         </div>
 
         {/* Estimated Net Profit - Honey Caramel */}
-        <div className="col-span-1 bg-gradient-to-br from-amber-50/80 via-yellow-50/40 to-white p-5 rounded-2xl border border-amber-200/80 shadow-2xs card-interactive animate-page-enter stagger-3 group">
+        <div className="col-span-2 lg:col-span-1 bg-gradient-to-br from-amber-50/80 via-yellow-50/40 to-white p-5 rounded-2xl border border-amber-200/80 shadow-2xs card-interactive animate-page-enter stagger-3 group">
           <div className="flex items-center justify-between">
             <p className="text-xs font-bold text-amber-800 uppercase tracking-wider">Est. Net Profit</p>
             <div className="w-7 h-7 rounded-lg bg-amber-100/80 flex items-center justify-center text-amber-700 transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6">
@@ -183,27 +142,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
           </p>
           <p className="text-xs text-amber-700/90 font-medium mt-1">Expenses: ₹{todayExpenses.toLocaleString()}</p>
         </div>
-
-        {/* Stock Alert - Apricot Peach */}
-        <div className="col-span-1 bg-gradient-to-br from-rose-50/80 via-orange-50/40 to-white p-5 rounded-2xl border border-rose-200/80 shadow-2xs card-interactive animate-page-enter stagger-4 group">
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-bold text-rose-800 uppercase tracking-wider">Stock Alert</p>
-            <div className="w-7 h-7 rounded-lg bg-rose-100/80 flex items-center justify-center text-rose-700 transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6">
-              <AlertTriangle className="w-3.5 h-3.5" />
-            </div>
-          </div>
-          <p className="text-2xl sm:text-3xl font-black mt-2 text-stone-900">
-            {lowStockItems.length} {lowStockItems.length === 1 ? 'Item' : 'Items'}
-          </p>
-          {lowStockItems.length > 0 ? (
-            <p className="text-xs text-rose-600 font-bold mt-1">Action Required</p>
-          ) : (
-            <p className="text-xs text-emerald-600 font-bold mt-1">All Good</p>
-          )}
-        </div>
       </div>
 
-      {/* Main Grid: Orders Table + Right Side Panels */}
+      {/* Main Grid: Orders Table + Table Availability */}
       <div className="flex flex-col lg:flex-row gap-6 items-stretch">
         {/* Left Column (Col 8) */}
         <div className="w-full lg:w-2/3 flex flex-col gap-6">
@@ -307,41 +248,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
               </div>
             </div>
           </div>
-
-          {/* 17. Upcoming Salaries Section (Moved here from right column) */}
-                      <div className="bg-white p-5 rounded-2xl border border-stone-200 shadow-sm flex flex-col flex-1">
-              <h3 className="font-bold text-stone-900 text-sm">Upcoming Salaries</h3>
-
-              <div className="space-y-2 mt-3">
-                {upcomingSalaries.map((emp) => (
-                  <div
-                    key={emp.id}
-                    className="p-2.5 rounded-xl bg-stone-50 border border-stone-100 flex items-center justify-between text-xs"
-                  >
-                    <div>
-                      <p className="font-bold text-stone-900">{emp.name}</p>
-                      <p className="text-[10px] text-stone-400">
-                        due on {emp.salaryDateDisplay}
-                      </p>
-                    </div>
-                    <span className="font-black text-stone-900">
-                      ₹{emp.payable.toLocaleString()}
-                    </span>
-                  </div>
-                ))}
-              </div>
-
-              <button
-                id="view-staff-salary-upcoming-btn"
-                onClick={() => onNavigate('salary')}
-                className="mt-auto w-full py-2 bg-[#B45309] hover:bg-amber-800 text-white font-bold text-xs rounded-xl transition-colors text-center"
-              >
-                View Staff Salary
-              </button>
-            </div>
         </div>
 
-        {/* Right Column: Table Availability + Dark Stock Alert Card (Col 4) */}
+        {/* Right Column: Table Availability */}
         <div className="w-full lg:w-1/3 flex flex-col gap-6">
           {/* Table Availability Card */}
                       <div className="bg-white p-5 rounded-2xl border border-stone-200 shadow-sm">
@@ -409,88 +318,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
                 })}
               </div>
             </div>
-
-          {/* Light Cafe Stock Inventory Alert Card */}
-          <div className={`bg-gradient-to-br from-amber-50/90 via-[#FFFDF7] to-orange-50/60 text-stone-800 p-5 rounded-2xl border border-amber-200/80 shadow-2xs flex flex-col`}>
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center space-x-2">
-                <AlertTriangle className="w-4 h-4 text-amber-600" />
-                <h2 className="font-extrabold text-stone-900 text-sm">Stock Inventory Alert</h2>
-              </div>
-              <button
-                onClick={() => onNavigate('stock')}
-                className="text-[10px] font-bold text-amber-800 bg-amber-100 hover:bg-amber-200 px-2 py-0.5 rounded-lg uppercase tracking-wider transition-colors"
-              >
-                Restock
-              </button>
-            </div>
-
-            <div className="space-y-3 mt-auto">
-              {stockItems.slice(0, 3).map((item) => {
-                const isVeryLow = item.available <= item.minThreshold;
-
-                return (
-                  <div key={item.id} className="space-y-1.5 p-2.5 bg-white/80 rounded-xl border border-amber-100/80">
-                    <div className="flex justify-between items-center text-xs">
-                      <span className="text-stone-700 font-semibold">{item.name} ({item.unit})</span>
-                      <span className={`${isVeryLow ? 'text-rose-600' : 'text-amber-800'} font-black`}>
-                        {item.available} {item.unit}
-                      </span>
-                    </div>
-                    <div className="w-full bg-amber-100/70 h-1.5 rounded-full overflow-hidden">
-                      <div
-                        style={{ width: `${Math.min(100, Math.max(10, (item.available / (item.minThreshold * 2 || 10)) * 100))}%` }}
-                        className={`h-full ${isVeryLow ? 'bg-rose-500' : 'bg-amber-500'} rounded-full transition-all duration-300`}
-                      />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* 16. Staff Salary Summary Card (Section 16) */}
-                      <div className="bg-white p-5 rounded-2xl border border-stone-200 shadow-sm flex flex-col flex-1">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h3 className="font-bold text-stone-900 text-sm">Staff Salary</h3>
-                  <p className="text-[11px] text-stone-400">Monthly payroll & advances</p>
-                </div>
-                <button
-                  id="view-staff-salary-summary-btn"
-                  onClick={() => onNavigate('salary')}
-                  className="text-[11px] font-bold text-[#B45309] hover:underline flex items-center space-x-1"
-                >
-                  <span>Manage</span>
-                  <ArrowUpRight className="w-3 h-3" />
-                </button>
-              </div>
-
-              <div className="mt-4 text-xs divide-y divide-stone-100">
-                <div className="flex justify-between items-center pt-2 pb-1 text-stone-600">
-                  <span>Total Monthly Salary</span>
-                  <span className="font-bold text-stone-900">₹{totalMonthlySalary.toLocaleString()}</span>
-                </div>
-                <div className="flex justify-between items-center pt-2 pb-1 text-amber-700">
-                  <span>Upaad Given</span>
-                  <span className="font-bold">₹{totalUpaadGiven.toLocaleString()}</span>
-                </div>
-                <div className="flex justify-between items-center pt-2 pb-1 text-stone-700">
-                  <span>Salary Remaining</span>
-                  <span className="font-bold text-stone-900">₹{totalSalaryDue.toLocaleString()}</span>
-                </div>
-                <div className="flex justify-between items-center pt-2 pb-1 text-emerald-700">
-                  <span>Salary Paid</span>
-                  <span className="font-bold">₹{totalSalaryPaid.toLocaleString()}</span>
-                </div>
-                <div className="flex justify-between items-center pt-2 pb-1 font-bold text-amber-900">
-                  <span>Salary Pending</span>
-                  <span className="text-amber-800">₹{totalSalaryDue.toLocaleString()}</span>
-                </div>
-              </div>
-            </div>
-
-          {/* Upcoming Salaries was moved to the left column */}
         </div>
       </div>
 

@@ -5,11 +5,8 @@ import { AdminDashboard } from './AdminDashboard';
 import { AdminOrders } from './AdminOrders';
 import { AdminSales } from './AdminSales';
 import { AdminExpenses } from './AdminExpenses';
-import { AdminStock } from './AdminStock';
-import { AdminRawMaterial } from './AdminRawMaterial';
 import { AdminMenu } from './AdminMenu';
 import { AdminTables } from './AdminTables';
-import { AdminSalary } from './AdminSalary';
 import { AdminUsers } from './AdminUsers';
 import { AdminReports } from './AdminReports';
 import { AdminSettings } from './AdminSettings';
@@ -22,10 +19,8 @@ import {
   ClipboardList,
   TrendingUp,
   Receipt,
-  Package,
   UtensilsCrossed,
   Grid,
-  Wallet,
   Users,
   BarChart3,
   Settings,
@@ -34,35 +29,22 @@ import {
   Menu as MenuIcon,
   X,
   LogOut,
-  Boxes,
 } from 'lucide-react';
 
-type AdminTab =
-  | 'dashboard'
-  | 'pos'
-  | 'orders'
-  | 'sales'
-  | 'expenses'
-  | 'stock'
-  | 'raw-material'
-  | 'menu'
-  | 'tables'
-  | 'salary'
-  | 'users'
-  | 'reports'
-  | 'settings';
+const ADMIN_TABS = ['dashboard', 'pos', 'orders', 'sales', 'expenses', 'menu', 'tables', 'users', 'reports', 'settings'] as const;
+type AdminTab = (typeof ADMIN_TABS)[number];
 
 export const AdminView: React.FC = () => {
-  const { currentUser, logout, stockItems, orders, currentRole, showConfirm } = useCafe();
+  const { currentUser, logout, orders, currentRole, showConfirm } = useCafe();
   const [activeTab, setActiveTab] = useState<AdminTab>(
-    () => (localStorage.getItem('adminActiveTab') as AdminTab) || 'dashboard'
+    // a PC may remember a page that no longer exists
+    () => ADMIN_TABS.find((t) => t === localStorage.getItem('adminActiveTab')) ?? 'dashboard'
   );
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [posSubTab, setPosSubTab] = useState<'floor' | 'orders'>('floor');
   const [posSelectedTable, setPosSelectedTable] = useState<Table | null>(null);
 
   // Badge indicators
-  const lowStockCount = stockItems.filter((s) => s.status === 'low' || s.status === 'out').length;
   const activeOrdersCount = orders.filter(
     (o) => o.status === 'new' || o.status === 'preparing' || o.status === 'ready'
   ).length;
@@ -122,23 +104,6 @@ export const AdminView: React.FC = () => {
       badgeClass: 'bg-rose-100 text-rose-800',
     },
     {
-      id: 'stock',
-      label: 'Stock',
-      icon: <Package className="w-4 h-4" />,
-      badge: lowStockCount > 0 ? lowStockCount : undefined,
-      activeClass: 'bg-orange-100/70 text-orange-900 border-orange-200/90 shadow-2xs',
-      iconClass: 'text-orange-700',
-      badgeClass: 'bg-orange-100 text-orange-800',
-    },
-    {
-      id: 'raw-material',
-      label: 'Raw Material',
-      icon: <Boxes className="w-4 h-4" />,
-      activeClass: 'bg-indigo-100/70 text-indigo-900 border-indigo-200/90 shadow-2xs',
-      iconClass: 'text-indigo-700',
-      badgeClass: 'bg-indigo-100 text-indigo-800',
-    },
-    {
       id: 'menu',
       label: 'Menu',
       icon: <UtensilsCrossed className="w-4 h-4" />,
@@ -153,14 +118,6 @@ export const AdminView: React.FC = () => {
       activeClass: 'bg-teal-100/70 text-teal-900 border-teal-200/90 shadow-2xs',
       iconClass: 'text-teal-700',
       badgeClass: 'bg-teal-100 text-teal-800',
-    },
-    {
-      id: 'salary',
-      label: 'Staff Salary',
-      icon: <Wallet className="w-4 h-4" />,
-      activeClass: 'bg-purple-100/70 text-purple-900 border-purple-200/90 shadow-2xs',
-      iconClass: 'text-purple-700',
-      badgeClass: 'bg-purple-100 text-purple-800',
     },
     {
       id: 'users',
@@ -231,7 +188,7 @@ export const AdminView: React.FC = () => {
           </div>
         </div>
 
-        {/* 12 Navigation Items with distinctive pastel accents */}
+        {/* Navigation items with distinctive pastel accents */}
         <nav className="flex-1 overflow-y-auto py-3 px-3 space-y-1">
           {NAV_ITEMS.map((item) => {
             const isActive = activeTab === item.id;
@@ -385,11 +342,8 @@ export const AdminView: React.FC = () => {
         {activeTab === 'orders' && <AdminOrders />}
         {activeTab === 'sales' && <AdminSales />}
         {activeTab === 'expenses' && <AdminExpenses />}
-        {activeTab === 'stock' && <AdminStock />}
-        {activeTab === 'raw-material' && <AdminRawMaterial />}
         {activeTab === 'menu' && <AdminMenu />}
         {activeTab === 'tables' && <AdminTables />}
-        {activeTab === 'salary' && <AdminSalary />}
         {activeTab === 'users' && <AdminUsers />}
         {activeTab === 'reports' && <AdminReports />}
         {activeTab === 'settings' && <AdminSettings />}

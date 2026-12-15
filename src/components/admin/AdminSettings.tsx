@@ -27,7 +27,7 @@ export const AdminSettings: React.FC = () => {
   const handleLoadKridhaMenu = () => {
     showConfirm(
       'Load Kridha Menu',
-      `This will DELETE all existing menu items and replace them with the ${INITIAL_MENU.length}-item Kridha menu (names and categories as on the counter billing screen). Orders, stock and settings are not affected.`,
+      `This will DELETE all existing menu items and replace them with the ${INITIAL_MENU.length}-item Kridha menu (names and categories as on the counter billing screen). Orders and settings are not affected.`,
       async () => {
         setMenuLoading(true);
         try {

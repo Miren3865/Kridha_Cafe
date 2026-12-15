@@ -1,8 +1,8 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useCafe } from '../../context/CafeContext';
-import { MenuItem, MenuItemCategory, MENU_CATEGORIES, RecipeIngredient } from '../../types';
-import { Plus, Check, X, Edit, ToggleLeft, ToggleRight, Coffee, Trash2, Image as ImageIcon } from 'lucide-react';
+import { MenuItem, MenuItemCategory, MENU_CATEGORIES } from '../../types';
+import { Plus, Check, X, Edit, ToggleLeft, ToggleRight, Coffee, Image as ImageIcon } from 'lucide-react';
 import { CustomSelect } from '../common/CustomSelect';
 import { useModalClose } from '../../hooks/useModalClose';
 import { getMenuItemImage, getCategoryImageUrl, CATEGORY_IMAGE_MAP, DEFAULT_MENU_IMAGE } from '../../utils/menuImages';
@@ -15,7 +15,7 @@ const isCategoryPhoto = (url: string) =>
 const CATEGORIES: Exclude<MenuItemCategory, 'All'>[] = [...MENU_CATEGORIES];
 
 export const AdminMenu: React.FC = () => {
-  const { menuItems, addMenuItem, updateMenuItem, toggleMenuItemAvailability, stockItems } = useCafe();
+  const { menuItems, addMenuItem, updateMenuItem, toggleMenuItemAvailability } = useCafe();
 
   const [activeCategory, setActiveCategory] = useState<string>('All');
   const [availability, setAvailability] = useState<'all' | 'available' | 'unavailable'>('all');
@@ -30,7 +30,6 @@ export const AdminMenu: React.FC = () => {
   const [image, setImage] = useState('');
   const [price, setPrice] = useState('');
   const [description, setDescription] = useState('');
-  const [ingredients, setIngredients] = useState<RecipeIngredient[]>([]);
 
   const modalCategories = CATEGORIES;
 
@@ -57,7 +56,6 @@ export const AdminMenu: React.FC = () => {
     setImage('');
     setPrice('');
     setDescription('');
-    setIngredients([]);
     setEditingItem(null);
     setShowAddModal(true);
   };
@@ -69,18 +67,12 @@ export const AdminMenu: React.FC = () => {
     setImage(getMenuItemImage(item));
     setPrice(item.price > 0 ? item.price.toString() : '');
     setDescription(item.description || '');
-    setIngredients(item.ingredients || []);
     setShowAddModal(true);
   };
 
   const handleSaveSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !price) return;
-
-    const parsedIngredients = ingredients.map(ing => ({
-      ...ing,
-      amount: parseFloat(ing.amount as unknown as string) || 0
-    }));
 
     // without its own photo an item is shown with the photo of its category
     const finalImage = isCategoryPhoto(image) ? getCategoryImageUrl(category) : image.trim();
@@ -92,7 +84,6 @@ export const AdminMenu: React.FC = () => {
         price: parseFloat(price) || 0,
         description: description.trim() || "",
         image: finalImage,
-        ingredients: parsedIngredients,
       });
     } else {
       addMenuItem({
@@ -102,7 +93,6 @@ export const AdminMenu: React.FC = () => {
         available: true,
         description: description.trim() || "",
         image: finalImage,
-        ingredients: parsedIngredients,
       });
     }
 
@@ -115,7 +105,7 @@ export const AdminMenu: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h2 className="text-xl font-extrabold text-stone-900 tracking-tight">MENU MANAGEMENT</h2>
-          <p className="text-xs text-stone-500">Configure catalog prices, categories, and active recipes</p>
+          <p className="text-xs text-stone-500">Configure catalog prices and categories</p>
         </div>
 
         <button
@@ -229,14 +219,6 @@ export const AdminMenu: React.FC = () => {
 
               {item.description && (
                 <p className="text-xs text-stone-500 mt-1.5 line-clamp-2">{item.description}</p>
-              )}
-
-              {/* Connected Ingredients hint */}
-              {item.ingredients && item.ingredients.length > 0 && (
-                <div className="mt-3 pt-2 border-t border-stone-100 text-[11px] text-stone-400">
-                  <span className="font-medium">Uses: </span>
-                  {item.ingredients.map((ing) => `${ing.stockItemName}`).join(', ')}
-                </div>
               )}
             </div>
 
@@ -368,74 +350,6 @@ export const AdminMenu: React.FC = () => {
                     placeholder="Short appetizing description..."
                     className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl focus:ring-1 focus:ring-amber-500 focus:outline-hidden"
                   />
-                </div>
-
-                {/* Recipe / Ingredients Section */}
-                <div className="pt-2 border-t border-stone-200">
-                  <div className="flex items-center justify-between mb-2">
-                    <label className="block font-semibold text-stone-700">Recipe / Ingredients</label>
-                    <button
-                      type="button"
-                      onClick={() => setIngredients([...ingredients, { stockItemId: '', stockItemName: '', amount: 0, unit: '' }])}
-                      className="text-amber-600 hover:text-amber-700 text-xs font-bold flex items-center"
-                    >
-                      <Plus className="w-3 h-3 mr-1" /> Add
-                    </button>
-                  </div>
-                  {ingredients.length === 0 ? (
-                    <div className="text-xs text-stone-400 italic mb-2">No ingredients added. Stock will not be auto-managed for this item.</div>
-                  ) : (
-                    <div className="space-y-2 mb-2">
-                      {ingredients.map((ing, idx) => (
-                        <div key={idx} className="flex items-center gap-2">
-                          <div className="flex-1 min-w-0">
-                            <CustomSelect
-                              value={ing.stockItemId}
-                              onChange={(val) => {
-                                const selectedItem = stockItems.find((s) => s.id === val);
-                                const newIngs = [...ingredients];
-                                newIngs[idx].stockItemId = val;
-                                newIngs[idx].stockItemName = selectedItem ? selectedItem.name : '';
-                                newIngs[idx].unit = selectedItem ? selectedItem.unit : '';
-                                setIngredients(newIngs);
-                              }}
-                              options={stockItems
-                                .map((s) => ({ value: s.id, label: `${s.name} (${s.unit})` }))}
-                              placeholder="Select Material"
-                              placement="top"
-                              searchable
-                            />
-                          </div>
-                          <input
-                            type="number"
-                            step="any"
-                            required
-                            min="0"
-                            placeholder={`Amt${ing.unit ? ` (${ing.unit})` : ''}`}
-                            value={ing.amount === 0 && (ing as any)._raw === undefined ? '' : ((ing as any)._raw ?? ing.amount)}
-                            onChange={(e) => {
-                              const newIngs = [...ingredients];
-                              (newIngs[idx] as any)._raw = e.target.value;
-                              newIngs[idx].amount = parseFloat(e.target.value) || 0;
-                              setIngredients(newIngs);
-                            }}
-                            className="w-20 sm:w-28 shrink-0 px-2 py-1.5 text-xs bg-stone-50 border border-stone-200 rounded-lg focus:ring-1 focus:ring-amber-500 focus:outline-hidden"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => {
-                              const newIngs = [...ingredients];
-                              newIngs.splice(idx, 1);
-                              setIngredients(newIngs);
-                            }}
-                            className="p-1.5 text-red-500 hover:bg-red-50 rounded-lg shrink-0"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  )}
                 </div>
 
                 <div className="pt-2 flex items-center justify-end space-x-2">

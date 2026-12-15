@@ -1,4 +1,4 @@
-import { MenuItem, StockItem, Table, User, Order, Expense, MaterialUsageRecord, StaffMember, UpaadRecord, SalaryPaymentRecord } from '../types';
+import { MenuItem, Table, User, Order, Expense } from '../types';
 
 export const INITIAL_USERS: User[] = [
   {
@@ -27,8 +27,6 @@ export const INITIAL_USERS: User[] = [
   },
 ];
 
-export const INITIAL_STOCK: StockItem[] = [];
-
 export const INITIAL_MENU: MenuItem[] = [
   {
     id: 'm-01-001',
@@ -38,7 +36,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'અખરોટ અંજીર',
     image: '/images/menu/dryfruit-thickshake.png',
-    ingredients: [],
   },
   {
     id: 'm-01-002',
@@ -48,7 +45,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'અખરોટ',
     image: '/images/menu/dryfruit-thickshake.png',
-    ingredients: [],
   },
   {
     id: 'm-01-003',
@@ -58,7 +54,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'અંજીર',
     image: '/images/menu/dryfruit-thickshake.png',
-    ingredients: [],
   },
   {
     id: 'm-01-004',
@@ -68,7 +63,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'બદામ અંજીર',
     image: '/images/menu/dryfruit-thickshake.png',
-    ingredients: [],
   },
   {
     id: 'm-01-005',
@@ -78,7 +72,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'બનાના',
     image: '/images/menu/dryfruit-thickshake.png',
-    ingredients: [],
   },
   {
     id: 'm-01-006',
@@ -88,7 +81,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'બેલ્જીયમ ચોકલેટ',
     image: '/images/menu/dryfruit-thickshake.png',
-    ingredients: [],
   },
   {
     id: 'm-01-007',
@@ -98,7 +90,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'બ્લેક કરંટ',
     image: '/images/menu/dryfruit-thickshake.png',
-    ingredients: [],
   },
   {
     id: 'm-01-008',
@@ -108,7 +99,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'બ્લુબેરી',
     image: '/images/menu/dryfruit-thickshake.png',
-    ingredients: [],
   },
   {
     id: 'm-01-009',
@@ -118,7 +108,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'બટર સ્કોચ',
     image: '/images/menu/dryfruit-thickshake.png',
-    ingredients: [],
   },
   {
     id: 'm-01-010',
@@ -128,7 +117,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'કેડબરી જેમ્સ',
     image: '/images/menu/dryfruit-thickshake.png',
-    ingredients: [],
   },
   {
     id: 'm-01-011',
@@ -138,7 +126,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'ચીકુ',
     image: '/images/menu/dryfruit-thickshake.png',
-    ingredients: [],
   },
   {
     id: 'm-01-012',
@@ -148,7 +135,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'ચોકલેટ બદામ',
     image: '/images/menu/dryfruit-thickshake.png',
-    ingredients: [],
   },
   {
     id: 'm-01-013',
@@ -158,7 +144,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'ચોકલેટ ચીપ્સ',
     image: '/images/menu/dryfruit-thickshake.png',
-    ingredients: [],
   },
   {
     id: 'm-01-014',
@@ -168,7 +153,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'ચોકલેટ કિટકેટ',
     image: '/images/menu/dryfruit-thickshake.png',
-    ingredients: [],
   },
   {
     id: 'm-01-015',
@@ -178,7 +162,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'ચોકલેટ ઓરીયો',
     image: '/images/menu/dryfruit-thickshake.png',
-    ingredients: [],
   },
   {
     id: 'm-01-016',
@@ -188,7 +171,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'કલાસીક ચોકલેટ',
     image: '/images/menu/dryfruit-thickshake.png',
-    ingredients: [],
   },
   {
     id: 'm-01-017',
@@ -198,7 +180,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'કોકોનટ કાજુ',
     image: '/images/menu/dryfruit-thickshake.png',
-    ingredients: [],
   },
   {
     id: 'm-01-018',
@@ -208,7 +189,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'કુકીઝ ક્રમ્બલ',
     image: '/images/menu/dryfruit-thickshake.png',
-    ingredients: [],
   },
   {
     id: 'm-01-019',
@@ -218,7 +198,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'ક્રીમી વેનીલા',
     image: '/images/menu/dryfruit-thickshake.png',
-    ingredients: [],
   },
   {
     id: 'm-01-020',
@@ -228,7 +207,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'ફેરેરો રોચર',
     image: '/images/menu/dryfruit-thickshake.png',
-    ingredients: [],
   },
   {
     id: 'm-01-021',
@@ -238,7 +216,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'જામુન',
     image: '/images/menu/dryfruit-thickshake.png',
-    ingredients: [],
   },
   {
     id: 'm-01-022',
@@ -248,7 +225,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'કાજુ અંજીર',
     image: '/images/menu/dryfruit-thickshake.png',
-    ingredients: [],
   },
   {
     id: 'm-01-023',
@@ -258,7 +234,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'કાજુ બદામ અખરોટ',
     image: '/images/menu/dryfruit-thickshake.png',
-    ingredients: [],
   },
   {
     id: 'm-01-024',
@@ -268,7 +243,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'કાજુ બદામ અંજીર',
     image: '/images/menu/dryfruit-thickshake.png',
-    ingredients: [],
   },
   {
     id: 'm-01-025',
@@ -278,7 +252,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'કાજુ બદામ પીસ્તા',
     image: '/images/menu/dryfruit-thickshake.png',
-    ingredients: [],
   },
   {
     id: 'm-01-026',
@@ -288,7 +261,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'કાજુ બદામ',
     image: '/images/menu/dryfruit-thickshake.png',
-    ingredients: [],
   },
   {
     id: 'm-01-027',
@@ -298,7 +270,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'કાજુ દ્રાક્ષ',
     image: '/images/menu/dryfruit-thickshake.png',
-    ingredients: [],
   },
   {
     id: 'm-01-028',
@@ -308,7 +279,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'કાજુ ગુલકંદ',
     image: '/images/menu/dryfruit-thickshake.png',
-    ingredients: [],
   },
   {
     id: 'm-01-029',
@@ -318,7 +288,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'કાજુ ખજૂર',
     image: '/images/menu/dryfruit-thickshake.png',
-    ingredients: [],
   },
   {
     id: 'm-01-030',
@@ -328,7 +297,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'કાજુ પીસ્તા',
     image: '/images/menu/dryfruit-thickshake.png',
-    ingredients: [],
   },
   {
     id: 'm-01-031',
@@ -338,7 +306,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'કાજુ રોસ્ટેડ બદામ',
     image: '/images/menu/dryfruit-thickshake.png',
-    ingredients: [],
   },
   {
     id: 'm-01-032',
@@ -348,7 +315,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'કાજુ',
     image: '/images/menu/dryfruit-thickshake.png',
-    ingredients: [],
   },
   {
     id: 'm-01-033',
@@ -358,7 +324,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'કેસર પીસ્તા',
     image: '/images/menu/dryfruit-thickshake.png',
-    ingredients: [],
   },
   {
     id: 'm-01-034',
@@ -368,7 +333,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'કેસર',
     image: '/images/menu/dryfruit-thickshake.png',
-    ingredients: [],
   },
   {
     id: 'm-01-035',
@@ -378,7 +342,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'ખજૂર અખરોટ',
     image: '/images/menu/dryfruit-thickshake.png',
-    ingredients: [],
   },
   {
     id: 'm-01-036',
@@ -388,7 +351,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'મેંગો + પાઈનેપલ',
     image: '/images/menu/dryfruit-thickshake.png',
-    ingredients: [],
   },
   {
     id: 'm-01-037',
@@ -398,7 +360,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'મેંગો + સીતાફળ',
     image: '/images/menu/dryfruit-thickshake.png',
-    ingredients: [],
   },
   {
     id: 'm-01-038',
@@ -408,7 +369,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'મેંગો કાજુ',
     image: '/images/menu/dryfruit-thickshake.png',
-    ingredients: [],
   },
   {
     id: 'm-01-039',
@@ -418,7 +378,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'મેંગો',
     image: '/images/menu/dryfruit-thickshake.png',
-    ingredients: [],
   },
   {
     id: 'm-01-040',
@@ -428,7 +387,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'મીક્ષ ફુટ',
     image: '/images/menu/dryfruit-thickshake.png',
-    ingredients: [],
   },
   {
     id: 'm-01-041',
@@ -438,7 +396,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'ન્યુટેલા ચોકલેટ બદામ',
     image: '/images/menu/dryfruit-thickshake.png',
-    ingredients: [],
   },
   {
     id: 'm-01-042',
@@ -448,7 +405,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'ન્યુટેલા ચોકલેટ',
     image: '/images/menu/dryfruit-thickshake.png',
-    ingredients: [],
   },
   {
     id: 'm-01-043',
@@ -458,7 +414,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'ન્યુટેલા ક્રંચ',
     image: '/images/menu/dryfruit-thickshake.png',
-    ingredients: [],
   },
   {
     id: 'm-01-044',
@@ -468,7 +423,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'ન્યુટેલા કાજુ',
     image: '/images/menu/dryfruit-thickshake.png',
-    ingredients: [],
   },
   {
     id: 'm-01-045',
@@ -478,7 +432,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'ઓરીયો કાજુ',
     image: '/images/menu/dryfruit-thickshake.png',
-    ingredients: [],
   },
   {
     id: 'm-01-046',
@@ -488,7 +441,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'પાઈનેપલ',
     image: '/images/menu/dryfruit-thickshake.png',
-    ingredients: [],
   },
   {
     id: 'm-01-047',
@@ -498,7 +450,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'પીસ્તા બદામ',
     image: '/images/menu/dryfruit-thickshake.png',
-    ingredients: [],
   },
   {
     id: 'm-01-048',
@@ -508,7 +459,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'પીસ્તા',
     image: '/images/menu/dryfruit-thickshake.png',
-    ingredients: [],
   },
   {
     id: 'm-01-049',
@@ -518,7 +468,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'રજવાડી રાજભોગ',
     image: '/images/menu/dryfruit-thickshake.png',
-    ingredients: [],
   },
   {
     id: 'm-01-050',
@@ -528,7 +477,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'રોજ ગુલકંદ',
     image: '/images/menu/dryfruit-thickshake.png',
-    ingredients: [],
   },
   {
     id: 'm-01-051',
@@ -538,7 +486,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'રોસ્ટેડ બદામ અંજીર',
     image: '/images/menu/dryfruit-thickshake.png',
-    ingredients: [],
   },
   {
     id: 'm-01-052',
@@ -548,7 +495,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'રોસ્ટેડ બદામ',
     image: '/images/menu/dryfruit-thickshake.png',
-    ingredients: [],
   },
   {
     id: 'm-01-053',
@@ -558,7 +504,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'સીતાફળ',
     image: '/images/menu/dryfruit-thickshake.png',
-    ingredients: [],
   },
   {
     id: 'm-01-054',
@@ -568,7 +513,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'સોલ્ટેડ કેરેમલ',
     image: '/images/menu/dryfruit-thickshake.png',
-    ingredients: [],
   },
   {
     id: 'm-01-055',
@@ -578,7 +522,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'સ્પે. ડ્રાયફ્રુટ',
     image: '/images/menu/dryfruit-thickshake.png',
-    ingredients: [],
   },
   {
     id: 'm-01-056',
@@ -588,7 +531,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'સ્ટ્રોબેરી + મેંગો',
     image: '/images/menu/dryfruit-thickshake.png',
-    ingredients: [],
   },
   {
     id: 'm-01-057',
@@ -598,7 +540,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'સ્ટ્રોબેરી',
     image: '/images/menu/dryfruit-thickshake.png',
-    ingredients: [],
   },
   {
     id: 'm-01-058',
@@ -608,7 +549,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'ઠંડાઈ',
     image: '/images/menu/dryfruit-thickshake.png',
-    ingredients: [],
   },
   {
     id: 'm-02-001',
@@ -618,7 +558,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: '૧ લિટર કોલ્ડ કોકો',
     image: '/images/menu/cold-coco.png',
-    ingredients: [],
   },
   {
     id: 'm-02-002',
@@ -628,7 +567,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'કોકો ક્રન્ચ',
     image: '/images/menu/cold-coco.png',
-    ingredients: [],
   },
   {
     id: 'm-02-003',
@@ -638,7 +576,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'કોકો વિથ ચોકલેટ ચીપ્સ',
     image: '/images/menu/cold-coco.png',
-    ingredients: [],
   },
   {
     id: 'm-02-004',
@@ -648,7 +585,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'કોકો વિથ સોફ્ટી ક્રિમ',
     image: '/images/menu/cold-coco.png',
-    ingredients: [],
   },
   {
     id: 'm-02-005',
@@ -658,7 +594,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'કાજુ કોકો',
     image: '/images/menu/cold-coco.png',
-    ingredients: [],
   },
   {
     id: 'm-02-006',
@@ -668,7 +603,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'કીટકેટ કોકો',
     image: '/images/menu/cold-coco.png',
-    ingredients: [],
   },
   {
     id: 'm-02-007',
@@ -678,7 +612,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'ક્રિધા કોકો',
     image: '/images/menu/cold-coco.png',
-    ingredients: [],
   },
   {
     id: 'm-03-001',
@@ -688,7 +621,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'બીસ્કોફ',
     image: '/images/menu/classic-shake.png',
-    ingredients: [],
   },
   {
     id: 'm-03-002',
@@ -698,7 +630,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'ચોકો બ્લાસ્ટ',
     image: '/images/menu/classic-shake.png',
-    ingredients: [],
   },
   {
     id: 'm-03-003',
@@ -708,7 +639,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'કાજુ ચોકલેટ કુનાફા',
     image: '/images/menu/classic-shake.png',
-    ingredients: [],
   },
   {
     id: 'm-03-004',
@@ -718,7 +648,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'લંડન બ્રાઉની શેક',
     image: '/images/menu/classic-shake.png',
-    ingredients: [],
   },
   {
     id: 'm-03-005',
@@ -728,7 +657,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'ન્યુટેલા બીસ્કોફ',
     image: '/images/menu/classic-shake.png',
-    ingredients: [],
   },
   {
     id: 'm-03-006',
@@ -738,7 +666,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'પીસ્તાચીયો',
     image: '/images/menu/classic-shake.png',
-    ingredients: [],
   },
   {
     id: 'm-03-007',
@@ -748,7 +675,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'પીસ્તાચીયો વીથ કુનાફા',
     image: '/images/menu/classic-shake.png',
-    ingredients: [],
   },
   {
     id: 'm-03-008',
@@ -758,7 +684,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'રેડ વેલ્વેટ',
     image: '/images/menu/classic-shake.png',
-    ingredients: [],
   },
   {
     id: 'm-04-001',
@@ -768,7 +693,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'બીસ્કોફ',
     image: '/images/menu/fruit-milkshake.png',
-    ingredients: [],
   },
   {
     id: 'm-04-002',
@@ -778,7 +702,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'બ્લુબેરી',
     image: '/images/menu/fruit-milkshake.png',
-    ingredients: [],
   },
   {
     id: 'm-04-003',
@@ -788,7 +711,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'બટર સ્કોચ',
     image: '/images/menu/fruit-milkshake.png',
-    ingredients: [],
   },
   {
     id: 'm-04-004',
@@ -798,7 +720,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'ચીકુ ચોકલેટ',
     image: '/images/menu/fruit-milkshake.png',
-    ingredients: [],
   },
   {
     id: 'm-04-005',
@@ -808,7 +729,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'ચીકુ (સીઝનેબલ)',
     image: '/images/menu/fruit-milkshake.png',
-    ingredients: [],
   },
   {
     id: 'm-04-006',
@@ -818,7 +738,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'ચીલીંગ ચોકલેટ',
     image: '/images/menu/fruit-milkshake.png',
-    ingredients: [],
   },
   {
     id: 'm-04-007',
@@ -828,7 +747,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'ચોકો બ્રાઉની',
     image: '/images/menu/fruit-milkshake.png',
-    ingredients: [],
   },
   {
     id: 'm-04-008',
@@ -838,7 +756,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'ચોકો કોફી',
     image: '/images/menu/fruit-milkshake.png',
-    ingredients: [],
   },
   {
     id: 'm-04-009',
@@ -848,7 +765,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'કાજુ અંજીર',
     image: '/images/menu/fruit-milkshake.png',
-    ingredients: [],
   },
   {
     id: 'm-04-010',
@@ -858,7 +774,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'કાજુ બદામ અંજીર',
     image: '/images/menu/fruit-milkshake.png',
-    ingredients: [],
   },
   {
     id: 'm-04-011',
@@ -868,7 +783,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'કાજુ ગુલકંદ',
     image: '/images/menu/fruit-milkshake.png',
-    ingredients: [],
   },
   {
     id: 'm-04-012',
@@ -878,7 +792,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'કાજુમેંગો (સીઝનેબલ)',
     image: '/images/menu/fruit-milkshake.png',
-    ingredients: [],
   },
   {
     id: 'm-04-013',
@@ -888,7 +801,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'કીટકેટ',
     image: '/images/menu/fruit-milkshake.png',
-    ingredients: [],
   },
   {
     id: 'm-04-014',
@@ -898,7 +810,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'ન્યુટેલા',
     image: '/images/menu/fruit-milkshake.png',
-    ingredients: [],
   },
   {
     id: 'm-04-015',
@@ -908,7 +819,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'ઓરીયો',
     image: '/images/menu/fruit-milkshake.png',
-    ingredients: [],
   },
   {
     id: 'm-04-016',
@@ -918,7 +828,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'પીસ્તાચીયો',
     image: '/images/menu/fruit-milkshake.png',
-    ingredients: [],
   },
   {
     id: 'm-04-017',
@@ -928,7 +837,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'સીતાફળ (સીઝનેબલ)',
     image: '/images/menu/fruit-milkshake.png',
-    ingredients: [],
   },
   {
     id: 'm-04-018',
@@ -938,7 +846,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'સ્ટ્રોબેરી',
     image: '/images/menu/fruit-milkshake.png',
-    ingredients: [],
   },
   {
     id: 'm-04-019',
@@ -948,7 +855,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'વેનિલા',
     image: '/images/menu/fruit-milkshake.png',
-    ingredients: [],
   },
   {
     id: 'm-05-001',
@@ -958,7 +864,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: false,
     description: '',
     image: '/images/menu/softy.png',
-    ingredients: [],
   },
   {
     id: 'm-05-002',
@@ -968,7 +873,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: false,
     description: '',
     image: '/images/menu/softy.png',
-    ingredients: [],
   },
   {
     id: 'm-05-003',
@@ -978,7 +882,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'ચોકલેટ',
     image: '/images/menu/softy.png',
-    ingredients: [],
   },
   {
     id: 'm-05-004',
@@ -988,7 +891,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'વેનીલા-ચોકલેટ',
     image: '/images/menu/softy.png',
-    ingredients: [],
   },
   {
     id: 'm-05-005',
@@ -998,7 +900,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'વેનીલા',
     image: '/images/menu/softy.png',
-    ingredients: [],
   },
   {
     id: 'm-06-001',
@@ -1008,7 +909,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'ડાર્ક ચોકલેટ (કપ)',
     image: '/images/menu/gelato.png',
-    ingredients: [],
   },
   {
     id: 'm-06-002',
@@ -1018,7 +918,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'દુબઈ ત્રીપલ ચોકલેટ (કપ)',
     image: '/images/menu/gelato.png',
-    ingredients: [],
   },
   {
     id: 'm-06-003',
@@ -1028,7 +927,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'જામુન (કપ)',
     image: '/images/menu/gelato.png',
-    ingredients: [],
   },
   {
     id: 'm-06-004',
@@ -1038,7 +936,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'હની અંજીર (કપ)',
     image: '/images/menu/gelato.png',
-    ingredients: [],
   },
   {
     id: 'm-06-005',
@@ -1048,7 +945,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: false,
     description: '',
     image: '/images/menu/gelato.png',
-    ingredients: [],
   },
   {
     id: 'm-06-006',
@@ -1058,7 +954,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: false,
     description: '',
     image: '/images/menu/gelato.png',
-    ingredients: [],
   },
   {
     id: 'm-06-007',
@@ -1068,7 +963,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: false,
     description: '',
     image: '/images/menu/gelato.png',
-    ingredients: [],
   },
   {
     id: 'm-06-008',
@@ -1078,7 +972,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: false,
     description: '',
     image: '/images/menu/gelato.png',
-    ingredients: [],
   },
   {
     id: 'm-06-009',
@@ -1088,7 +981,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: false,
     description: '',
     image: '/images/menu/gelato.png',
-    ingredients: [],
   },
   {
     id: 'm-06-010',
@@ -1098,7 +990,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'ન્યુટેલા બિસ્કોફ (કપ)',
     image: '/images/menu/gelato.png',
-    ingredients: [],
   },
   {
     id: 'm-06-011',
@@ -1108,7 +999,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'રેડ વેલ્વેટ (કપ)',
     image: '/images/menu/gelato.png',
-    ingredients: [],
   },
   {
     id: 'm-06-012',
@@ -1118,7 +1008,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'સીઝનલ સ્પે. (કપ)',
     image: '/images/menu/gelato.png',
-    ingredients: [],
   },
   {
     id: 'm-06-013',
@@ -1128,7 +1017,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'સ્પે. ડ્રાયફ્રુટ (કપ)',
     image: '/images/menu/gelato.png',
-    ingredients: [],
   },
   {
     id: 'm-06-014',
@@ -1138,7 +1026,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'ન્યુટેલા બિસ્કોફ (૧ લીટર)',
     image: '/images/menu/gelato.png',
-    ingredients: [],
   },
   {
     id: 'm-06-015',
@@ -1148,7 +1035,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'હની અંજીર (૧ લીટર)',
     image: '/images/menu/gelato.png',
-    ingredients: [],
   },
   {
     id: 'm-06-016',
@@ -1158,7 +1044,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'ડાર્ક ચોકલેટ (૧ લીટર)',
     image: '/images/menu/gelato.png',
-    ingredients: [],
   },
   {
     id: 'm-06-017',
@@ -1168,7 +1053,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'દુબઈ ત્રીપલ ચોકલેટ (૧ લીટર)',
     image: '/images/menu/gelato.png',
-    ingredients: [],
   },
   {
     id: 'm-06-018',
@@ -1178,7 +1062,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'જામુન (૧ લીટર)',
     image: '/images/menu/gelato.png',
-    ingredients: [],
   },
   {
     id: 'm-06-019',
@@ -1188,7 +1071,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'રેડ વેલ્વેટ (૧ લીટર)',
     image: '/images/menu/gelato.png',
-    ingredients: [],
   },
   {
     id: 'm-06-020',
@@ -1198,7 +1080,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'સ્પે. ડ્રાયફ્રુટ (૧ લીટર)',
     image: '/images/menu/gelato.png',
-    ingredients: [],
   },
   {
     id: 'm-06-021',
@@ -1208,7 +1089,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'સીઝનલ સ્પે. (૧ લીટર)',
     image: '/images/menu/gelato.png',
-    ingredients: [],
   },
   {
     id: 'm-07-001',
@@ -1218,7 +1098,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'કેપુચીનો',
     image: '/images/menu/coffee.png',
-    ingredients: [],
   },
   {
     id: 'm-07-002',
@@ -1228,7 +1107,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: '3 Espresso Shots + 2 Tonic Water (Schweppes)',
     image: '/images/menu/combo-offer.png',
-    ingredients: [],
   },
   {
     id: 'm-07-003',
@@ -1238,7 +1116,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'એસ્પ્રેસો ટોનિક',
     image: '/images/menu/coffee.png',
-    ingredients: [],
   },
   {
     id: 'm-07-004',
@@ -1248,7 +1125,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: '2 Espresso Shots + 2 Tonic Water (Schweppes)',
     image: '/images/menu/combo-offer.png',
-    ingredients: [],
   },
   {
     id: 'm-07-005',
@@ -1258,7 +1134,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'હેઝલનટ',
     image: '/images/menu/coffee.png',
-    ingredients: [],
   },
   {
     id: 'm-07-006',
@@ -1268,7 +1143,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'આઇસ અમેરિકાનો',
     image: '/images/menu/coffee.png',
-    ingredients: [],
   },
   {
     id: 'm-07-007',
@@ -1278,7 +1152,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'આઇરિશ',
     image: '/images/menu/coffee.png',
-    ingredients: [],
   },
   {
     id: 'm-07-008',
@@ -1288,7 +1161,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'કોફી મોચા',
     image: '/images/menu/coffee.png',
-    ingredients: [],
   },
   {
     id: 'm-07-009',
@@ -1298,7 +1170,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: false,
     description: '',
     image: '/images/menu/coffee.png',
-    ingredients: [],
   },
   {
     id: 'm-07-010',
@@ -1308,7 +1179,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'સ્પે. કોલ્ડ કોફી',
     image: '/images/menu/coffee.png',
-    ingredients: [],
   },
   {
     id: 'm-07-011',
@@ -1318,7 +1188,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'વેનીલા',
     image: '/images/menu/coffee.png',
-    ingredients: [],
   },
   {
     id: 'm-08-001',
@@ -1328,7 +1197,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'મોસંબી',
     image: '/images/menu/fresh-juice.png',
-    ingredients: [],
   },
   {
     id: 'm-08-002',
@@ -1338,7 +1206,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'પાઈનેપલ',
     image: '/images/menu/fresh-juice.png',
-    ingredients: [],
   },
   {
     id: 'm-09-001',
@@ -1348,7 +1215,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'ક્રેનબેરી',
     image: '/images/menu/mojito.png',
-    ingredients: [],
   },
   {
     id: 'm-09-002',
@@ -1358,7 +1224,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'લેવેન્ડર',
     image: '/images/menu/mojito.png',
-    ingredients: [],
   },
   {
     id: 'm-09-003',
@@ -1368,7 +1233,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'લેમન',
     image: '/images/menu/mojito.png',
-    ingredients: [],
   },
   {
     id: 'm-09-004',
@@ -1378,7 +1242,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'મિન્ટ',
     image: '/images/menu/mojito.png',
-    ingredients: [],
   },
   {
     id: 'm-09-005',
@@ -1388,7 +1251,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'પીચ',
     image: '/images/menu/mojito.png',
-    ingredients: [],
   },
   {
     id: 'm-09-006',
@@ -1398,7 +1260,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'પીના કોલાડા',
     image: '/images/menu/mojito.png',
-    ingredients: [],
   },
   {
     id: 'm-10-001',
@@ -1408,7 +1269,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'બ્લુબેરી',
     image: '/images/menu/tea.png',
-    ingredients: [],
   },
   {
     id: 'm-10-002',
@@ -1418,7 +1278,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'લેમન',
     image: '/images/menu/tea.png',
-    ingredients: [],
   },
   {
     id: 'm-10-003',
@@ -1428,7 +1287,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'પીચ',
     image: '/images/menu/tea.png',
-    ingredients: [],
   },
   {
     id: 'm-10-004',
@@ -1438,7 +1296,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'વોટરમેલન',
     image: '/images/menu/tea.png',
-    ingredients: [],
   },
   {
     id: 'm-11-001',
@@ -1448,7 +1305,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'એવોકાડો કટ અને ચીઝ બોલ સલાડ',
     image: '/images/menu/food.png',
-    ingredients: [],
   },
   {
     id: 'm-11-002',
@@ -1458,7 +1314,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'બીટરૂટ સલાડ',
     image: '/images/menu/food.png',
-    ingredients: [],
   },
   {
     id: 'm-11-003',
@@ -1468,7 +1323,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'બર્ગર સલાડ',
     image: '/images/menu/food.png',
-    ingredients: [],
   },
   {
     id: 'm-11-004',
@@ -1478,7 +1332,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'સીઝર સલાડ',
     image: '/images/menu/food.png',
-    ingredients: [],
   },
   {
     id: 'm-11-005',
@@ -1488,7 +1341,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'ગ્રીક સલાડ',
     image: '/images/menu/food.png',
-    ingredients: [],
   },
   {
     id: 'm-11-006',
@@ -1498,7 +1350,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'ઓલ્ડ સ્કૂલ પિકનિક સલાડ',
     image: '/images/menu/food.png',
-    ingredients: [],
   },
   {
     id: 'm-11-007',
@@ -1508,7 +1359,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'પ્રોટીન સલાડ',
     image: '/images/menu/food.png',
-    ingredients: [],
   },
   {
     id: 'm-12-001',
@@ -1518,7 +1368,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'અરાબીઆતા પાસ્તા (સ્પાઈસી)',
     image: '/images/menu/food.png',
-    ingredients: [],
   },
   {
     id: 'm-12-002',
@@ -1528,7 +1377,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'બ્રેડ બટર',
     image: '/images/menu/food.png',
-    ingredients: [],
   },
   {
     id: 'm-12-003',
@@ -1538,7 +1386,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'ચીઝ બોલ્સ',
     image: '/images/menu/food.png',
-    ingredients: [],
   },
   {
     id: 'm-12-004',
@@ -1548,7 +1395,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'ચીઝ બ્રેડ બટર',
     image: '/images/menu/food.png',
-    ingredients: [],
   },
   {
     id: 'm-12-005',
@@ -1558,7 +1404,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'ચીઝ ગ્રીલ સેન્ડવીચ',
     image: '/images/menu/food.png',
-    ingredients: [],
   },
   {
     id: 'm-12-006',
@@ -1568,7 +1413,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'ચોકલેટ સેન્ડવીચ',
     image: '/images/menu/food.png',
-    ingredients: [],
   },
   {
     id: 'm-12-007',
@@ -1578,7 +1422,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'ક્લાસિક વેજીટેબલ બર્ગર',
     image: '/images/menu/food.png',
-    ingredients: [],
   },
   {
     id: 'm-12-008',
@@ -1588,7 +1431,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: '૨ એસ્પ્રેસો ટોનિક + ૧ ફ્રેન્ચ ફ્રાઈસ + ૧ વેજ ચીઝ ગ્રીલ સેન્ડવીચ',
     image: '/images/menu/combo-offer.png',
-    ingredients: [],
   },
   {
     id: 'm-12-009',
@@ -1598,7 +1440,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: '1 Espresso Tonic + 1 French Fries + 1 Veg Chizz Grill',
     image: '/images/menu/combo-offer.png',
-    ingredients: [],
   },
   {
     id: 'm-12-010',
@@ -1608,7 +1449,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: '1 Espresso Tonic + 1 Veg Cheese Grill Sandwich',
     image: '/images/menu/combo-offer.png',
-    ingredients: [],
   },
   {
     id: 'm-12-011',
@@ -1618,7 +1458,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: '1 Cold Coffee + 1 French Fries + 1 Veg Cheese Grill Sandwich',
     image: '/images/menu/combo-offer.png',
-    ingredients: [],
   },
   {
     id: 'm-12-012',
@@ -1628,7 +1467,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'કોટન ચીઝ બર્ગર',
     image: '/images/menu/food.png',
-    ingredients: [],
   },
   {
     id: 'm-12-013',
@@ -1638,7 +1476,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: false,
     description: '',
     image: '/images/menu/food.png',
-    ingredients: [],
   },
   {
     id: 'm-12-014',
@@ -1648,7 +1485,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'ફ્રાય મોમોસ (6 નંગ)',
     image: '/images/menu/food.png',
-    ingredients: [],
   },
   {
     id: 'm-12-015',
@@ -1658,7 +1494,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'ગાર્લિક બ્રેડ',
     image: '/images/menu/food.png',
-    ingredients: [],
   },
   {
     id: 'm-12-016',
@@ -1668,7 +1503,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'નાચોસ',
     image: '/images/menu/food.png',
-    ingredients: [],
   },
   {
     id: 'm-12-017',
@@ -1678,7 +1512,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'પેરી પેરી ફ્રેન્ચ ફ્રાઈસ',
     image: '/images/menu/food.png',
-    ingredients: [],
   },
   {
     id: 'm-12-018',
@@ -1688,7 +1521,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'પિંક સોસ પાસ્તા (ક્રીમી અને સ્પાઈસી)',
     image: '/images/menu/food.png',
-    ingredients: [],
   },
   {
     id: 'm-12-019',
@@ -1698,7 +1530,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'સોલ્ટેડ ફ્રેન્ચ ફ્રાઈસ',
     image: '/images/menu/food.png',
-    ingredients: [],
   },
   {
     id: 'm-12-020',
@@ -1708,7 +1539,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'વેજ. સેન્ડવીચ',
     image: '/images/menu/food.png',
-    ingredients: [],
   },
   {
     id: 'm-12-021',
@@ -1718,7 +1548,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'વેજ. ટોસ્ટ સેન્ડવીચ',
     image: '/images/menu/food.png',
-    ingredients: [],
   },
   {
     id: 'm-12-022',
@@ -1728,7 +1557,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'વ્હાઇટ સોસ પાસ્તા (ક્રીમી)',
     image: '/images/menu/food.png',
-    ingredients: [],
   },
   {
     id: 'm-13-023',
@@ -1738,7 +1566,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: '૨ એસ્પ્રેસો ટોનિક + ૧ ફ્રેન્ચ ફ્રાઈસ',
     image: '/images/menu/combo-offer.png',
-    ingredients: [],
   },
   {
     id: 'm-13-001',
@@ -1748,7 +1575,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: false,
     description: '',
     image: '/images/menu/brownie.png',
-    ingredients: [],
   },
   {
     id: 'm-13-002',
@@ -1758,7 +1584,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: false,
     description: '',
     image: '/images/menu/brownie.png',
-    ingredients: [],
   },
   {
     id: 'm-13-003',
@@ -1768,7 +1593,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: false,
     description: '',
     image: '/images/menu/brownie.png',
-    ingredients: [],
   },
   {
     id: 'm-13-004',
@@ -1778,7 +1602,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'હોટ ચોકલેટ',
     image: '/images/menu/brownie.png',
-    ingredients: [],
   },
   {
     id: 'm-13-005',
@@ -1788,7 +1611,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'હોટ કોફી',
     image: '/images/menu/brownie.png',
-    ingredients: [],
   },
   {
     id: 'm-13-006',
@@ -1798,7 +1620,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'સિઝલિંગ બ્રાઉની',
     image: '/images/menu/brownie.png',
-    ingredients: [],
   },
   {
     id: 'm-14-001',
@@ -1808,7 +1629,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: false,
     description: '',
     image: '/images/menu/food.png',
-    ingredients: [],
   },
   {
     id: 'm-14-002',
@@ -1818,7 +1638,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: false,
     description: '',
     image: '/images/menu/food.png',
-    ingredients: [],
   },
   {
     id: 'm-14-003',
@@ -1828,7 +1647,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: false,
     description: '',
     image: '/images/menu/food.png',
-    ingredients: [],
   },
   {
     id: 'm-14-004',
@@ -1838,7 +1656,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: false,
     description: '',
     image: '/images/menu/food.png',
-    ingredients: [],
   },
   {
     id: 'm-14-005',
@@ -1848,7 +1665,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: false,
     description: '',
     image: '/images/menu/food.png',
-    ingredients: [],
   },
   {
     id: 'm-14-006',
@@ -1858,7 +1674,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: false,
     description: '',
     image: '/images/menu/food.png',
-    ingredients: [],
   },
   {
     id: 'm-14-007',
@@ -1868,7 +1683,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: false,
     description: '',
     image: '/images/menu/food.png',
-    ingredients: [],
   },
   {
     id: 'm-14-008',
@@ -1878,7 +1692,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: false,
     description: '',
     image: '/images/menu/food.png',
-    ingredients: [],
   },
   {
     id: 'm-14-009',
@@ -1888,7 +1701,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: false,
     description: '',
     image: '/images/menu/food.png',
-    ingredients: [],
   },
   {
     id: 'm-15-001',
@@ -1898,7 +1710,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'બટેકા વેફર',
     image: '/images/menu/farali.png',
-    ingredients: [],
   },
   {
     id: 'm-15-002',
@@ -1908,7 +1719,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'દહીં',
     image: '/images/menu/farali.png',
-    ingredients: [],
   },
   {
     id: 'm-15-003',
@@ -1918,7 +1728,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'ડ્રાયફ્રુટ મિલ્કશેક',
     image: '/images/menu/farali.png',
-    ingredients: [],
   },
   {
     id: 'm-15-004',
@@ -1928,7 +1737,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'ડ્રાયફ્રુટ થીક શેક',
     image: '/images/menu/farali.png',
-    ingredients: [],
   },
   {
     id: 'm-15-005',
@@ -1938,7 +1746,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'ફરાળી ભેળ',
     image: '/images/menu/farali.png',
-    ingredients: [],
   },
   {
     id: 'm-15-006',
@@ -1948,7 +1755,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'ફરાળી ડિશ',
     image: '/images/menu/farali.png',
-    ingredients: [],
   },
   {
     id: 'm-15-007',
@@ -1958,7 +1764,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'ફરાળી ફ્રેન્ચ ફ્રાઇસ',
     image: '/images/menu/farali.png',
-    ingredients: [],
   },
   {
     id: 'm-15-008',
@@ -1968,7 +1773,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'ફરાળી પેટીસ',
     image: '/images/menu/farali.png',
-    ingredients: [],
   },
   {
     id: 'm-15-009',
@@ -1978,7 +1782,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'ફ્રેશ જ્યુસ',
     image: '/images/menu/farali.png',
-    ingredients: [],
   },
   {
     id: 'm-15-010',
@@ -1988,7 +1791,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'કેળા વેફર',
     image: '/images/menu/farali.png',
-    ingredients: [],
   },
   {
     id: 'm-15-011',
@@ -1998,7 +1800,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'સાબુદાણા ખીચડી',
     image: '/images/menu/farali.png',
-    ingredients: [],
   },
   {
     id: 'm-15-012',
@@ -2008,7 +1809,6 @@ export const INITIAL_MENU: MenuItem[] = [
     available: true,
     description: 'સાબુદાણા ટિક્કી',
     image: '/images/menu/farali.png',
-    ingredients: [],
   },
 ];
 
@@ -2044,251 +1844,3 @@ export function generateSampleHistory(): Order[] {
 }
 
 export const INITIAL_EXPENSES: Expense[] = [];
-
-export const INITIAL_STOCK_USAGE_LOGS: MaterialUsageRecord[] = [];
-
-export const INITIAL_STAFF_MEMBERS: StaffMember[] = [
-  {
-    id: 'staff-1',
-    name: 'Rahul Sharma',
-    role: 'Waiter',
-    monthlySalary: 18000,
-    salaryDateDay: 30,
-    salaryDateDisplay: '30 Sep',
-    currentPeriod: 'Sep 2026',
-    joiningDate: '12 Jan 2025',
-    phone: '+91 98765 43211',
-    status: 'Active',
-  },
-  {
-    id: 'staff-2',
-    name: 'Amit Kumar',
-    role: 'Kitchen',
-    monthlySalary: 22000,
-    salaryDateDay: 30,
-    salaryDateDisplay: '30 Sep',
-    currentPeriod: 'Sep 2026',
-    joiningDate: '01 Feb 2025',
-    phone: '+91 98765 43213',
-    status: 'Active',
-  },
-  {
-    id: 'staff-3',
-    name: 'Priya Patel',
-    role: 'Waiter',
-    monthlySalary: 20000,
-    salaryDateDay: 30,
-    salaryDateDisplay: '30 Sep',
-    currentPeriod: 'Sep 2026',
-    joiningDate: '15 Mar 2025',
-    phone: '+91 98765 43212',
-    status: 'Active',
-  },
-  {
-    id: 'staff-4',
-    name: 'Vikram Joshi',
-    role: 'Kitchen',
-    monthlySalary: 25000,
-    salaryDateDay: 30,
-    salaryDateDisplay: '30 Sep',
-    currentPeriod: 'Sep 2026',
-    joiningDate: '10 Nov 2024',
-    phone: '+91 98765 43214',
-    status: 'Active',
-  },
-  {
-    id: 'staff-5',
-    name: 'Suresh Verma',
-    role: 'Other Staff',
-    monthlySalary: 16000,
-    salaryDateDay: 30,
-    salaryDateDisplay: '30 Sep',
-    currentPeriod: 'Sep 2026',
-    joiningDate: '20 Apr 2025',
-    phone: '+91 98765 43215',
-    status: 'Active',
-  },
-  {
-    id: 'staff-6',
-    name: 'Neha Gupta',
-    role: 'Waiter',
-    monthlySalary: 19000,
-    salaryDateDay: 30,
-    salaryDateDisplay: '30 Sep',
-    currentPeriod: 'Sep 2026',
-    joiningDate: '05 May 2025',
-    phone: '+91 98765 43216',
-    status: 'Active',
-  },
-  {
-    id: 'staff-7',
-    name: 'Deepak Rao',
-    role: 'Other Staff',
-    monthlySalary: 15000,
-    salaryDateDay: 30,
-    salaryDateDisplay: '30 Sep',
-    currentPeriod: 'Sep 2026',
-    joiningDate: '12 Jun 2025',
-    phone: '+91 98765 43217',
-    status: 'Active',
-  },
-  {
-    id: 'staff-8',
-    name: 'Manish Mehra',
-    role: 'Admin',
-    monthlySalary: 45000,
-    salaryDateDay: 30,
-    salaryDateDisplay: '30 Sep',
-    currentPeriod: 'Sep 2026',
-    joiningDate: '01 Oct 2024',
-    phone: '+91 98765 43210',
-    status: 'Active',
-  },
-];
-
-export const INITIAL_UPAAD_RECORDS: UpaadRecord[] = [
-  {
-    id: 'upd-1',
-    staffId: 'staff-1',
-    staffName: 'Rahul Sharma',
-    amount: 2000,
-    date: '10 Sep 2026',
-    note: 'Personal advance',
-    salaryPeriod: 'Sep 2026',
-    createdAt: '2026-09-10T14:30:00Z',
-  },
-  {
-    id: 'upd-2',
-    staffId: 'staff-1',
-    staffName: 'Rahul Sharma',
-    amount: 1000,
-    date: '18 Sep 2026',
-    note: 'Emergency advance',
-    salaryPeriod: 'Sep 2026',
-    createdAt: '2026-09-18T11:15:00Z',
-  },
-  {
-    id: 'upd-3',
-    staffId: 'staff-2',
-    staffName: 'Amit Kumar',
-    amount: 5000,
-    date: '08 Sep 2026',
-    note: 'Home repair advance',
-    salaryPeriod: 'Sep 2026',
-    createdAt: '2026-09-08T16:00:00Z',
-  },
-  {
-    id: 'upd-4',
-    staffId: 'staff-4',
-    staffName: 'Vikram Joshi',
-    amount: 4000,
-    date: '12 Sep 2026',
-    note: 'Medical advance',
-    salaryPeriod: 'Sep 2026',
-    createdAt: '2026-09-12T10:20:00Z',
-  },
-  {
-    id: 'upd-5',
-    staffId: 'staff-5',
-    staffName: 'Suresh Verma',
-    amount: 2000,
-    date: '15 Sep 2026',
-    note: 'Festival advance',
-    salaryPeriod: 'Sep 2026',
-    createdAt: '2026-09-15T15:45:00Z',
-  },
-  {
-    id: 'upd-6',
-    staffId: 'staff-6',
-    staffName: 'Neha Gupta',
-    amount: 3000,
-    date: '14 Sep 2026',
-    note: 'Family function advance',
-    salaryPeriod: 'Sep 2026',
-    createdAt: '2026-09-14T12:00:00Z',
-  },
-  {
-    id: 'upd-7',
-    staffId: 'staff-7',
-    staffName: 'Deepak Rao',
-    amount: 2000,
-    date: '16 Sep 2026',
-    note: 'Personal advance',
-    salaryPeriod: 'Sep 2026',
-    createdAt: '2026-09-16T18:10:00Z',
-  },
-  {
-    id: 'upd-8',
-    staffId: 'staff-8',
-    staffName: 'Manish Mehra',
-    amount: 5000,
-    date: '05 Sep 2026',
-    note: 'Travel advance',
-    salaryPeriod: 'Sep 2026',
-    createdAt: '2026-09-05T09:30:00Z',
-  },
-];
-
-export const INITIAL_SALARY_HISTORY: SalaryPaymentRecord[] = [
-  {
-    id: 'sal-aug-1',
-    staffId: 'staff-1',
-    staffName: 'Rahul Sharma',
-    role: 'Waiter',
-    month: 'Aug 2026',
-    monthlySalary: 18000,
-    totalUpaad: 2000,
-    paidAmount: 16000,
-    paymentMethod: 'UPI',
-    paymentDate: '31 Aug 2026',
-    status: 'Paid',
-    note: 'August 2026 Salary Settled',
-    createdAt: '2026-08-31T17:00:00Z',
-  },
-  {
-    id: 'sal-aug-2',
-    staffId: 'staff-2',
-    staffName: 'Amit Kumar',
-    role: 'Kitchen',
-    month: 'Aug 2026',
-    monthlySalary: 22000,
-    totalUpaad: 3000,
-    paidAmount: 19000,
-    paymentMethod: 'Bank Transfer',
-    paymentDate: '31 Aug 2026',
-    status: 'Paid',
-    note: 'August 2026 Salary Settled',
-    createdAt: '2026-08-31T17:15:00Z',
-  },
-  {
-    id: 'sal-aug-3',
-    staffId: 'staff-3',
-    staffName: 'Priya Patel',
-    role: 'Waiter',
-    month: 'Aug 2026',
-    monthlySalary: 20000,
-    totalUpaad: 0,
-    paidAmount: 20000,
-    paymentMethod: 'Cash',
-    paymentDate: '31 Aug 2026',
-    status: 'Paid',
-    note: 'August 2026 Salary Settled',
-    createdAt: '2026-08-31T17:30:00Z',
-  },
-  {
-    id: 'sal-aug-4',
-    staffId: 'staff-4',
-    staffName: 'Vikram Joshi',
-    role: 'Kitchen',
-    month: 'Aug 2026',
-    monthlySalary: 25000,
-    totalUpaad: 5000,
-    paidAmount: 20000,
-    paymentMethod: 'UPI',
-    paymentDate: '31 Aug 2026',
-    status: 'Paid',
-    note: 'August 2026 Salary Settled',
-    createdAt: '2026-08-31T17:45:00Z',
-  },
-];
-

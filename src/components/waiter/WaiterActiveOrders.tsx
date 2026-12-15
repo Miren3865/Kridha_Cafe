@@ -354,7 +354,6 @@ export const WaiterActiveOrders: React.FC<WaiterActiveOrdersProps> = ({ hideHead
                   <p className="font-bold text-stone-800">
                     ₹{selectedOrderForPayment.total} received via {paymentMethod.toUpperCase()}
                   </p>
-                  <p className="text-[11px] text-stone-400">Inventory ingredients deducted automatically</p>
                 </div>
               </div>
             ) : (

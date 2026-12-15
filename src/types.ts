@@ -44,13 +44,6 @@ export const MENU_CATEGORIES = [
 
 export type MenuItemCategory = 'All' | typeof MENU_CATEGORIES[number];
 
-export interface RecipeIngredient {
-  stockItemId: string;
-  stockItemName: string;
-  amount: number; // e.g. 18 for grams, 150 for ml
-  unit: string;   // 'g', 'ml', 'packs', 'units', 'kg', 'l'
-}
-
 export interface MenuItem {
   id: string;
   name: string;
@@ -59,7 +52,6 @@ export interface MenuItem {
   available: boolean;
   description?: string;
   image?: string;
-  ingredients: RecipeIngredient[];
 }
 
 export interface OrderItem {
@@ -107,63 +99,6 @@ export interface Order {
   paymentMethod?: PaymentMethod;
 }
 
-export interface Material {
-  id: string;
-  name: string;
-  unit: string;
-  minThreshold: number;
-  costPerUnit: number;
-}
-
-export interface StockBalance {
-  id: string; // same as material id
-  materialId: string;
-  available: number;
-  status: 'good' | 'low' | 'out';
-  lastRestocked?: string;
-}
-
-export interface StockItem {
-  id: string;
-  name: string;
-  available: number;
-  unit: string;          // 'L', 'KG', 'Packs', 'Units'
-  minThreshold: number;
-  costPerUnit: number;
-  status: 'good' | 'low' | 'out';
-  lastRestocked?: string;
-}
-
-export interface StockUsageEntry {
-  stockItemId: string;
-  stockItemName: string;
-  amountUsed: number;
-  unit: string;
-}
-
-export interface MaterialUsageRecord {
-  id: string;
-  stockItemId: string;
-  stockItemName: string;
-  amount: number;
-  unit: string;
-  purpose: string;
-  notes?: string;
-  usedAt: string;
-  date: string;
-  loggedBy?: string;
-}
-
-export interface StockAddition {
-  id: string;
-  stockItemId: string;
-  stockItemName: string;
-  quantity: number;
-  unit: string;
-  purchaseCost: number;
-  date: string;
-}
-
 export type ExpenseCategory =
   | 'Rent'
   | 'Electricity'
@@ -188,50 +123,6 @@ export interface CafeNotification {
   targetRole: UserRole | 'all';
   timestamp: string;
   read: boolean;
-}
-
-// Staff Salary & Upaad Management
-export type StaffRole = 'Waiter' | 'Kitchen' | 'Admin' | 'Other Staff';
-export type SalaryStatus = 'Pending' | 'Partially Paid' | 'Paid';
-
-export interface UpaadRecord {
-  id: string;
-  staffId: string;
-  staffName: string;
-  amount: number;
-  date: string; // e.g. '10 Sep 2026'
-  note?: string;
-  salaryPeriod: string; // e.g. 'Sep 2026'
-  createdAt: string;
-}
-
-export interface SalaryPaymentRecord {
-  id: string;
-  staffId: string;
-  staffName: string;
-  role: StaffRole;
-  month: string; // e.g. 'Sep 2026'
-  monthlySalary: number;
-  totalUpaad: number;
-  paidAmount: number;
-  paymentMethod: 'Cash' | 'UPI' | 'Bank Transfer';
-  paymentDate: string;
-  status: 'Paid';
-  note?: string;
-  createdAt: string;
-}
-
-export interface StaffMember {
-  id: string;
-  name: string;
-  role: StaffRole;
-  monthlySalary: number;
-  salaryDateDay: number; // e.g. 30
-  salaryDateDisplay: string; // e.g. '30 Sep'
-  currentPeriod: string; // e.g. 'Sep 2026'
-  joiningDate: string; // e.g. '12 Jan 2025'
-  phone: string;
-  status: 'Active' | 'Inactive';
 }
 
 export interface ApiResponse<T = any> {

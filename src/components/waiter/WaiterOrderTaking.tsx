@@ -38,7 +38,7 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
   onBack,
   onOrderSent,
 }) => {
-  const { menuItems, createOrder, currentUser, stockItems, settings, markOrderPrinted } = useCafe();
+  const { menuItems, createOrder, currentUser, settings, markOrderPrinted } = useCafe();
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   const [selectedCategory, setSelectedCategory] = useState<Category | null>(null); // null = the category boxes
@@ -100,36 +100,6 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
     return [...CATEGORIES.filter((c) => presentCats.has(c)), ...extra];
   }, [menuItems]);
 
-  // Calculate how much of each stock item is currently reserved in the cart
-  const usedStockMap = useMemo(() => {
-    const map: Record<string, number> = {};
-    (Object.values(cart) as OrderItem[]).forEach((cartItem) => {
-      const menuItem = menuItems.find(m => m.id === cartItem.menuItemId || m.name === cartItem.name);
-      if (menuItem && menuItem.ingredients) {
-        menuItem.ingredients.forEach(ing => {
-          map[ing.stockItemId] = (map[ing.stockItemId] || 0) + (ing.amount * cartItem.quantity);
-        });
-      }
-    });
-    return map;
-  }, [cart, menuItems]);
-
-  const getAdditionalAvailable = (menuItem: typeof menuItems[0]) => {
-    if (!menuItem.ingredients || menuItem.ingredients.length === 0) return null;
-    
-    let maxQty = Infinity;
-    for (const ing of menuItem.ingredients) {
-      const stock = stockItems.find((s) => s.id === ing.stockItemId);
-      if (!stock || ing.amount <= 0) return 0;
-      
-      const usedAmount = usedStockMap[ing.stockItemId] || 0;
-      const remainingStock = Math.max(0, stock.available - usedAmount);
-      
-      const possible = Math.floor(remainingStock / ing.amount);
-      if (possible < maxQty) maxQty = possible;
-    }
-    return maxQty === Infinity ? null : maxQty;
-  };
   useModalClose(() => {
     if (showPaymentModal) setShowPaymentModal(false);
     else if (showReviewModal) setShowReviewModal(false);
@@ -469,11 +439,9 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
             <div className="grid grid-cols-[repeat(auto-fill,minmax(min(270px,100%),1fr))] gap-3">
               {filteredItems.map((item) => {
                 const currentQty = cart[item.id]?.quantity || 0;
-                const additionalAvailable = getAdditionalAvailable(item);
                 // Same list as Menu Management: switched-off items are shown but cannot be ordered
                 const isSwitchedOff = !item.available;
-                const isOutOfStock = additionalAvailable !== null && additionalAvailable <= 0 && currentQty === 0;
-                const canAddMore = !isSwitchedOff && (additionalAvailable === null || additionalAvailable > 0);
+                const canAddMore = !isSwitchedOff;
 
                 return (
                   <div
@@ -484,8 +452,6 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
                     className={`bg-white border rounded-xl p-2.5 flex items-center justify-between transition-all gap-3 ${
                       isSwitchedOff
                         ? 'border-stone-200/80 shadow-xs cursor-not-allowed'
-                        : isOutOfStock
-                        ? 'border-red-200 bg-red-50/30 opacity-75 cursor-not-allowed'
                         : currentQty > 0
                         ? 'border-amber-400 ring-2 ring-amber-400/20 bg-amber-50/20 shadow-sm cursor-pointer'
                         : 'border-stone-200/80 shadow-xs hover:shadow-sm hover:border-amber-300 cursor-pointer'
@@ -514,11 +480,6 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
                           {isSwitchedOff && (
                             <span className="text-[10px] px-1.5 py-0.5 rounded-sm font-bold bg-stone-100 text-stone-500">
                               Out of Stock
-                            </span>
-                          )}
-                          {!isSwitchedOff && additionalAvailable !== null && (
-                            <span className={`text-[10px] px-1.5 py-0.5 rounded-sm font-bold ${additionalAvailable > 0 ? 'bg-amber-100 text-amber-800' : currentQty > 0 ? 'bg-orange-100 text-orange-800' : 'bg-red-100 text-red-800'}`}>
-                              {additionalAvailable > 0 ? `${additionalAvailable} left` : currentQty > 0 ? 'Limit' : 'Out'}
                             </span>
                           )}
                         </div>
