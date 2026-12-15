@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useCafe } from '../../context/CafeContext';
 import { Order, OrderItem, PaymentMethod } from '../../types';
-import { getOrderItemImage } from '../../utils/menuImages';
+import { getOrderItemImage, lightImage } from '../../utils/menuImages';
 import {
   CheckCircle2,
   Clock,
@@ -31,6 +31,9 @@ interface WaiterActiveOrdersProps {
   onSelectTableForOrder?: (tableId: string) => void;
   hideHeader?: boolean;
 }
+
+/** Orders with more items than this scroll inside their card. */
+const VISIBLE_ITEMS = 4;
 
 interface ItemRemovalTarget {
   orderId: string;
@@ -116,13 +119,13 @@ export const WaiterActiveOrders: React.FC<WaiterActiveOrdersProps> = ({ hideHead
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 items-start">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,24rem),1fr))] gap-4">
             {activeOrders.map((order) => {
               return (
                 <div
                   key={order.id}
                   id={`order-card-${order.orderNumber.replace('#', '')}`}
-                  className="bg-white rounded-2xl border border-amber-200 transition-all shadow-xs p-4 sm:p-5"
+                  className="bg-white rounded-2xl border border-amber-200 transition-all shadow-xs p-4 sm:p-5 flex flex-col min-w-0"
                 >
                   {/* Card Header */}
                   <div className="flex items-start justify-between pb-3 border-b border-stone-100">
@@ -218,11 +221,16 @@ export const WaiterActiveOrders: React.FC<WaiterActiveOrdersProps> = ({ hideHead
                     </div>
                   </div>
 
-                  {/* Order Items List */}
-                  <div className="py-3 space-y-1.5 text-xs sm:text-sm">
+                  {/* Order Items List: long orders scroll inside the card, so every card keeps a similar size */}
+                  {order.items.length > VISIBLE_ITEMS && (
+                    <p className="pt-2.5 text-[11px] font-bold text-amber-800">
+                      {order.items.length} items in this order, scroll to see all
+                    </p>
+                  )}
+                  <div className="py-3 space-y-2 text-xs sm:text-sm max-h-[14.5rem] overflow-y-auto pr-1">
                     {order.items.map((item, idx) => (
-                      <div key={idx} className={`flex items-center justify-between group gap-2 text-stone-800 ${item.served ? 'opacity-60' : ''}`}>
-                        <div className="flex items-center gap-x-2.5 gap-y-1.5 flex-1 flex-wrap">
+                      <div key={idx} className={`flex items-center justify-between group gap-3 text-stone-800 ${item.served ? 'opacity-60' : ''}`}>
+                        <div className="flex items-center gap-2.5 flex-1 min-w-0">
                           <button 
                             onClick={(e) => { 
                               e.stopPropagation(); 
@@ -240,27 +248,29 @@ export const WaiterActiveOrders: React.FC<WaiterActiveOrdersProps> = ({ hideHead
                           <span className={`w-6 h-6 shrink-0 rounded-md border flex items-center justify-center font-bold text-xs ${item.served ? 'bg-stone-50 border-stone-200 text-stone-400' : 'bg-stone-100 border-stone-200 text-stone-700'}`}>
                             {item.quantity}×
                           </span>
-                          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-white border border-stone-200 p-0.5 shrink-0 flex items-center justify-center shadow-2xs overflow-hidden">
+                          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl border border-stone-200 shrink-0 overflow-hidden">
                             <img
-                              src={getOrderItemImage(item, menuItems)}
+                              src={lightImage(getOrderItemImage(item, menuItems))}
                               alt={item.name}
-                              className="max-h-full max-w-full object-contain"
+                              className="w-full h-full object-cover"
                               loading="lazy"
                             />
                           </div>
-                          <span className={`font-semibold ${item.served ? 'line-through text-stone-500' : ''}`}>{item.name}</span>
+                          <div className="min-w-0 flex-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+                          <span className={`font-semibold leading-snug break-words min-w-0 ${item.served ? 'line-through text-stone-500' : ''}`}>{item.name}</span>
                           {!item.served && (item.servedCount || 0) > 0 && (
                             <span className="text-[9px] font-bold text-indigo-600 bg-indigo-50 border border-indigo-200 px-1.5 py-0.5 rounded-full shrink-0 whitespace-nowrap">
                               {item.servedCount}/{item.quantity} Served
                             </span>
                           )}
                           {item.notes && (
-                            <span className="text-[10px] text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200 shrink-0">
+                            <span className="text-[10px] text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200 break-words min-w-0">
                               {item.notes}
                             </span>
                           )}
+                          </div>
                         </div>
-                        <div className="flex items-center space-x-3 shrink-0 ml-1 mt-0.5 sm:mt-0">
+                        <div className="flex items-center space-x-3 shrink-0">
                           <span className="text-stone-700 font-bold whitespace-nowrap">
                             ₹{item.price * item.quantity}
                           </span>
@@ -299,7 +309,7 @@ export const WaiterActiveOrders: React.FC<WaiterActiveOrdersProps> = ({ hideHead
                   </div>
 
                   {/* Action Bar */}
-                  <div className="pt-3 border-t border-stone-100 flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3">
+                  <div className="mt-auto pt-3 border-t border-stone-100 flex flex-col gap-3">
                     <div className="flex items-center space-x-2">
                       <span className="text-[11px] text-stone-400 uppercase tracking-wider font-semibold">
                         Total Bill:
@@ -327,7 +337,7 @@ export const WaiterActiveOrders: React.FC<WaiterActiveOrdersProps> = ({ hideHead
                       <button
                         id={`serve-table-btn-${order.orderNumber.replace('#', '')}`}
                         onClick={() => handleServeOrderClick(order)}
-                        className="w-full sm:w-auto px-4 py-2 rounded-xl font-extrabold text-xs sm:text-sm whitespace-nowrap bg-emerald-600 hover:bg-emerald-700 text-white shadow-md shadow-emerald-600/30 flex items-center justify-center space-x-2 transition-all active:scale-95 cursor-pointer"
+                        className="flex-1 min-w-0 px-4 py-2 rounded-xl font-extrabold text-xs sm:text-sm whitespace-nowrap bg-emerald-600 hover:bg-emerald-700 text-white shadow-md shadow-emerald-600/30 flex items-center justify-center space-x-2 transition-all active:scale-95 cursor-pointer"
                       >
                         <Utensils className="w-4 h-4" />
                         <span>Serve to {order.tableNumber}</span>
