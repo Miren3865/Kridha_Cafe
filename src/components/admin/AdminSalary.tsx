@@ -27,6 +27,25 @@ import {
 } from 'lucide-react';
 import { CustomSelect } from '../common/CustomSelect';
 import { useModalClose } from '../../hooks/useModalClose';
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** '30 Dec' */
+const shortDate = (d: Date) => `${d.getDate()} ${MONTHS[d.getMonth()]}`;
+/** '05 Dec 2026' */
+const longDate = (d: Date) => `${String(d.getDate()).padStart(2, '0')} ${periodOf(d)}`;
+/** 'Dec 2026' */
+const periodOf = (d: Date) => `${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+
+/** The next time this day of the month comes round, today included. Short months use their last day. */
+const nextOnDay = (day: number, today = new Date()) => {
+  const inMonth = (offset: number) => {
+    const lastDay = new Date(today.getFullYear(), today.getMonth() + offset + 1, 0).getDate();
+    return new Date(today.getFullYear(), today.getMonth() + offset, Math.min(day, lastDay));
+  };
+  return inMonth(0).getDate() >= today.getDate() ? inMonth(0) : inMonth(1);
+};
+
 // Helper component for inline editable salary
 const EditableSalary: React.FC<{
   staff: StaffMember;
@@ -117,8 +136,8 @@ export const AdminSalary: React.FC = () => {
     name: '',
     role: 'Waiter',
     monthlySalary: '',
-    salaryDateDisplay: '30 Sep',
-    joiningDate: '01 Sep 2026',
+    salaryDateDisplay: '',
+    joiningDate: '',
     phone: '',
     status: 'Active',
   });
@@ -132,7 +151,7 @@ export const AdminSalary: React.FC = () => {
   }>({
     staffId: '',
     amount: '',
-    date: '10 Sep 2026',
+    date: '',
     note: 'Personal advance',
   });
   const [upaadError, setUpaadError] = useState<string | null>(null);
@@ -146,8 +165,8 @@ export const AdminSalary: React.FC = () => {
   }>({
     staffId: '',
     paymentMethod: 'UPI',
-    paymentDate: '30 Sep 2026',
-    note: 'September Salary',
+    paymentDate: '',
+    note: '',
   });
 
   // Helper calculation for staff stats
@@ -190,13 +209,20 @@ export const AdminSalary: React.FC = () => {
       }
     });
 
+    // the earliest coming salary day of the active staff
+    const salaryDays = staffMembers
+      .filter((s) => s.status === 'Active')
+      .map((s) => nextOnDay(parseInt(s.salaryDateDisplay, 10) || s.salaryDateDay || 30))
+      .sort((a, b) => a.getTime() - b.getTime());
+
     return {
       totalStaff,
+      activeStaff: salaryDays.length,
       totalMonthlySalary,
       totalUpaadGiven,
       totalSalaryDue,
       totalSalaryPaid,
-      nextSalaryDate: '30 September',
+      nextSalaryDate: salaryDays.length > 0 ? shortDate(salaryDays[0]) : null,
     };
   }, [staffMembers, upaadRecords, salaryHistory]);
 
@@ -218,8 +244,8 @@ export const AdminSalary: React.FC = () => {
       name: '',
       role: 'Waiter',
       monthlySalary: '',
-      salaryDateDisplay: '30 Sep',
-      joiningDate: '01 Sep 2026',
+      salaryDateDisplay: shortDate(nextOnDay(30)),
+      joiningDate: longDate(new Date()),
       phone: '+91 ',
       status: 'Active',
     });
@@ -275,10 +301,10 @@ export const AdminSalary: React.FC = () => {
         name: staffForm.name.trim(),
         role: staffForm.role,
         monthlySalary: salaryNum,
-        salaryDateDay: 30,
-        salaryDateDisplay: staffForm.salaryDateDisplay || '30 Sep',
-        currentPeriod: 'Sep 2026',
-        joiningDate: staffForm.joiningDate || '01 Sep 2026',
+        salaryDateDay: parseInt(staffForm.salaryDateDisplay, 10) || 30,
+        salaryDateDisplay: staffForm.salaryDateDisplay || shortDate(nextOnDay(30)),
+        currentPeriod: periodOf(new Date()),
+        joiningDate: staffForm.joiningDate || longDate(new Date()),
         phone: staffForm.phone.trim() || '+91 98765 43200',
         status: staffForm.status,
       });
@@ -294,7 +320,7 @@ export const AdminSalary: React.FC = () => {
     setUpaadForm({
       staffId: defaultStaff ? defaultStaff.id : '',
       amount: '',
-      date: '10 Sep 2026',
+      date: longDate(new Date()),
       note: 'Personal advance',
     });
     setEditingUpaadRecord(null);
@@ -362,7 +388,7 @@ export const AdminSalary: React.FC = () => {
     setPaySalaryForm({
       staffId: staff.id,
       paymentMethod: 'UPI',
-      paymentDate: '30 Sep 2026',
+      paymentDate: longDate(new Date()),
       note: `${staff.currentPeriod} Salary Settled`,
     });
     setShowPaySalaryModal(true);
@@ -431,7 +457,7 @@ export const AdminSalary: React.FC = () => {
             <Users className="w-4 h-4 text-sky-600" />
           </div>
           <p className="text-2xl sm:text-3xl font-black text-sky-950 mt-1.5">{overview.totalStaff}</p>
-          <p className="text-[11px] text-sky-700/70 font-medium mt-0.5">8 active team members</p>
+          <p className="text-[11px] text-sky-700/70 font-medium mt-0.5">{overview.activeStaff} active team members</p>
         </div>
 
         {/* Total Monthly Salary */}
@@ -476,8 +502,8 @@ export const AdminSalary: React.FC = () => {
             <p className="text-[11px] font-bold text-purple-700 uppercase tracking-wider">Next Salary Date</p>
             <Calendar className="w-4 h-4 text-purple-600" />
           </div>
-          <p className="text-2xl sm:text-3xl font-black text-purple-950 mt-1.5">30 Sep</p>
-          <p className="text-[11px] text-purple-700/70 font-medium mt-0.5">Scheduled settlement</p>
+          <p className="text-2xl sm:text-3xl font-black text-purple-950 mt-1.5">{overview.nextSalaryDate ?? '—'}</p>
+          <p className="text-[11px] text-purple-700/70 font-medium mt-0.5">{overview.nextSalaryDate ? 'Scheduled settlement' : 'No active staff yet'}</p>
         </div>
       </div>
 

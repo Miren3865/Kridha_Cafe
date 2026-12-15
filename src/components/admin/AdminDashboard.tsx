@@ -310,12 +310,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
 
           {/* 17. Upcoming Salaries Section (Moved here from right column) */}
                       <div className="bg-white p-5 rounded-2xl border border-stone-200 shadow-sm flex flex-col flex-1">
-              <div className="flex items-center justify-between">
-                <h3 className="font-bold text-stone-900 text-sm">Upcoming Salaries</h3>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
-                  30 Sep Due
-                </span>
-              </div>
+              <h3 className="font-bold text-stone-900 text-sm">Upcoming Salaries</h3>
 
               <div className="space-y-2 mt-3">
                 {upcomingSalaries.map((emp) => (
