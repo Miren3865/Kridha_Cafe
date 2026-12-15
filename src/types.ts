@@ -153,6 +153,8 @@ export interface CafeSettings {
 }
 
 export interface CreateOrderParams {
+  /** This screen prints the order itself, so the Auto-Print Station must not print it again. */
+  printedHere?: boolean;
   customerPhone?: string;
   qrRequestId?: string;
   paidOnline?: boolean;

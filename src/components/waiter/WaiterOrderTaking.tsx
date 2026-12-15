@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useCafe } from '../../context/CafeContext';
-import { Table, MenuItemCategory, MENU_CATEGORIES, OrderItem, PaymentMethod } from '../../types';
+import { Table, MenuItemCategory, MENU_CATEGORIES, Order, OrderItem, PaymentMethod } from '../../types';
 import {
   Search,
   Plus,
@@ -38,7 +38,7 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
   onBack,
   onOrderSent,
 }) => {
-  const { menuItems, createOrder, currentUser, settings, markOrderPrinted } = useCafe();
+  const { menuItems, createOrder, currentUser, settings, addToast } = useCafe();
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   const [selectedCategory, setSelectedCategory] = useState<Category | null>(null); // null = the category boxes
@@ -49,6 +49,8 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod | 'later'>('upi');
   const [cashTendered, setCashTendered] = useState<number | ''>('');
   const [isSuccess, setIsSuccess] = useState(false);
+  const [isSending, setIsSending] = useState(false);
+  const sendingRef = useRef(false); // blocks a second tap before the button is redrawn
   const [lastKotData, setLastKotData] = useState<KotData | null>(null);
   const [lastBillData, setLastBillData] = useState<BillData | null>(null);
   const [autoPrintKot, setAutoPrintKot] = useState<boolean>(() => {
@@ -173,38 +175,46 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
     setCashTendered(subtotal);
   };
 
-  const handleSendToKitchen = () => {
-    if (cartItemsList.length === 0) return;
+  const handleSendToKitchen = async () => {
+    if (cartItemsList.length === 0 || sendingRef.current) return;
+    sendingRef.current = true;
+    setIsSending(true);
     const resolvedCustomer = `${table.name} Guest`;
     // Left empty for "pay after order": Cash or UPI is asked when the table is served
     const paidBy = paymentMethod === 'later' ? undefined : paymentMethod;
 
     // Always create a new order instead of appending
-    const created = createOrder({
-      tableId: table.id,
-      items: cartItemsList,
-      customerName: resolvedCustomer,
-      waiterId: currentUser?.id,
-      waiterName: currentUser?.name,
-      paymentMethod: paidBy,
-    });
+    let order: Order;
+    try {
+      order = await createOrder({
+        tableId: table.id,
+        items: cartItemsList,
+        customerName: resolvedCustomer,
+        waiterId: currentUser?.id,
+        waiterName: currentUser?.name,
+        paymentMethod: paidBy,
+        printedHere: autoPrintKot,
+      });
+    } catch (err) {
+      console.error(err);
+      addToast('Order was not sent. Please try again.', 'error');
+      return; // the cart is kept
+    } finally {
+      sendingRef.current = false;
+      setIsSending(false);
+    }
 
     // Auto-save KOT PDF for kitchen printer/records
-    const firstOrder = Array.isArray(created) ? created[0] : created;
-    const orderNum = Array.isArray(created)
-      ? created.map((o) => o.orderNumber.replace('#', '')).join(', ')
-      : firstOrder?.orderNumber?.replace('#', '');
-
     const kotData: KotData = {
-      orderNumber: orderNum,
-      tokenNumber: firstOrder?.tokenNumber,
+      orderNumber: order.orderNumber,
+      tokenNumber: order.tokenNumber,
       tableName: table.name,
       customerName: resolvedCustomer,
       waiterName: currentUser?.name,
       items: cartItemsList,
       paymentMethod: paidBy,
-      date: firstOrder?.date,
-      time: firstOrder?.createdAt,
+      date: order.date,
+      time: order.createdAt,
     };
 
     const billData: BillData = {
@@ -219,11 +229,8 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
     setLastKotData(kotData);
     setLastBillData(billData);
 
-    const createdList = Array.isArray(created) ? created : [created];
-
     // Print KOT (KITCHEN) -> Customer Bill (BILL) sequentially via browser (0 local files needed)
     if (autoPrintKot) {
-      createdList.forEach((ord) => ord?.id && markOrderPrinted(ord.id));
       printOrderDocuments(kotData, billData, settings);
     }
 
@@ -706,12 +713,12 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
 
           <button
             type="button"
-            disabled={cartItemsList.length === 0}
+            disabled={cartItemsList.length === 0 || isSending}
             onClick={handleSendToKitchen}
             className="w-full py-3 bg-emerald-600 hover:bg-emerald-700 disabled:bg-stone-300 disabled:cursor-not-allowed text-white font-black rounded-xl text-sm shadow-md flex items-center justify-center space-x-2 transition-all active:scale-95 cursor-pointer"
           >
             <CheckCircle2 className="w-5 h-5" />
-            <span>CONFIRM &amp; SEND TO KITCHEN</span>
+            <span>{isSending ? 'SENDING…' : 'CONFIRM & SEND TO KITCHEN'}</span>
           </button>
         </div>
       </aside>
@@ -953,10 +960,11 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
 
               <button
                 onClick={handleSendToKitchen}
-                className="w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-black rounded-xl text-sm shadow-md flex items-center justify-center space-x-2 transition-all active:scale-95 cursor-pointer"
+                disabled={isSending}
+                className="w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 disabled:bg-stone-300 text-white font-black rounded-xl text-sm shadow-md flex items-center justify-center space-x-2 transition-all active:scale-95 cursor-pointer"
               >
                 <CheckCircle2 className="w-5 h-5" />
-                <span>{paymentMethod === 'later' ? 'SEND TO KITCHEN' : 'CONFIRM PAYMENT & SEND TO KITCHEN'}</span>
+                <span>{isSending ? 'SENDING…' : paymentMethod === 'later' ? 'SEND TO KITCHEN' : 'CONFIRM PAYMENT & SEND TO KITCHEN'}</span>
               </button>
             </div>
           </div>

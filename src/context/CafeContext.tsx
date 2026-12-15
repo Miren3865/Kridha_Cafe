@@ -26,6 +26,7 @@ import { KotData, BillData } from '../utils/kotGenerator';
 import { printOrderDocuments } from '../utils/printerService';
 import { useCustomerOrderStation } from '../hooks/useCustomerOrderStation';
 import { CUSTOMER_ORDERS, CustomerOrder } from '../services/customerOrders';
+import { saveNewOrder } from '../services/orderNumbers';
 
 
 interface CafeContextType {
@@ -50,7 +51,7 @@ interface CafeContextType {
   switchRole: (role: UserRole) => void;
 
   // Order Flow
-  createOrder: (params: CreateOrderParams) => Order | Order[];
+  createOrder: (params: CreateOrderParams) => Promise<Order>;
   addItemsToOrder: (orderId: string, newItems: OrderItem[], additionalNotes?: string, paymentMethod?: PaymentMethod) => void;
   startPreparingOrder: (orderId: string) => void;
   markOrderReady: (orderId: string) => void;
@@ -569,8 +570,7 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   // Order Actions
-  const createOrder = ({ tableId, items, customerName, notes, waiterId, waiterName, paymentMethod, customerPhone, qrRequestId, paidOnline }: CreateOrderParams): Order | Order[] => {
-    const createdOrders: Order[] = [];
+  const createOrder = async ({ tableId, items, customerName, notes, waiterId, waiterName, paymentMethod, customerPhone, qrRequestId, paidOnline, printedHere }: CreateOrderParams): Promise<Order> => {
     const table = tables.find((t) => t.id === tableId);
     const tableNumStr = table ? table.name : 'Table';
 
@@ -578,37 +578,27 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const now = new Date();
     const tokenDate = getCalendarDate(now);
 
-    const processGroup = (groupItems: OrderItem[], groupNotes: string | null) => {
-      if (groupItems.length === 0) return;
+    // Highest numbers this device knows; the server has the last word (see saveNewOrder)
+    const allKnownOrders = [...orders, ...recentShiftOrdersRef.current];
+    const known = {
+      token: Math.max(
+        0,
+        localMaxTokenByDateRef.current[tokenDate] || 0,
+        ...allKnownOrders.filter((o) => o.tokenDate === tokenDate).map((o) => o.tokenNumber || 0)
+      ),
+      bill: Math.max(0, billCounterRef.current, localMaxBillRef.current, ...allKnownOrders.map((o) => o.billNumber || 0)),
+    };
 
-      const allKnownOrders = [...orders, ...recentShiftOrdersRef.current];
+    const subtotal = items.reduce((acc, item) => acc + item.price * item.quantity, 0);
+    const tax = 0; // standard clean subtotal
+    const id = `ord-${now.getTime()}-${Math.random().toString(36).slice(2, 8)}`;
 
-      // Token: restarts from 1 every day at 12:00 AM
-      const tokenMax = allKnownOrders
-        .filter((o) => o.tokenDate === tokenDate && typeof o.tokenNumber === 'number')
-        .map((o) => o.tokenNumber as number);
-      const nextToken = Math.max(tokenMax.length ? Math.max(...tokenMax) : 0, localMaxTokenByDateRef.current[tokenDate] || 0) + 1;
-      localMaxTokenByDateRef.current[tokenDate] = nextToken;
+    // Before saving: the Auto-Print Station sees the order the moment it is saved
+    if (printedHere) markOrderPrinted(id);
 
-      // Bill number: starts at 1 and continues forever
-      const billMax = allKnownOrders
-        .filter((o) => typeof o.billNumber === 'number')
-        .map((o) => o.billNumber as number);
-      const nextBill = Math.max(billMax.length ? Math.max(...billMax) : 0, billCounterRef.current, localMaxBillRef.current) + 1;
-      localMaxBillRef.current = nextBill;
-      setDoc(doc(db, 'counters', 'bill'), { value: nextBill }).catch(console.error);
-
-      const nextN = nextBill;
-      const orderNumber = String(nextBill);
-      const subtotal = groupItems.reduce((acc, item) => acc + item.price * item.quantity, 0);
-      const tax = 0; // standard clean subtotal
-      const total = subtotal + tax;
-
-      const newOrder: Order = {
-        id: `ord-${Date.now()}-${nextN}`,
-        orderNumber,
-        billNumber: nextBill,
-        tokenNumber: nextToken,
+    const newOrder = await saveNewOrder(
+      {
+        id,
         tokenDate,
         tableId,
         tableNumber: tableNumStr,
@@ -618,44 +608,39 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
         paidOnline: paidOnline || undefined,
         waiterId: waiterId || currentUser?.id || 'u-waiter-1',
         waiterName: waiterName || currentUser?.name || 'Rahul Sharma',
-        items: groupItems.map(i => ({
+        items: items.map(i => ({
           ...i,
           batch: 1,
           image: i.image || getOrderItemImage(i, menuItems),
         })),
         subtotal,
         tax,
-        total,
+        total: subtotal + tax,
         status: 'new',
-        notes: groupNotes,
+        notes: notes || null,
         paymentMethod,
         date: tokenDate,
         createdAt: now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      };
+      },
+      tokenDate,
+      known
+    );
+    localMaxTokenByDateRef.current[tokenDate] = Math.max(localMaxTokenByDateRef.current[tokenDate] || 0, newOrder.tokenNumber || 0);
+    localMaxBillRef.current = Math.max(localMaxBillRef.current, newOrder.billNumber || 0);
 
-      // Strip undefined values — Firebase rejects them
-      const cleanOrder = JSON.parse(JSON.stringify(newOrder));
-      setDoc(doc(db, 'orders', newOrder.id), cleanOrder).catch(console.error);
+    // Update Table status to occupied
+    updateDoc(doc(db, 'tables', tableId), {
+      status: 'occupied',
+      currentOrderId: newOrder.id,
+      activeWaiterId: newOrder.waiterId,
+      activeWaiterName: newOrder.waiterName,
+    }).catch(console.error);
 
-      // Update Table status to occupied
-      updateDoc(doc(db, 'tables', tableId), {
-        status: 'occupied',
-        currentOrderId: newOrder.id,
-        activeWaiterId: newOrder.waiterId,
-        activeWaiterName: newOrder.waiterName,
-      }).catch(console.error);
-
-      // Notify Waiter / Staff
-      addNotification(`New order ${orderNumber} placed for ${tableNumStr}`, 'waiter');
-
-      createdOrders.push(newOrder);
-    };
-
-    processGroup(items, notes || null);
-
+    // Notify Waiter / Staff
+    addNotification(`New order ${newOrder.orderNumber} placed for ${tableNumStr}`, 'waiter');
     addToast('New order created successfully!');
 
-    return createdOrders.length === 1 ? createdOrders[0] : createdOrders;
+    return newOrder;
   };
 
   // A PC (counter screen) turns table QR orders into real orders and prints them itself.
@@ -664,10 +649,7 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const { awaitingPayments, paymentNotes, markPaid: markQrOrderPaid, markNotPaid: markQrOrderNotPaid } = useCustomerOrderStation({
     enabled: isLoggedIn && ordersReady && menuItems.length > 0 && (isAutoPrintStation || !isPhone),
     isStation: isAutoPrintStation,
-    onPlaced: (order) => {
-      markOrderPrinted(order.id); // so the station effect above does not print it again
-      printOrder(order);
-    },
+    onPlaced: printOrder,
     tables,
     menuItems,
     createOrder,

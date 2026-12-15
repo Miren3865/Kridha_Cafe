@@ -19,7 +19,7 @@ interface Options {
   onPlaced: (order: Order) => void;
   tables: Table[];
   menuItems: MenuItem[];
-  createOrder: (params: CreateOrderParams) => Order | Order[];
+  createOrder: (params: CreateOrderParams) => Promise<Order>;
   addToast: (message: string, type?: 'success' | 'error' | 'info') => void;
 }
 
@@ -106,17 +106,17 @@ export function useCustomerOrderStation(options: Options) {
     drop(request.id);
     if (!claimed) return 'This order was already handled.';
 
-    const created = latest.current.createOrder({
+    const order = await latest.current.createOrder({
       tableId: table.id,
       items,
       customerName: request.phone,
       customerPhone: request.phone,
       qrRequestId: request.id,
       waiterName: 'QR Order',
+      printedHere: true,
       paymentMethod: 'upi',
       paidOnline: true,
     });
-    const order = Array.isArray(created) ? created[0] : created;
     latest.current.onPlaced(order);
     latest.current.addToast(`Paid QR order received from ${table.name}`, 'success');
     await updateDoc(doc(db, CUSTOMER_ORDERS, request.id), {
@@ -148,15 +148,15 @@ export function useCustomerOrderStation(options: Options) {
 
       if (!(await claim(request.id, 'pending', 'accepted'))) return;
 
-      const created = latest.current.createOrder({
+      const order = await latest.current.createOrder({
         tableId: table.id,
         items,
         customerName: request.phone,
         customerPhone: request.phone,
         qrRequestId: request.id,
         waiterName: 'QR Order',
+        printedHere: true,
       });
-      const order = Array.isArray(created) ? created[0] : created;
       latest.current.onPlaced(order);
       latest.current.addToast(`QR order received from ${table.name}`, 'info');
       await updateDoc(doc(db, CUSTOMER_ORDERS, request.id), {
