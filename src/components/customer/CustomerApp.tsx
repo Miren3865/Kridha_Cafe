@@ -25,8 +25,7 @@ import { CartBar, CartSheet, MenuItemCard, MenuSkeleton } from './MenuParts';
 import { OrderFailedScreen, OrderPlacedScreen, SendingScreen } from './StatusScreens';
 import { Stage3D } from './Stage3D';
 import { categoryView } from './three/views';
-import { lightImage } from './effects';
-import { getCategoryImageUrl } from '../../utils/menuImages';
+import { getCategoryImageUrl, lightImage } from '../../utils/menuImages';
 import './customer3d.css';
 import { DISPLAY_FONT, GlowBlobs, LogoBadge, Shell, TableChip, Wordmark, spring } from './ui';
 

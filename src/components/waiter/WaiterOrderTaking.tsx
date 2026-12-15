@@ -18,7 +18,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useModalClose } from '../../hooks/useModalClose';
-import { getMenuItemImage } from '../../utils/menuImages';
+import { getCategoryImageUrl, getMenuItemImage, lightImage } from '../../utils/menuImages';
 import { downloadKotPdf, KotData, BillData } from '../../utils/kotGenerator';
 import { sendKotToPrinter, sendBillToPrinter, printOrderDocuments } from '../../utils/printerService';
 
@@ -28,7 +28,9 @@ interface WaiterOrderTakingProps {
   onOrderSent: () => void;
 }
 
-const CATEGORIES: MenuItemCategory[] = ['All', ...MENU_CATEGORIES];
+type Category = Exclude<MenuItemCategory, 'All'>;
+
+const CATEGORIES: Category[] = [...MENU_CATEGORIES];
 
 export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
   table,
@@ -38,7 +40,7 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
   const { menuItems, createOrder, currentUser, stockItems, settings, markOrderPrinted } = useCafe();
   const searchInputRef = useRef<HTMLInputElement>(null);
 
-  const [selectedCategory, setSelectedCategory] = useState<MenuItemCategory>('All');
+  const [selectedCategory, setSelectedCategory] = useState<Category | null>(null); // null = the category boxes
   const [searchQuery, setSearchQuery] = useState('');
   const [cart, setCart] = useState<Record<string, OrderItem>>({});
   const [showReviewModal, setShowReviewModal] = useState(false);
@@ -74,6 +76,8 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
       } else if (e.key === 'Escape' && !showReviewModal && !showPaymentModal && !isSuccess) {
         if (searchQuery) {
           setSearchQuery('');
+        } else if (selectedCategory) {
+          setSelectedCategory(null);
         } else if (!isInput) {
           onBack();
         } else {
@@ -84,16 +88,15 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [searchQuery, showReviewModal, showPaymentModal, isSuccess, onBack]);
+  }, [searchQuery, selectedCategory, showReviewModal, showPaymentModal, isSuccess, onBack]);
 
   // Dynamically compute categories from the menu items present
-  const brandCategories: MenuItemCategory[] = useMemo(() => {
-    const presentCats = new Set<MenuItemCategory>(menuItems.map((i) => i.category));
-    const masterList = CATEGORIES.filter((c) => c !== 'All');
-    if (presentCats.size === 0) return ['All', ...masterList];
-    // Categories saved in the database that are not in the master list still get a tab
+  const brandCategories: Category[] = useMemo(() => {
+    const presentCats = new Set<Category>(menuItems.map((i) => i.category));
+    if (presentCats.size === 0) return CATEGORIES;
+    // Categories saved in the database that are not in the master list still get a box
     const extra = [...presentCats].filter((c) => c && !CATEGORIES.includes(c));
-    return ['All', ...masterList.filter((c) => presentCats.has(c)), ...extra];
+    return [...CATEGORIES.filter((c) => presentCats.has(c)), ...extra];
   }, [menuItems]);
 
   // Calculate how much of each stock item is currently reserved in the cart
@@ -131,13 +134,17 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
     else if (showReviewModal) setShowReviewModal(false);
   }, showReviewModal || showPaymentModal);
 
-  // Filter items by category and search
-  const filteredItems = menuItems.filter((item) => {
-    const matchesCategory =
-      selectedCategory === 'All' || item.category === selectedCategory;
-    const matchesSearch = item.name.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesCategory && matchesSearch;
-  });
+  // A search looks through the whole menu; otherwise the items of the opened category are shown
+  const query = searchQuery.trim().toLowerCase();
+  const showCategories = !query && !selectedCategory;
+  const filteredItems = menuItems.filter((item) =>
+    query ? item.name.toLowerCase().includes(query) : item.category === selectedCategory
+  );
+
+  const openCategory = (category: Category | null) => {
+    setSelectedCategory(category);
+    setSearchQuery('');
+  };
 
   // Cart helper functions
   const handleAddItem = (itemId: string, name: string, price: number) => {
@@ -332,9 +339,9 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
         <div className="bg-white border-b border-stone-200/80 px-4 py-3 flex items-center justify-between gap-3 sticky top-0 z-10 shadow-xs shrink-0">
           <div className="flex items-center space-x-2.5 min-w-0">
             <button
-              onClick={onBack}
+              onClick={() => (showCategories ? onBack() : openCategory(null))}
               className="p-1.5 -ml-1 text-stone-600 hover:text-stone-900 rounded-lg hover:bg-stone-100 flex items-center gap-1"
-              title="Back to Tables (Esc)"
+              title={showCategories ? 'Back to Tables (Esc)' : 'Back to categories (Esc)'}
             >
               <ArrowLeft className="w-5 h-5" />
             </button>
@@ -387,27 +394,68 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
             )}
           </div>
 
-          {/* Categories Pills */}
-          <div className="flex lg:flex-wrap gap-1.5 overflow-x-auto lg:overflow-visible pb-1 lg:pb-0 no-scrollbar">
-            {brandCategories.map((cat) => (
+          {!showCategories && (
+            <div className="flex items-center gap-3">
               <button
-                key={cat}
-                onClick={() => setSelectedCategory(cat)}
-                className={`px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer ${
-                  selectedCategory === cat
-                    ? 'bg-amber-600 text-white shadow-xs'
-                    : 'bg-stone-100 text-stone-600 hover:bg-stone-200/80'
-                }`}
+                type="button"
+                onClick={() => openCategory(null)}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shrink-0 cursor-pointer active:scale-95 transition-all"
               >
-                {cat}
+                <ArrowLeft className="w-3.5 h-3.5" />
+                Categories
               </button>
-            ))}
-          </div>
+              <h3 className="font-extrabold text-stone-900 text-sm truncate">
+                {query ? `Search: “${searchQuery.trim()}”` : selectedCategory}
+              </h3>
+              <span className="text-xs text-stone-500 whitespace-nowrap">
+                {filteredItems.length} {filteredItems.length === 1 ? 'item' : 'items'}
+              </span>
+            </div>
+          )}
         </div>
 
-        {/* Menu Item Cards Grid */}
-        <div className="flex-1 overflow-y-auto p-3 sm:p-4 pb-28 lg:pb-6">
-          {filteredItems.length === 0 ? (
+        {/* Category boxes, or the items of one category. The key starts each list at the top. */}
+        <div key={query ? 'search' : selectedCategory ?? 'categories'} className="flex-1 overflow-y-auto p-3 sm:p-4 pb-28 lg:pb-6">
+          {showCategories ? (
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] lg:grid-cols-[repeat(auto-fill,minmax(165px,1fr))] gap-3">
+              {brandCategories.map((cat) => {
+                const items = menuItems.filter((i) => i.category === cat);
+                const inCart = items.reduce((n, i) => n + (cart[i.id]?.quantity || 0), 0);
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => openCategory(cat)}
+                    className={`group relative aspect-square rounded-2xl overflow-hidden text-left bg-stone-200 shadow-sm hover:shadow-lg transition-all active:scale-[0.97] focus-visible:outline-3 focus-visible:outline-amber-500 ${
+                      inCart > 0 ? 'ring-3 ring-amber-500' : ''
+                    }`}
+                  >
+                    <img
+                      src={lightImage(getCategoryImageUrl(cat))}
+                      alt=""
+                      className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                    />
+                    <span className="absolute inset-x-0 bottom-0 pt-10 pb-2.5 px-3 bg-gradient-to-t from-black/85 via-black/60 to-transparent">
+                      <span className="block text-white text-sm font-extrabold leading-tight break-words">{cat}</span>
+                      {items.length > 0 && (
+                        <span className="block text-white/80 text-[11px] font-semibold mt-0.5">
+                          {items.length} {items.length === 1 ? 'item' : 'items'}
+                        </span>
+                      )}
+                    </span>
+                    {inCart > 0 && (
+                      <span
+                        className="absolute top-2 right-2 min-w-7 h-7 px-2 rounded-full bg-amber-600 text-white text-xs font-extrabold flex items-center justify-center shadow-md"
+                        title={`${inCart} in this order`}
+                      >
+                        {inCart}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          ) : filteredItems.length === 0 ? (
             <div className="text-center py-12 text-stone-400">
               <p className="text-sm">No items found.</p>
             </div>

@@ -21,6 +21,9 @@ export const CATEGORY_IMAGE_MAP: Record<Exclude<MenuItemCategory, 'All'>, string
 
 export const DEFAULT_MENU_IMAGE = '/images/menu/food.png';
 
+/** The café's own menu pictures in their light version: the PNG of the same name, cropped square around the product. */
+export const lightImage = (url: string) => url.replace(/^\/images\/menu\/([\w-]+)\.png$/, '/images/menu/light/$1.webp');
+
 /**
  * Returns the image URL for a given category name.
  * Handles exact matches, case-insensitive matches, and aliases.

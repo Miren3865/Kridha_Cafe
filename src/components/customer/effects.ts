@@ -1,10 +1,7 @@
 /** Small 3D touches of the customer menu that need a little script. */
 import React, { useEffect, useRef } from 'react';
 import { MenuItem } from '../../types';
-import { getMenuItemImage } from '../../utils/menuImages';
-
-/** The café's own menu pictures in their light version: the PNG of the same name, cropped square around the product. */
-export const lightImage = (url: string) => url.replace(/^\/images\/menu\/([\w-]+)\.png$/, '/images/menu/light/$1.webp');
+import { getMenuItemImage, lightImage } from '../../utils/menuImages';
 
 export const customerImage = (item: MenuItem) => lightImage(getMenuItemImage(item));
 
