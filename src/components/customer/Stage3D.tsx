@@ -21,6 +21,8 @@ const loadEngine = () =>
 
 interface Props {
   view: StageView;
+  /** Place of this view in a row of tabs: a later one slides in from the right, an earlier one from the left. */
+  order?: number;
   /** Shown until the 3D is ready, and always on phones without 3D. */
   fallback?: React.ReactNode;
   /** Must position the box ("relative" or "absolute") and give it a size. */
@@ -30,10 +32,11 @@ interface Props {
 }
 
 /** A 3D picture. Purely decorative: every screen works the same without it. One per screen. */
-export const Stage3D: React.FC<Props> = ({ view, fallback, className, ready = true }) => {
+export const Stage3D: React.FC<Props> = ({ view, order = 0, fallback, className, ready = true }) => {
   const host = useRef<HTMLDivElement>(null);
   const latest = useRef(view);
   latest.current = view;
+  const shownOrder = useRef(order);
   const [live, setLive] = useState(false);
 
   useEffect(() => {
@@ -62,8 +65,10 @@ export const Stage3D: React.FC<Props> = ({ view, fallback, className, ready = tr
   }, [ready]);
 
   useEffect(() => {
-    if (live) void engine?.then((e) => e?.show(view));
-  }, [view, live]);
+    const from = Math.sign(order - shownOrder.current);
+    shownOrder.current = order;
+    if (live) void engine?.then((e) => e?.show(view, from));
+  }, [view, order, live]);
 
   return (
     <div className={className} aria-hidden>

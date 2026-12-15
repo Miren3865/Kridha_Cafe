@@ -25,7 +25,6 @@ import { CartBar, CartSheet, MenuItemCard, MenuSkeleton } from './MenuParts';
 import { OrderFailedScreen, OrderPlacedScreen, SendingScreen } from './StatusScreens';
 import { Stage3D } from './Stage3D';
 import { categoryView } from './three/views';
-import { getCategoryImageUrl, lightImage } from '../../utils/menuImages';
 import './customer3d.css';
 import { DISPLAY_FONT, GlowBlobs, LogoBadge, Shell, TableChip, Wordmark, spring } from './ui';
 
@@ -327,19 +326,17 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
           </div>
           <TableChip name={table.name} />
         </div>
-        {/* the category's product in 3D: it changes with the tabs and turns with the finger */}
+        {/* the category's product in 3D: it slides in from the side of the tapped tab and turns with the finger */}
         <div className="relative h-28 flex flex-col items-start justify-center gap-2.5 text-xs">
           <Stage3D
             view={categoryView(shownCategory)}
+            order={categories.indexOf(shownCategory ?? '')}
             ready={menu !== null}
-            className="absolute -right-3 -top-5 w-44 h-40"
+            className="absolute -right-2 -top-4 w-40 h-[7.75rem] [mask-image:linear-gradient(90deg,transparent,#000_16%,#000_84%,transparent)]"
             fallback={
               shownCategory && (
-                <img
-                  src={lightImage(getCategoryImageUrl(shownCategory))}
-                  alt=""
-                  className="c3d-float w-28 h-28 rounded-3xl object-cover ring-2 ring-[#d4a441]/60"
-                />
+                // a still of the same product
+                <img src={`/images/icons/${categoryView(shownCategory)}.webp`} alt="" className="c3d-float w-full h-full object-contain" />
               )
             }
           />

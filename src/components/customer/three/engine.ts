@@ -10,26 +10,42 @@ import {
   Mesh,
   MeshBasicMaterial,
   NeutralToneMapping,
+  Object3D,
   PerspectiveCamera,
   PMREMGenerator,
   Scene,
+  Texture,
   WebGLRenderer,
 } from 'three';
+import { logoReady } from './kit';
 import { Model, buildModel } from './models';
+import { PRODUCTS } from './products';
 import type { StageView } from './views';
 
 /** Visible height in 3D units. Products are about 2.6 tall. */
 const VIEW_HEIGHT: Partial<Record<StageView, number>> = { logo: 2.9, coins: 2.6, success: 2.3, sending: 2.8, failed: 2.5 };
 const FOV = 28;
 /** Seconds for one product to turn into the next. */
-const SWAP = 0.45;
+const SWAP = 0.5;
+const TURN = Math.PI * 2;
+
+/** Runs when the phone has nothing to do. */
+const whenIdle = () =>
+  new Promise<void>((resolve) => {
+    if (window.requestIdleCallback) window.requestIdleCallback(() => resolve(), { timeout: 4000 });
+    else setTimeout(resolve, 350);
+  });
 
 interface Shown {
   view: StageView;
   model: Model;
   holder: Group;
   since: number;
+  /** The side it comes in from: 1 = right, -1 = left, 0 = grows in place. */
+  from: number;
   leaving: number | null;
+  /** The side it goes out to. */
+  to: number;
 }
 
 /** Soft studio light for reflections in glass and gold. */
@@ -44,12 +60,15 @@ const studio = () => {
     mesh.scale.set(...size);
     scene.add(mesh);
   };
-  const room = new Mesh(box, new MeshBasicMaterial({ color: '#8d8a80', side: BackSide }));
+  const room = new Mesh(box, new MeshBasicMaterial({ color: '#6f6b62', side: BackSide }));
   room.scale.setScalar(20);
   scene.add(room);
   panel('#fff6e0', 7, [0, 9, 2], [10, 0.2, 8]);
   panel('#ffffff', 6, [-9, 2, 4], [0.2, 9, 4]);
   panel('#ffd98a', 4, [9, 1, 3], [0.2, 7, 4]);
+  // two strips behind the product draw a bright line along its edges
+  panel('#ffffff', 9, [-6, 2, -7], [1.2, 9, 0.2]);
+  panel('#ffe2a8', 9, [6, 2, -7], [1.2, 9, 0.2]);
   return scene;
 };
 
@@ -59,11 +78,16 @@ export class Engine {
   private camera = new PerspectiveCamera(FOV, 1, 0.1, 50);
   private host: HTMLElement | null = null;
   private shown: Shown[] = [];
+  /** Models that are built and ready to draw without a pause. */
   private models = new Map<StageView, Model>();
+  private preparing = new Map<StageView, Promise<void>>();
+  private wanted: StageView | null = null;
+  private warming = false;
   private frame = 0;
   private last = 0;
   private clock = 0;
-  private odd = false;
+  private lastDraw = 0;
+  private draws = 0;
   private onScreen = true;
   /** Half the visible width in 3D units. */
   private half = 1;
@@ -100,8 +124,17 @@ export class Engine {
     const pmrem = new PMREMGenerator(this.renderer);
     this.scene.environment = pmrem.fromScene(studio(), 0.03).texture;
     pmrem.dispose();
-    const key = new DirectionalLight('#fff3da', 1.9);
-    key.position.set(-2, 4, 5);
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.autoUpdate = false; // see draw()
+    const key = new DirectionalLight('#fff8ec', 2.1);
+    key.position.set(-2.4, 4.5, 4);
+    key.castShadow = true;
+    key.shadow.mapSize.set(768, 768);
+    key.shadow.camera.left = key.shadow.camera.bottom = -2.4;
+    key.shadow.camera.right = key.shadow.camera.top = 2.4;
+    key.shadow.bias = -0.0006;
+    key.shadow.normalBias = 0.025;
+    key.shadow.radius = 5;
     this.scene.add(key);
     document.addEventListener('visibilitychange', () => this.wake());
   }
@@ -109,14 +142,16 @@ export class Engine {
   /** Puts the canvas into a screen. Waits for the shaders, so the first frame does not freeze the page. */
   async mount(host: HTMLElement, view: StageView): Promise<boolean> {
     this.host = host;
+    this.wanted = view;
+    await logoReady; // the logo is printed on the products
+    await this.prepare(view);
+    if (this.host !== host) return false;
     this.shown.forEach((s) => this.scene.remove(s.holder));
     this.shown = [];
     this.spin = this.spinSpeed = 0;
     this.dragX = null;
     this.show(view);
     this.resize();
-    await this.renderer.compileAsync(this.scene, this.camera);
-    if (this.host !== host) return false;
     host.appendChild(this.renderer.domElement);
     this.onScreen = true;
     this.sizeWatch.observe(host);
@@ -129,7 +164,38 @@ export class Engine {
     this.shown.forEach((s) => (s.since = this.clock));
     this.samples = this.slowFrames = 0;
     this.wake();
+    if (view in PRODUCTS) void this.prepareMenu();
     return true;
+  }
+
+  /** Builds a model and lets the graphics chip get it ready in the background, so that showing it never freezes the page. */
+  private prepare(view: StageView): Promise<void> {
+    let job = this.preparing.get(view);
+    if (!job) {
+      const model = buildModel(view);
+      job = this.renderer.compileAsync(model.object, this.camera, this.scene).then(() => {
+        model.object.traverse((o: Object3D) => {
+          for (const m of [(o as Mesh).material ?? []].flat())
+            for (const value of Object.values(m)) if (value instanceof Texture && !value.isRenderTargetTexture) this.renderer.initTexture(value);
+        });
+        this.models.set(view, model);
+      });
+      this.preparing.set(view, job);
+    }
+    return job;
+  }
+
+  /** Gets the other products of the menu ready, one at a time, while the customer is reading. */
+  private async prepareMenu() {
+    if (this.warming) return;
+    this.warming = true;
+    for (const view of Object.keys(PRODUCTS) as StageView[]) {
+      if (this.preparing.has(view)) continue;
+      await whenIdle();
+      if (!this.host || this.level) break; // left the screen, or a slow phone: then only on demand
+      await this.prepare(view);
+    }
+    this.warming = false;
   }
 
   unmount(host: HTMLElement) {
@@ -147,34 +213,42 @@ export class Engine {
     this.frame = 0;
   }
 
-  /** Swaps the product: the old one spins away while the new one spins in. */
-  show(view: StageView) {
+  /** Swaps the product. `from` is the side the new one comes in from; the old one leaves on the other side. */
+  show(view: StageView, from = 0) {
+    this.wanted = view;
+    const model = this.models.get(view);
+    if (!model) {
+      void this.prepare(view).then(() => {
+        if (this.wanted === view) this.show(view, from);
+      });
+      return;
+    }
     const current = this.shown.find((s) => s.leaving === null);
     if (current?.view === view) return;
     // when tabs are tapped quickly only the latest two are kept, and never the same model twice
     this.shown = this.shown.filter((s) => {
       if (s === current) {
         s.leaving = this.clock;
+        s.to = -from;
         return true;
       }
       this.scene.remove(s.holder);
       return false;
     });
-    let model = this.models.get(view);
-    if (!model) this.models.set(view, (model = buildModel(view)));
     const holder = new Group();
     holder.add(model.object);
     this.scene.add(holder);
-    this.shown.push({ view, model, holder, since: this.clock, leaving: null });
+    this.shown.push({ view, model, holder, since: this.clock, from, leaving: null, to: 0 });
+    this.spin = this.spinSpeed = 0;
     this.frameCamera(view);
     this.wake();
   }
 
   private frameCamera(view: StageView) {
-    const height = VIEW_HEIGHT[view] ?? 3.2;
+    const height = VIEW_HEIGHT[view] ?? 3.3;
     const distance = height / 2 / Math.tan((FOV * Math.PI) / 360);
     const straight = view === 'logo' || view === 'coins' || view === 'success';
-    this.camera.position.set(0, straight ? 0 : distance * 0.26, distance);
+    this.camera.position.set(0, straight ? 0 : distance * 0.2, distance);
     this.camera.lookAt(0, 0, 0);
     this.half = (height / 2) * this.camera.aspect;
   }
@@ -228,9 +302,12 @@ export class Engine {
     const age = current ? this.clock - current.since : 9;
     const busy = age < 3 || this.dragX !== null || Math.abs(this.spinSpeed) > 0.05 || this.shown.length > 1;
 
-    // idle floating needs only half the frames, which saves battery
-    this.odd = !this.odd;
-    if (busy || this.odd) this.draw(delta);
+    // idle floating needs only about 30 pictures a second, which saves battery and keeps scrolling smooth
+    const since = this.lastDraw ? (now - this.lastDraw) / 1000 : delta;
+    if (busy || since > 0.03) {
+      this.lastDraw = now;
+      this.draw(since);
+    }
 
     this.watchSpeed(delta);
     if (this.level < 2 || busy) this.frame = requestAnimationFrame(this.tick);
@@ -254,22 +331,26 @@ export class Engine {
     if (this.dragX === null) {
       this.spin += this.spinSpeed * step;
       this.spinSpeed *= Math.exp(-step * 2.4);
+      // after a turn with the finger it comes back to show the logo
+      const front = Math.round(this.spin / TURN) * TURN;
+      if (Math.abs(this.spinSpeed) < 1.5) this.spin += (front - this.spin) * Math.min(1, step * 2.5);
     }
     this.shown = this.shown.filter((s) => {
       const age = this.clock - s.since;
       const ease = 1 - (1 - Math.min(1, age / SWAP)) ** 3;
-      let scale = 0.35 + 0.65 * ease;
-      let turn = (1 - ease) * -3;
-      let x = 0;
+      // slides in from its side, or grows in place when a screen opens
+      let scale = s.from ? 0.7 + 0.3 * ease : 0.35 + 0.65 * ease;
+      let turn = (1 - ease) * (s.from ? s.from * 1.6 : -3);
+      let x = (1 - ease) * s.from * (this.half + 1);
       if (s.leaving !== null) {
         const out = (this.clock - s.leaving) / (SWAP * 0.7);
         if (out >= 1) {
           this.scene.remove(s.holder);
           return false;
         }
-        scale = 1 - out * 0.9;
-        turn = out * 3;
-        x = -out * this.half;
+        scale = 1 - out * (s.to ? 0.3 : 0.9);
+        turn = out * (s.to ? s.to * 1.6 : 3);
+        x = out * out * s.to * (this.half + 1);
       }
       s.holder.scale.setScalar(scale);
       s.holder.position.x = x;
@@ -277,11 +358,13 @@ export class Engine {
         s.holder.rotation.y = s.model.wide ? 0 : turn + this.spin;
         s.model.update(age, this.half);
       } else {
-        s.holder.rotation.y = turn + this.spin + this.clock * 0.55;
-        s.holder.position.y = Math.sin(this.clock * 1.5) * 0.05;
+        s.holder.rotation.y = turn + this.spin + Math.sin(this.clock * 0.7) * 0.24;
+        s.holder.position.y = Math.sin(this.clock * 1.5) * 0.04 - 0.08;
       }
       return true;
     });
+    // shadows change so slowly that every fourth picture is enough, except while products are swapped
+    this.renderer.shadowMap.needsUpdate = this.shown.length > 1 || !delta || this.draws++ % 4 === 0;
     this.renderer.render(this.scene, this.camera);
   }
 }
