@@ -4,6 +4,7 @@ import { useCafe } from '../../context/CafeContext';
 import { AdminDashboard } from './AdminDashboard';
 import { AdminOrders } from './AdminOrders';
 import { AdminSales } from './AdminSales';
+import { AdminItemSales } from './AdminItemSales';
 import { AdminExpenses } from './AdminExpenses';
 import { AdminMenu } from './AdminMenu';
 import { AdminTables } from './AdminTables';
@@ -19,6 +20,7 @@ import {
   ClipboardList,
   TrendingUp,
   Receipt,
+  ShoppingBag,
   UtensilsCrossed,
   Grid,
   Users,
@@ -31,7 +33,7 @@ import {
   LogOut,
 } from 'lucide-react';
 
-const ADMIN_TABS = ['dashboard', 'pos', 'orders', 'sales', 'expenses', 'menu', 'tables', 'users', 'reports', 'settings'] as const;
+const ADMIN_TABS = ['dashboard', 'pos', 'orders', 'sales', 'item-sales', 'expenses', 'menu', 'tables', 'users', 'reports', 'settings'] as const;
 type AdminTab = (typeof ADMIN_TABS)[number];
 
 export const AdminView: React.FC = () => {
@@ -94,6 +96,14 @@ export const AdminView: React.FC = () => {
       activeClass: 'bg-emerald-100/70 text-emerald-900 border-emerald-200/90 shadow-2xs',
       iconClass: 'text-emerald-700',
       badgeClass: 'bg-emerald-100 text-emerald-800',
+    },
+    {
+      id: 'item-sales',
+      label: 'Item Sales',
+      icon: <ShoppingBag className="w-4 h-4" />,
+      activeClass: 'bg-orange-100/70 text-orange-900 border-orange-200/90 shadow-2xs',
+      iconClass: 'text-orange-700',
+      badgeClass: 'bg-orange-100 text-orange-800',
     },
     {
       id: 'expenses',
@@ -341,6 +351,7 @@ export const AdminView: React.FC = () => {
         )}
         {activeTab === 'orders' && <AdminOrders />}
         {activeTab === 'sales' && <AdminSales />}
+        {activeTab === 'item-sales' && <AdminItemSales />}
         {activeTab === 'expenses' && <AdminExpenses />}
         {activeTab === 'menu' && <AdminMenu />}
         {activeTab === 'tables' && <AdminTables />}
