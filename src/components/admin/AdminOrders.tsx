@@ -7,7 +7,7 @@ import {
   ShoppingBag, Banknote, Smartphone, Printer, Receipt,
 } from 'lucide-react';
 import { useModalClose } from '../../hooks/useModalClose';
-import { getCafeBusinessDate } from '../../utils/dateUtils';
+import { getCalendarDate } from '../../utils/dateUtils';
 import { getOrderItemImage } from '../../utils/menuImages';
 import { KotData, BillData } from '../../utils/kotGenerator';
 import { sendKotToPrinter, sendBillToPrinter } from '../../utils/printerService';
@@ -214,7 +214,8 @@ const OrderDetailModal: React.FC<{ order: Order; onClose: () => void }> = ({ ord
                 <div className="space-y-2">
                   {[
                     { label: 'Order Placed', time: order.createdAt, always: true },
-                    { label: 'Completed', time: (order as any).completedAt, always: false },
+                    { label: 'Completed', time: order.completedAt, always: false },
+                    { label: 'Cancelled', time: order.cancelledAt, always: false },
                   ]
                     .filter(e => e.always || e.time)
                     .map((event, idx, arr) => (
@@ -338,7 +339,7 @@ export const AdminOrders: React.FC = () => {
 
     let matchesDate = true;
     if (fromDate || toDate) {
-      const orderDate = o.date || getCafeBusinessDate();
+      const orderDate = o.date || getCalendarDate();
       if (fromDate && orderDate < fromDate) matchesDate = false;
       if (toDate && orderDate > toDate) matchesDate = false;
     }
@@ -418,6 +419,7 @@ export const AdminOrders: React.FC = () => {
               { id: 'all', label: `All Orders (${orders.length})`, active: 'bg-amber-100 text-amber-900 border-amber-300' },
               { id: 'new', label: 'Active', active: 'bg-sky-100 text-sky-900 border-sky-300' },
               { id: 'completed', label: 'Completed', active: 'bg-stone-200 text-stone-900 border-stone-300' },
+              { id: 'cancelled', label: 'Cancelled', active: 'bg-red-100 text-red-800 border-red-300' },
             ] as const
           ).map((st) => (
             <button
@@ -501,7 +503,7 @@ export const AdminOrders: React.FC = () => {
                       <td className="px-5 py-4 uppercase text-[11px] font-mono text-stone-500">
                         {ord.paymentMethod || '—'}
                       </td>
-                      <td className="px-5 py-4 font-bold text-stone-900 font-mono text-right">
+                      <td className={`px-5 py-4 font-bold font-mono text-right ${ord.status === 'cancelled' ? 'text-stone-400 line-through' : 'text-stone-900'}`}>
                         ₹{ord.total}
                       </td>
                       <td className="px-4 py-4">

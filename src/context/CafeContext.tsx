@@ -20,7 +20,7 @@ import {
 import { INITIAL_USERS, INITIAL_TABLES } from '../data/initialData';
 import { db, registerNewUser } from '../firebase';
 import { doc, collection, onSnapshot, setDoc, updateDoc, deleteDoc, deleteField, getDoc, getDocs, query, where } from 'firebase/firestore';
-import { getCafeBusinessDate, getCafeYesterdayDate, getCalendarDate } from '../utils/dateUtils';
+import { getYesterdayDate, getCalendarDate } from '../utils/dateUtils';
 import { getCategoryImageUrl, getMenuItemImage, getOrderItemImage } from '../utils/menuImages';
 import { KotData, BillData } from '../utils/kotGenerator';
 import { printOrderDocuments } from '../utils/printerService';
@@ -61,7 +61,6 @@ interface CafeContextType {
   removeItemFromOrder: (orderId: string, itemIndex: number | number[], quantityToRemove?: number) => void;
   completeOrder: (orderId: string, paymentMethod: PaymentMethod) => void;
   cancelOrder: (orderId: string) => void;
-  deleteOrder: (orderId: string) => void;
 
   // Expenses
   addExpense: (expense: Omit<Expense, 'id'>) => void;
@@ -267,6 +266,10 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
       unsubs.push(unsub);
     };
 
+    // Orders saved while the day still changed at 5 PM carry the next day's date;
+    // their token date is the real calendar day.
+    const setOrdersByDay = (all: Order[]) => setOrders(all.map((o) => ({ ...o, date: o.tokenDate ?? o.date })));
+
     // Shared collections for all roles
     attachListener('users', setUsers);
     // Only the tables on the current floor plan are shown; missing ones are created.
@@ -296,7 +299,7 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     // Admins need everything for reports and full history
     if (currentRole === 'admin') {
-      attachListener('orders', setOrders, () => setOrdersReady(true), syncQrOrderStatus);
+      attachListener('orders', setOrdersByDay, () => setOrdersReady(true), syncQrOrderStatus);
       attachListener('expenses', setExpenses);
     } else {
       // Waiters and Kitchen only need ACTIVE orders for UI and notifications
@@ -304,13 +307,13 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
         collection(db, 'orders'),
         where('status', 'in', ['new', 'preparing', 'ready', 'served'])
       );
-      attachListener(activeOrdersQuery, setOrders, () => setOrdersReady(true));
+      attachListener(activeOrdersQuery, setOrdersByDay, () => setOrdersReady(true));
 
-      // Also track all orders from yesterday/today shift (including completed/cancelled)
+      // Also track all orders from yesterday and today (including completed/cancelled)
       // so sequential order numbers never reset or duplicate when earlier orders complete
       const recentOrdersQuery = query(
         collection(db, 'orders'),
-        where('date', '>=', getCafeYesterdayDate())
+        where('date', '>=', getYesterdayDate())
       );
       const unsubRecent = onSnapshot(recentOrdersQuery, (snap) => {
         recentShiftOrdersRef.current = snap.docs.map((d) => ({ id: d.id, ...d.data() } as Order));
@@ -571,9 +574,8 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const table = tables.find((t) => t.id === tableId);
     const tableNumStr = table ? table.name : 'Table';
 
-    // Business date (5 PM - 5 AM shift) is used for reports; token resets at calendar midnight
+    // A new day starts at 12:00 AM, for reports and for the token counter
     const now = new Date();
-    const businessDate = getCafeBusinessDate(now);
     const tokenDate = getCalendarDate(now);
 
     const processGroup = (groupItems: OrderItem[], groupNotes: string | null) => {
@@ -627,7 +629,7 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
         status: 'new',
         notes: groupNotes,
         paymentMethod,
-        date: businessDate,
+        date: tokenDate,
         createdAt: now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       };
 
@@ -940,8 +942,8 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
 
     if (updatedItems.length === 0) {
-      deleteOrder(orderId);
-      addToast('Order deleted as all items were removed', 'info');
+      // the last item is kept on the cancelled order, so the admin can see what it was
+      cancelOrder(orderId);
       return;
     }
 
@@ -1003,7 +1005,10 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const ord = orders.find((o) => o.id === orderId);
     if (!ord) return;
 
-    updateDoc(doc(db, 'orders', orderId), { status: 'cancelled' }).catch(console.error);
+    updateDoc(doc(db, 'orders', orderId), {
+      status: 'cancelled',
+      cancelledAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+    }).catch(console.error);
 
     if (ord.tableId) {
       getDocs(query(
@@ -1031,40 +1036,6 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
     addNotification(`Order ${ord.orderNumber} was cancelled`, 'all');
     addToast('Order cancelled successfully', 'error');
-  };
-
-  const deleteOrder = async (orderId: string) => {
-    const ord = orders.find((o) => o.id === orderId);
-    if (!ord) return;
-
-    await deleteDoc(doc(db, 'orders', orderId)).catch(console.error);
-
-    if (ord.tableId) {
-      getDocs(query(
-        collection(db, 'orders'),
-        where('tableId', '==', ord.tableId),
-        where('status', 'in', ['new', 'preparing', 'ready', 'served'])
-      )).then(snap => {
-        const activeDocs = snap.docs.filter(d => d.id !== orderId);
-        if (activeDocs.length === 0) {
-          updateDoc(doc(db, 'tables', ord.tableId), {
-            status: 'available',
-            currentOrderId: null,
-            activeWaiterId: null,
-            activeWaiterName: null
-          }).catch(console.error);
-        } else {
-          const nextActive = activeDocs[0].data();
-          updateDoc(doc(db, 'tables', ord.tableId), {
-            currentOrderId: activeDocs[0].id,
-            activeWaiterId: nextActive.waiterId,
-            activeWaiterName: nextActive.waiterName,
-          }).catch(console.error);
-        }
-      }).catch(console.error);
-    }
-    addNotification(`Order ${ord.orderNumber} was deleted`, 'all');
-    addToast(`Order ${ord.orderNumber} deleted successfully`, 'info');
   };
 
   // Expenses
@@ -1284,7 +1255,6 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
         removeItemFromOrder,
         completeOrder,
         cancelOrder,
-        deleteOrder,
         addExpense,
         addMenuItem,
         updateMenuItem,

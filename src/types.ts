@@ -96,6 +96,7 @@ export interface Order {
   readyAt?: string;
   servedAt?: string;     // when waiter serves to table
   completedAt?: string;
+  cancelledAt?: string;
   paymentMethod?: PaymentMethod;
 }
 

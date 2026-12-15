@@ -6,7 +6,7 @@ import {
   Coins,
   ArrowUpRight,
 } from 'lucide-react';
-import { getCafeBusinessDate, getCafeYesterdayDate } from '../../utils/dateUtils';
+import { getCalendarDate } from '../../utils/dateUtils';
 
 interface AdminDashboardProps {
   onNavigate: (tab: string) => void;
@@ -17,20 +17,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
 
   const [currentPage, setCurrentPage] = useState(1);
 
-  const todayBusinessDate = getCafeBusinessDate();
-  // When it is after 5 PM, orders placed during this calendar day (before 5 PM)
-  // belong to yesterday's business date, but orders placed AFTER 5 PM today belong
-  // to today's business date (i.e. tomorrow's calendar date per the date utility).
-  // So we need to also include orders whose o.date equals the current calendar day.
-  const calendarToday = new Date();
-  const calendarTodayStr = `${calendarToday.getFullYear()}-${String(calendarToday.getMonth() + 1).padStart(2, '0')}-${String(calendarToday.getDate()).padStart(2, '0')}`;
+  const today = getCalendarDate();
 
-  // Completed orders for current cafe business cycle (5 PM to 5 AM)
-  // Include both todayBusinessDate AND calendarToday so that orders placed any time
-  // today (before AND after the 5 PM cutoff) show on today's dashboard.
+  // Today's completed orders (12 AM to 12 AM)
   const completedOrders = orders.filter((o) =>
     o.status === 'completed' &&
-    (!o.date || o.date === todayBusinessDate || o.date === calendarTodayStr)
+    (!o.date || o.date === today)
   );
 
   const todaySales = completedOrders.reduce((sum, o) => sum + o.total, 0);
@@ -42,8 +34,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
   const todayOrdersCount = completedOrders.length;
   const avgOrderValue = todayOrdersCount > 0 ? Math.round(todaySales / todayOrdersCount) : 0;
 
-  // Today's expenses for current cafe business cycle
-  const todayExpenses = expenses.filter(e => !e.date || e.date === todayBusinessDate || e.date === calendarTodayStr).reduce((sum, e) => sum + e.amount, 0);
+  // Today's expenses
+  const todayExpenses = expenses.filter(e => !e.date || e.date === today).reduce((sum, e) => sum + e.amount, 0);
   const estimatedNet = todaySales - todayExpenses;
 
   // Hourly Sales Data for Chart (8 AM to 8 PM)
@@ -216,6 +208,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
                           {ord.status === 'completed' && (
                             <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-stone-100 text-stone-600 uppercase">
                               Done
+                            </span>
+                          )}
+                          {ord.status === 'cancelled' && (
+                            <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-red-50 text-red-600 uppercase">
+                              Cancelled
                             </span>
                           )}
                         </td>

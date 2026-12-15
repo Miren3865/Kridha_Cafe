@@ -11,18 +11,18 @@ import {
   ArrowDownUp,
   Download,
 } from 'lucide-react';
-import { getCafeBusinessDate, getCafeYesterdayDate } from '../../utils/dateUtils';
+import { getCalendarDate, getYesterdayDate } from '../../utils/dateUtils';
 
 type DateFilter = 'All Time' | 'Today' | 'Yesterday' | 'This Week' | 'This Month' | 'Custom Date';
 
 export const AdminSales: React.FC = () => {
   const { orders } = useCafe();
   const [selectedFilter, setSelectedFilter] = useState<DateFilter>('All Time');
-  const [customDate, setCustomDate] = useState(getCafeBusinessDate());
+  const [customDate, setCustomDate] = useState(getCalendarDate());
   const [isFiltersOpen, setIsFiltersOpen] = useState(false);
 
-  const todayStr = getCafeBusinessDate();
-  const yesterdayStr = getCafeYesterdayDate();
+  const todayStr = getCalendarDate();
+  const yesterdayStr = getYesterdayDate();
 
   // Filter completed orders according to selection
   const filteredOrders = useMemo(() => {
@@ -37,7 +37,7 @@ export const AdminSales: React.FC = () => {
     } else if (selectedFilter === 'Yesterday') {
       finalOrders = completed.filter((o) => o.date === yesterdayStr);
     } else if (selectedFilter === 'This Week') {
-      const oneWeekAgo = new Date(Date.now() - 7 * 86400000).toISOString().split('T')[0];
+      const oneWeekAgo = getCalendarDate(new Date(Date.now() - 7 * 86400000));
       finalOrders = completed.filter((o) => o.date >= oneWeekAgo && o.date <= todayStr);
     } else if (selectedFilter === 'This Month') {
       const currentMonth = todayStr.substring(0, 7);
