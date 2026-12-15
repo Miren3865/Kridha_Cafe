@@ -481,7 +481,7 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
                     onClick={() => {
                       if (canAddMore) handleAddItem(item.id, item.name, item.price);
                     }}
-                    className={`bg-white border rounded-xl p-3 flex items-center justify-between transition-all gap-3 ${
+                    className={`bg-white border rounded-xl p-2.5 flex items-center justify-between transition-all gap-3 ${
                       isSwitchedOff
                         ? 'border-stone-200/80 shadow-xs cursor-not-allowed'
                         : isOutOfStock
@@ -491,68 +491,71 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
                         : 'border-stone-200/80 shadow-xs hover:shadow-sm hover:border-amber-300 cursor-pointer'
                     }`}
                   >
-                    {/* Item category image with uniform pure white background */}
-                    <div className="w-14 h-14 rounded-xl bg-white border border-stone-200/80 p-1 shrink-0 flex items-center justify-center shadow-2xs overflow-hidden">
+                    {/* Item photo: fills the whole box */}
+                    <div className="w-20 h-20 rounded-xl bg-stone-100 shrink-0 shadow-2xs overflow-hidden">
                       <img
-                        src={getMenuItemImage(item)}
+                        src={lightImage(getMenuItemImage(item))}
                         alt={item.name}
-                        className="max-h-full max-w-full object-contain"
+                        className="w-full h-full object-cover"
                         loading="lazy"
                       />
                     </div>
 
-                    <div className="pr-1 flex-1 min-w-0">
+                    <div className="flex-1 min-w-0 self-stretch flex flex-col justify-between gap-1">
                       <h4 className="font-bold text-stone-900 text-sm leading-snug break-words">
-                        {item.name}
+                        {/* long combo names may break after a plus sign */}
+                        {item.name.replace(/\+/g, '+\u200B')}
                       </h4>
-                      <div className="flex items-center flex-wrap gap-1.5 mt-1">
-                        <span className="font-bold text-amber-700 text-sm inline-block">
-                          ₹{item.price}
-                        </span>
-                        {isSwitchedOff && (
-                          <span className="text-[10px] px-1.5 py-0.5 rounded-sm font-bold bg-stone-100 text-stone-500">
-                            Out of Stock
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center flex-wrap gap-1.5">
+                          <span className="font-bold text-amber-700 text-sm inline-block">
+                            ₹{item.price}
                           </span>
-                        )}
-                        {!isSwitchedOff && additionalAvailable !== null && (
-                          <span className={`text-[10px] px-1.5 py-0.5 rounded-sm font-bold ${additionalAvailable > 0 ? 'bg-amber-100 text-amber-800' : currentQty > 0 ? 'bg-orange-100 text-orange-800' : 'bg-red-100 text-red-800'}`}>
-                            {additionalAvailable > 0 ? `${additionalAvailable} left` : currentQty > 0 ? 'Limit' : 'Out'}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Instant Quantity Controls */}
-                    <div onClick={(e) => e.stopPropagation()} className="shrink-0">
-                      {currentQty === 0 ? (
-                        <button
-                          id={`add-btn-${item.id}`}
-                          disabled={!canAddMore}
-                          onClick={() => handleAddItem(item.id, item.name, item.price)}
-                          className={`w-9 h-9 rounded-xl border font-bold flex items-center justify-center transition-colors shadow-xs ${!canAddMore ? 'bg-stone-100 text-stone-400 border-stone-200 cursor-not-allowed' : 'bg-amber-50 hover:bg-amber-100 text-amber-700 border-amber-300 active:scale-95'}`}
-                        >
-                          <Plus className="w-4 h-4" />
-                        </button>
-                      ) : (
-                        <div className="flex items-center space-x-1 bg-stone-100 p-1 rounded-xl border border-stone-200">
-                          <button
-                            onClick={() => handleDecreaseItem(item.id)}
-                            className="w-7 h-7 rounded-lg bg-white text-stone-700 hover:bg-stone-50 flex items-center justify-center shadow-xs font-bold active:scale-95"
-                          >
-                            <Minus className="w-3.5 h-3.5" />
-                          </button>
-                          <span className="w-5 text-center font-bold text-stone-900 text-xs">
-                            {currentQty}
-                          </span>
-                          <button
-                            disabled={!canAddMore}
-                            onClick={() => handleAddItem(item.id, item.name, item.price)}
-                            className={`w-7 h-7 rounded-lg flex items-center justify-center shadow-xs font-bold ${!canAddMore ? 'bg-stone-200 text-stone-400 cursor-not-allowed' : 'bg-amber-600 hover:bg-amber-700 text-white active:scale-95'}`}
-                          >
-                            <Plus className="w-3.5 h-3.5" />
-                          </button>
+                          {isSwitchedOff && (
+                            <span className="text-[10px] px-1.5 py-0.5 rounded-sm font-bold bg-stone-100 text-stone-500">
+                              Out of Stock
+                            </span>
+                          )}
+                          {!isSwitchedOff && additionalAvailable !== null && (
+                            <span className={`text-[10px] px-1.5 py-0.5 rounded-sm font-bold ${additionalAvailable > 0 ? 'bg-amber-100 text-amber-800' : currentQty > 0 ? 'bg-orange-100 text-orange-800' : 'bg-red-100 text-red-800'}`}>
+                              {additionalAvailable > 0 ? `${additionalAvailable} left` : currentQty > 0 ? 'Limit' : 'Out'}
+                            </span>
+                          )}
                         </div>
-                      )}
+
+                        {/* Instant Quantity Controls */}
+                        <div onClick={(e) => e.stopPropagation()} className="shrink-0">
+                          {currentQty === 0 ? (
+                            <button
+                              id={`add-btn-${item.id}`}
+                              disabled={!canAddMore}
+                              onClick={() => handleAddItem(item.id, item.name, item.price)}
+                              className={`w-9 h-9.5 rounded-xl border font-bold flex items-center justify-center transition-colors shadow-xs ${!canAddMore ? 'bg-stone-100 text-stone-400 border-stone-200 cursor-not-allowed' : 'bg-amber-50 hover:bg-amber-100 text-amber-700 border-amber-300 active:scale-95'}`}
+                            >
+                              <Plus className="w-4 h-4" />
+                            </button>
+                          ) : (
+                            <div className="flex items-center space-x-1 bg-stone-100 p-1 rounded-xl border border-stone-200">
+                              <button
+                                onClick={() => handleDecreaseItem(item.id)}
+                                className="w-7 h-7 rounded-lg bg-white text-stone-700 hover:bg-stone-50 flex items-center justify-center shadow-xs font-bold active:scale-95"
+                              >
+                                <Minus className="w-3.5 h-3.5" />
+                              </button>
+                              <span className="w-5 text-center font-bold text-stone-900 text-xs">
+                                {currentQty}
+                              </span>
+                              <button
+                                disabled={!canAddMore}
+                                onClick={() => handleAddItem(item.id, item.name, item.price)}
+                                className={`w-7 h-7 rounded-lg flex items-center justify-center shadow-xs font-bold ${!canAddMore ? 'bg-stone-200 text-stone-400 cursor-not-allowed' : 'bg-amber-600 hover:bg-amber-700 text-white active:scale-95'}`}
+                              >
+                                <Plus className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      </div>
                     </div>
                   </div>
                 );
