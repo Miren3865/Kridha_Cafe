@@ -12,6 +12,7 @@ import {
   ArrowLeft,
   QrCode,
   Banknote,
+  Clock,
   CreditCard,
   Printer,
   Download,
@@ -45,7 +46,7 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
   const [cart, setCart] = useState<Record<string, OrderItem>>({});
   const [showReviewModal, setShowReviewModal] = useState(false);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('upi');
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod | 'later'>('upi');
   const [cashTendered, setCashTendered] = useState<number | ''>('');
   const [isSuccess, setIsSuccess] = useState(false);
   const [lastKotData, setLastKotData] = useState<KotData | null>(null);
@@ -205,6 +206,8 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
   const handleSendToKitchen = () => {
     if (cartItemsList.length === 0) return;
     const resolvedCustomer = `${table.name} Guest`;
+    // Left empty for "pay after order": Cash or UPI is asked when the table is served
+    const paidBy = paymentMethod === 'later' ? undefined : paymentMethod;
 
     // Always create a new order instead of appending
     const created = createOrder({
@@ -213,7 +216,7 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
       customerName: resolvedCustomer,
       waiterId: currentUser?.id,
       waiterName: currentUser?.name,
-      paymentMethod,
+      paymentMethod: paidBy,
     });
 
     // Auto-save KOT PDF for kitchen printer/records
@@ -229,7 +232,7 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
       customerName: resolvedCustomer,
       waiterName: currentUser?.name,
       items: cartItemsList,
-      paymentMethod,
+      paymentMethod: paidBy,
       date: firstOrder?.date,
       time: firstOrder?.createdAt,
     };
@@ -274,6 +277,9 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
         <p className="text-sm text-stone-500 mt-1">
           {table.name} • {totalItemCount} items (₹{subtotal})
         </p>
+        {paymentMethod === 'later' && (
+          <p className="text-sm font-bold text-red-700 mt-1">Payment pending: collect ₹{subtotal} when you serve</p>
+        )}
 
         <div className="mt-4 flex flex-col items-center gap-2">
           <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-amber-50 text-amber-900 text-xs font-bold rounded-full border border-amber-200 shadow-2xs">
@@ -460,7 +466,7 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
               <p className="text-sm">No items found.</p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-3">
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(min(270px,100%),1fr))] gap-3">
               {filteredItems.map((item) => {
                 const currentQty = cart[item.id]?.quantity || 0;
                 const additionalAvailable = getAdditionalAvailable(item);
@@ -668,15 +674,15 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
               </button>
               <button
                 type="button"
-                onClick={() => setPaymentMethod('card')}
+                onClick={() => setPaymentMethod('later')}
                 className={`py-2 px-2 rounded-xl border flex items-center justify-center gap-1.5 text-xs font-extrabold transition-all ${
-                  paymentMethod === 'card'
+                  paymentMethod === 'later'
                     ? 'border-indigo-400 bg-indigo-50 text-indigo-900 ring-1 ring-indigo-400/40'
                     : 'border-stone-200 text-stone-600 bg-white hover:bg-stone-50'
                 }`}
               >
-                <CreditCard className="w-3.5 h-3.5 text-indigo-600" />
-                <span>Card</span>
+                <Clock className="w-3.5 h-3.5 text-indigo-600" />
+                <span>Pay After Order</span>
               </button>
             </div>
           </div>
@@ -915,16 +921,16 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
 
                   <button
                     type="button"
-                    onClick={() => setPaymentMethod('card')}
+                    onClick={() => setPaymentMethod('later')}
                     className={`p-3 rounded-2xl border flex flex-col items-center justify-center transition-all ${
-                      paymentMethod === 'card'
+                      paymentMethod === 'later'
                         ? 'border-indigo-300 bg-indigo-50 text-indigo-950 ring-2 ring-indigo-500/20 shadow-xs'
                         : 'border-stone-200 text-stone-600 bg-white'
                     }`}
                   >
-                    <CreditCard className="w-5 h-5 text-indigo-600 mb-1" />
-                    <span className="font-extrabold text-xs">Card</span>
-                    <span className="text-[10px] text-stone-400">POS Swipe</span>
+                    <Clock className="w-5 h-5 text-indigo-600 mb-1" />
+                    <span className="font-extrabold text-xs">Pay After Order</span>
+                    <span className="text-[10px] text-stone-400">When served</span>
                   </button>
                 </div>
               </div>
@@ -986,7 +992,7 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
                 className="w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-black rounded-xl text-sm shadow-md flex items-center justify-center space-x-2 transition-all active:scale-95 cursor-pointer"
               >
                 <CheckCircle2 className="w-5 h-5" />
-                <span>CONFIRM PAYMENT & SEND TO KITCHEN</span>
+                <span>{paymentMethod === 'later' ? 'SEND TO KITCHEN' : 'CONFIRM PAYMENT & SEND TO KITCHEN'}</span>
               </button>
             </div>
           </div>

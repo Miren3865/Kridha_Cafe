@@ -39,7 +39,7 @@ interface ItemRemovalTarget {
 }
 
 export const WaiterActiveOrders: React.FC<WaiterActiveOrdersProps> = ({ hideHeader = false }) => {
-  const { orders, menuItems, completeOrder, toggleItemServed, removeItemFromOrder, deleteOrder, settings } = useCafe();
+  const { orders, menuItems, serveOrder, completeOrder, toggleItemServed, removeItemFromOrder, deleteOrder, settings } = useCafe();
 
   const [selectedOrderForPayment, setSelectedOrderForPayment] = useState<Order | null>(null);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('upi');
@@ -62,7 +62,7 @@ export const WaiterActiveOrders: React.FC<WaiterActiveOrdersProps> = ({ hideHead
   );
 
   const handleServeOrderClick = (order: Order) => {
-    completeOrder(order.id, order.paymentMethod || 'cash');
+    serveOrder(order.id);
   };
 
   const handleOpenCompleteModal = (order: Order) => {
@@ -295,7 +295,7 @@ export const WaiterActiveOrders: React.FC<WaiterActiveOrdersProps> = ({ hideHead
                   </div>
 
                   {/* Action Bar */}
-                  <div className="pt-3 border-t border-stone-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="pt-3 border-t border-stone-100 flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3">
                     <div className="flex items-center space-x-2">
                       <span className="text-[11px] text-stone-400 uppercase tracking-wider font-semibold">
                         Total Bill:
@@ -303,13 +303,18 @@ export const WaiterActiveOrders: React.FC<WaiterActiveOrdersProps> = ({ hideHead
                       <span className="font-black text-stone-900 text-lg">
                         ₹{order.total}
                       </span>
+                      {!order.paymentMethod && (
+                        <span className="px-2 py-0.5 rounded-full bg-red-50 text-red-700 text-[10px] font-extrabold uppercase whitespace-nowrap">
+                          Payment pending
+                        </span>
+                      )}
                     </div>
 
                     <div className="flex items-center space-x-2">
                       <button
                         type="button"
                         onClick={() => setOrderToDelete(order)}
-                        className="text-xs font-bold text-red-600 hover:text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 px-3 py-1.5 rounded-xl flex items-center space-x-1.5 transition-colors cursor-pointer"
+                        className="text-xs font-bold text-red-600 hover:text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 px-3 py-1.5 rounded-xl flex items-center space-x-1.5 whitespace-nowrap transition-colors cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                         <span>Delete Order</span>
@@ -318,7 +323,7 @@ export const WaiterActiveOrders: React.FC<WaiterActiveOrdersProps> = ({ hideHead
                       <button
                         id={`serve-table-btn-${order.orderNumber.replace('#', '')}`}
                         onClick={() => handleServeOrderClick(order)}
-                        className="w-full sm:w-auto px-4 py-2 rounded-xl font-extrabold text-xs sm:text-sm bg-emerald-600 hover:bg-emerald-700 text-white shadow-md shadow-emerald-600/30 flex items-center justify-center space-x-2 transition-all active:scale-95 cursor-pointer"
+                        className="w-full sm:w-auto px-4 py-2 rounded-xl font-extrabold text-xs sm:text-sm whitespace-nowrap bg-emerald-600 hover:bg-emerald-700 text-white shadow-md shadow-emerald-600/30 flex items-center justify-center space-x-2 transition-all active:scale-95 cursor-pointer"
                       >
                         <Utensils className="w-4 h-4" />
                         <span>Serve to {order.tableNumber}</span>

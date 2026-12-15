@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useMemo, useRef 
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '../firebase';
 import { ConfirmModal } from '../components/common/ConfirmModal';
+import { CollectPaymentModal } from '../components/common/CollectPaymentModal';
 import { ToastContainer } from '../components/common/ToastContainer';
 import {
   UserRole,
@@ -851,11 +852,18 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
     addToast('Order marked as ready for serving!', 'success');
   };
 
+  // An order without a payment method is not paid yet: ask Cash or UPI before it is completed
+  const [collectPaymentFor, setCollectPaymentFor] = useState<string | null>(null);
+  const orderToCollect = orders.find(
+    (o) => o.id === collectPaymentFor && o.status !== 'completed' && o.status !== 'cancelled'
+  );
+
   const serveOrder = (orderId: string) => {
     const existingOrder = orders.find(o => o.id === orderId);
     if (!existingOrder) return;
 
-    completeOrder(orderId, existingOrder.paymentMethod || 'cash');
+    if (existingOrder.paymentMethod) completeOrder(orderId, existingOrder.paymentMethod);
+    else setCollectPaymentFor(orderId);
   };
 
   const incrementItemPrepared = (orderId: string, itemIndex: number, amount: number = 1) => {
@@ -928,7 +936,7 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const allServed = updatedItems.every(i => i.served);
 
     if (allServed && existingOrder.status !== 'completed') {
-      completeOrder(orderId, existingOrder.paymentMethod || 'cash');
+      serveOrder(orderId);
     } else {
       updateDoc(doc(db, 'orders', orderId), {
         items: updatedItems,
@@ -1840,6 +1848,17 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
         onConfirm={() => confirmConfig?.onConfirm()}
         onCancel={() => setConfirmConfig(prev => prev ? { ...prev, isOpen: false } : null)}
       />
+      {orderToCollect && (
+        <CollectPaymentModal
+          key={orderToCollect.id}
+          order={orderToCollect}
+          onConfirm={(method) => {
+            setCollectPaymentFor(null);
+            completeOrder(orderToCollect.id, method);
+          }}
+          onCancel={() => setCollectPaymentFor(null)}
+        />
+      )}
       <ToastContainer toasts={toasts} removeToast={(id) => setToasts(prev => prev.filter(t => t.id !== id))} />
     </CafeContext.Provider>
   );

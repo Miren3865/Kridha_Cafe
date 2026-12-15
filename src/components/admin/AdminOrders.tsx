@@ -100,7 +100,7 @@ const OrderDetailModal: React.FC<{ order: Order; onClose: () => void }> = ({ ord
                   ...(order.customerName ? [{ icon: <User className="w-3.5 h-3.5 text-amber-600" />, label: 'Customer', value: order.customerName }] : []),
                   { icon: <Table className="w-3.5 h-3.5 text-amber-600" />, label: 'Table', value: order.tableNumber },
                   { icon: <User className="w-3.5 h-3.5 text-amber-600" />, label: 'Waiter', value: order.waiterName },
-                  { icon: paymentIcon[paymentKey] || <Banknote className="w-3.5 h-3.5 text-amber-600" />, label: 'Payment', value: (order.paymentMethod || 'Cash').toUpperCase() },
+                  { icon: paymentIcon[paymentKey] || <Banknote className="w-3.5 h-3.5 text-amber-600" />, label: 'Payment', value: (order.paymentMethod || 'Not paid').toUpperCase() },
                 ].map(({ icon, label, value }) => (
                   <div key={label} className="bg-white rounded-2xl px-3 py-2.5 border border-amber-200/90 shadow-2xs">
                     <div className="flex items-center gap-1.5 text-stone-500 mb-1">
