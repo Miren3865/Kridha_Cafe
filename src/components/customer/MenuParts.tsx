@@ -1,9 +1,9 @@
 /** Pieces of the customer menu screen: item card, quantity stepper, cart bar and cart sheet. */
-import React from 'react';
+import React, { useRef } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Lock, Minus, Plus, ShoppingBag, X } from 'lucide-react';
 import { MenuItem } from '../../types';
-import { getMenuItemImage } from '../../utils/menuImages';
+import { customerImage, flyToCart, tiltHandlers, useRollIn } from './effects';
 import { ActionButton, DISPLAY_FONT, rupees, spring } from './ui';
 
 /** "ADD" that turns into  − 2 +  with the number popping on every change. */
@@ -50,11 +50,10 @@ export const Stepper: React.FC<{ item: MenuItem; qty: number; onChange: (delta: 
         initial={{ scale: 0.6, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         exit={{ scale: 0.6, opacity: 0 }}
-        whileTap={{ scale: 0.9 }}
         transition={spring}
         onClick={() => onChange(1)}
         aria-label={`Add ${item.name}`}
-        className="flex items-center gap-1 px-4 py-2 rounded-xl bg-white text-[#b8862b] ring-2 ring-[#d4a441]/70 text-xs font-black tracking-wider shadow-sm"
+        className="c3d-key [--c3d-edge:#d4a441] flex items-center gap-1 px-4 py-2 rounded-xl bg-white text-[#9a6f1e] ring-2 ring-[#d4a441]/70 text-xs font-black tracking-wider"
       >
         ADD <Plus className="w-3.5 h-3.5" />
       </motion.button>
@@ -62,51 +61,69 @@ export const Stepper: React.FC<{ item: MenuItem; qty: number; onChange: (delta: 
   </AnimatePresence>
 );
 
-export const MenuItemCard: React.FC<{ item: MenuItem; qty: number; index: number; onChange: (delta: number) => void }> = ({
-  item,
-  qty,
-  index,
-  onChange,
-}) => (
-  <motion.article
-    layout
-    initial={{ opacity: 0, y: 18 }}
-    animate={{ opacity: 1, y: 0 }}
-    transition={{ delay: Math.min(index, 8) * 0.04, duration: 0.35, ease: 'easeOut' }}
-    className={`flex items-center gap-4 bg-white rounded-[1.6rem] p-3 pr-4 transition-shadow ${
-      qty > 0
-        ? 'shadow-[0_12px_30px_-18px_rgba(184,134,43,0.9)] ring-2 ring-[#d4a441]/60'
-        : 'shadow-[0_10px_30px_-22px_rgba(16,32,26,0.5)] ring-1 ring-black/[0.03]'
-    }`}
-  >
-    <div className="relative w-24 h-24 shrink-0">
-      <img src={getMenuItemImage(item)} alt="" loading="lazy" className="w-full h-full rounded-2xl object-cover" />
-      <AnimatePresence>
-        {qty > 0 && (
-          <motion.span
-            initial={{ scale: 0 }}
-            animate={{ scale: 1 }}
-            exit={{ scale: 0 }}
-            transition={spring}
-            className="absolute -top-1.5 -left-1.5 min-w-6 h-6 px-1.5 rounded-full bg-[#d4a441] text-[#10201a] text-xs font-black flex items-center justify-center ring-2 ring-white"
-          >
-            {qty}
-          </motion.span>
-        )}
-      </AnimatePresence>
+interface CardProps {
+  item: MenuItem;
+  qty: number;
+  index: number;
+  /** Must stay the same function, so that only the changed card is drawn again. */
+  onChange: (id: string, delta: number) => void;
+}
+
+export const MenuItemCard: React.FC<CardProps> = React.memo(({ item, qty, index, onChange }) => {
+  const photo = useRef<HTMLImageElement>(null);
+  const box = useRollIn();
+  const change = (delta: number) => {
+    if (delta > 0) flyToCart(photo.current);
+    onChange(item.id, delta);
+  };
+  return (
+    <div ref={box} className="c3d-roll">
+      <article
+        {...tiltHandlers}
+        style={{ '--i': Math.min(index, 8) } as React.CSSProperties}
+        className={`c3d-tilt flex items-center gap-4 bg-white rounded-[1.6rem] p-3 pr-4 transition-shadow ${
+          qty > 0
+            ? 'shadow-[0_12px_30px_-18px_rgba(184,134,43,0.9)] ring-2 ring-[#d4a441]/60'
+            : 'shadow-[0_10px_30px_-22px_rgba(16,32,26,0.5)] ring-1 ring-black/[0.03]'
+        }`}
+      >
+        <div className="relative w-24 h-24 shrink-0">
+          <img
+            ref={photo}
+            src={customerImage(item)}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            className={`c3d-photo w-full h-full rounded-2xl object-cover ${qty > 0 ? 'is-added' : ''}`}
+          />
+          <AnimatePresence>
+            {qty > 0 && (
+              <motion.span
+                initial={{ scale: 0 }}
+                animate={{ scale: 1 }}
+                exit={{ scale: 0 }}
+                transition={spring}
+                className="absolute -top-1.5 -left-1.5 min-w-6 h-6 px-1.5 rounded-full bg-[#d4a441] text-[#10201a] text-xs font-black flex items-center justify-center ring-2 ring-white"
+              >
+                {qty}
+              </motion.span>
+            )}
+          </AnimatePresence>
+        </div>
+        <div className="flex-1 min-w-0 self-stretch flex flex-col justify-between py-1">
+          <div>
+            <h3 className="text-[15px] font-extrabold leading-snug break-words">{item.name}</h3>
+            {item.description && <p className="text-xs text-[#8a968f] truncate mt-0.5">{item.description}</p>}
+          </div>
+          <div className="flex items-center justify-between mt-2">
+            <span className="text-lg font-black text-[#10201a]">{rupees(item.price)}</span>
+            <Stepper item={item} qty={qty} onChange={change} />
+          </div>
+        </div>
+      </article>
     </div>
-    <div className="flex-1 min-w-0 self-stretch flex flex-col justify-between py-1">
-      <div>
-        <h3 className="text-[15px] font-extrabold leading-snug break-words">{item.name}</h3>
-        {item.description && <p className="text-xs text-[#8a968f] truncate mt-0.5">{item.description}</p>}
-      </div>
-      <div className="flex items-center justify-between mt-2">
-        <span className="text-lg font-black text-[#10201a]">{rupees(item.price)}</span>
-        <Stepper item={item} qty={qty} onChange={onChange} />
-      </div>
-    </div>
-  </motion.article>
-);
+  );
+});
 
 export const MenuSkeleton: React.FC = () => (
   <div className="space-y-3">
@@ -126,23 +143,24 @@ export const MenuSkeleton: React.FC = () => (
 /** Floating bar at the bottom while the cart has items. */
 export const CartBar: React.FC<{ count: number; total: number; onOpen: () => void }> = ({ count, total, onOpen }) => (
   <motion.div
-    initial={{ y: 120, opacity: 0 }}
-    animate={{ y: 0, opacity: 1 }}
-    exit={{ y: 120, opacity: 0 }}
+    initial={{ y: 90, rotateX: -90, opacity: 0 }}
+    animate={{ y: 0, rotateX: 0, opacity: 1 }}
+    exit={{ y: 90, rotateX: -90, opacity: 0 }}
     transition={spring}
+    style={{ transformPerspective: 700 }}
     className="fixed bottom-0 inset-x-0 mx-auto max-w-md p-4 z-10"
   >
     <motion.button
-      whileTap={{ scale: 0.98 }}
       onClick={onOpen}
-      className="w-full flex items-center justify-between bg-[#14251f] text-white rounded-2xl pl-3 pr-5 py-3 shadow-[0_18px_40px_-14px_rgba(16,32,26,0.9)]"
+      className="c3d-key [--c3d-edge:#07100c] w-full flex items-center justify-between bg-gradient-to-b from-[#1f4034] to-[#14251f] text-white rounded-2xl pl-3 pr-5 py-3"
     >
       <span className="flex items-center gap-3">
         <motion.span
           key={count}
-          initial={{ scale: 0.7 }}
-          animate={{ scale: [1.25, 1] }}
-          transition={{ duration: 0.35 }}
+          initial={{ rotateX: -110, scale: 0.8 }}
+          animate={{ rotateX: 0, scale: 1 }}
+          transition={{ type: 'spring', stiffness: 260, damping: 14 }}
+          style={{ transformPerspective: 220 }}
           className="relative w-11 h-11 rounded-xl bg-[#d4a441] flex items-center justify-center"
         >
           <ShoppingBag className="w-5 h-5 text-[#10201a]" />
@@ -206,10 +224,11 @@ export const CartSheet: React.FC<SheetProps> = ({
         role="dialog"
         aria-label="Your order"
         className="relative w-full max-w-md max-h-[88vh] flex flex-col bg-[#faf5ea] rounded-t-[2.25rem] shadow-2xl"
-        initial={{ y: '100%' }}
-        animate={{ y: 0 }}
-        exit={{ y: '100%' }}
+        initial={{ y: '100%', rotateX: -38 }}
+        animate={{ y: 0, rotateX: 0 }}
+        exit={{ y: '100%', rotateX: -38 }}
         transition={{ type: 'spring', stiffness: 320, damping: 34 }}
+        style={{ transformPerspective: 1100, transformOrigin: '50% 100%' }}
         drag="y"
         dragConstraints={{ top: 0, bottom: 0 }}
         dragElastic={{ top: 0, bottom: 0.6 }}
@@ -248,12 +267,13 @@ export const CartSheet: React.FC<SheetProps> = ({
                 layout
                 initial={{ opacity: 0, height: 0 }}
                 animate={{ opacity: 1, height: 'auto' }}
-                exit={{ opacity: 0, height: 0, x: -40 }}
+                exit={{ opacity: 0, height: 0, rotateY: -70, x: -40 }}
                 transition={{ duration: 0.25 }}
+                style={{ transformPerspective: 600 }}
                 className="overflow-hidden"
               >
                 <div className="flex items-center gap-3 bg-white rounded-2xl p-2.5 pr-3">
-                  <img src={getMenuItemImage(item)} alt="" className="w-12 h-12 rounded-xl object-cover shrink-0" />
+                  <img src={customerImage(item)} alt="" className="c3d-photo w-12 h-12 mx-1 rounded-xl object-cover shrink-0" />
                   <div className="flex-1 min-w-0">
                     <div className="text-sm font-extrabold break-words leading-snug">{item.name}</div>
                     <div className="text-xs font-bold text-[#8a968f]">

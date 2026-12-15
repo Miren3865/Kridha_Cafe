@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { ArrowRight, Phone } from 'lucide-react';
 import { CustomerSession, PHONE_PATTERN, startSession } from '../../services/customerSession';
+import { Stage3D } from './Stage3D';
 import { ActionButton, DISPLAY_FONT, GlowBlobs, LogoBadge, TableChip } from './ui';
 
 const greeting = () => {
@@ -45,7 +46,7 @@ export const PhoneGate: React.FC<{ tableName: string; onStart: (session: Custome
   return (
     <form onSubmit={submit} className="flex-1 flex flex-col">
       {/* hero */}
-      <div className="relative bg-gradient-to-br from-[#14251f] via-[#1a3128] to-[#10201a] text-white px-7 pt-14 pb-24 rounded-b-[2.75rem] overflow-hidden">
+      <div className="relative bg-gradient-to-br from-[#14251f] via-[#1a3128] to-[#10201a] text-white px-7 pt-6 pb-20 rounded-b-[2.75rem] overflow-hidden">
         <GlowBlobs />
         <motion.div
           initial={{ opacity: 0, y: 16 }}
@@ -53,16 +54,12 @@ export const PhoneGate: React.FC<{ tableName: string; onStart: (session: Custome
           transition={{ duration: 0.6, ease: 'easeOut' }}
           className="relative flex flex-col items-center text-center gap-3"
         >
-          {/* the logo gently floats, with a soft gold glow behind it */}
-          <motion.div
-            className="relative"
-            initial={{ scale: 0.6, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1, y: [0, -6, 0] }}
-            transition={{ scale: { type: 'spring', stiffness: 200, damping: 14 }, y: { duration: 3.2, repeat: Infinity, ease: 'easeInOut' } }}
-          >
-            <span className="absolute inset-0 rounded-full bg-[#d4a441]/40 blur-2xl scale-125" aria-hidden />
-            <LogoBadge className="relative w-36 h-36 ring-4" />
-          </motion.div>
+          {/* the logo as a gold medal with treats around it; turns with the finger */}
+          <Stage3D
+            view="logo"
+            className="relative -mx-7 w-[calc(100%+3.5rem)] h-56"
+            fallback={<LogoBadge className="c3d-float w-36 h-36 ring-4" />}
+          />
           <p className="text-[11px] font-bold tracking-[0.35em] text-[#a9beb2]">SHAKES · COFFEE · SNACKS</p>
           <TableChip name={tableName} />
         </motion.div>
@@ -70,9 +67,10 @@ export const PhoneGate: React.FC<{ tableName: string; onStart: (session: Custome
 
       {/* card */}
       <motion.div
-        initial={{ opacity: 0, y: 40 }}
-        animate={{ opacity: 1, y: 0 }}
+        initial={{ opacity: 0, y: 40, rotateX: -35 }}
+        animate={{ opacity: 1, y: 0, rotateX: 0 }}
         transition={{ delay: 0.15, type: 'spring', stiffness: 260, damping: 26 }}
+        style={{ transformPerspective: 900 }}
         className="relative -mt-14 mx-5 bg-white rounded-[2rem] p-6 shadow-[0_24px_60px_-28px_rgba(16,32,26,0.55)] space-y-4"
       >
         <div>

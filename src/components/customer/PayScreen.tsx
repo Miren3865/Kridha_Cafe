@@ -3,6 +3,7 @@ import QRCode from 'qrcode';
 import { AnimatePresence, animate, motion, useMotionValue, useTransform } from 'motion/react';
 import { ArrowLeft, ChevronDown, Lock, QrCode, ShieldCheck, Smartphone } from 'lucide-react';
 import { PAYMENT_WINDOW_MS, PaymentSettings, buildUpiLink } from '../../services/customerOrders';
+import { Stage3D } from './Stage3D';
 import { DISPLAY_FONT, ProgressSteps, TableChip, Wordmark, GlowBlobs } from './ui';
 
 interface Props {
@@ -52,6 +53,8 @@ export const PayScreen: React.FC<Props> = ({ settings, amount, orderId, tableNam
       {/* amount header */}
       <div className="relative bg-gradient-to-br from-[#14251f] via-[#1a3128] to-[#10201a] text-white px-6 pt-6 pb-20 rounded-b-[2.5rem] overflow-hidden">
         <GlowBlobs />
+        {/* coins stay at the sides: the amount is always readable */}
+        <Stage3D view="coins" className="absolute inset-x-0 top-16 bottom-10" />
         <div className="relative flex items-center justify-between">
           <motion.button
             whileTap={{ scale: 0.85 }}
@@ -64,7 +67,7 @@ export const PayScreen: React.FC<Props> = ({ settings, amount, orderId, tableNam
           <Wordmark className="text-2xl" />
           <TableChip name={tableName} />
         </div>
-        <div className="relative text-center mt-8">
+        <div className="relative text-center mt-8 pointer-events-none">
           <p className="text-xs font-bold tracking-[0.3em] text-[#a9beb2]">AMOUNT TO PAY</p>
           <motion.p className="text-6xl font-semibold text-[#f4d58d] mt-2" style={DISPLAY_FONT}>
             {amountText}
@@ -76,9 +79,10 @@ export const PayScreen: React.FC<Props> = ({ settings, amount, orderId, tableNam
       </div>
 
       <motion.div
-        initial={{ opacity: 0, y: 30 }}
-        animate={{ opacity: 1, y: 0 }}
+        initial={{ opacity: 0, y: 30, rotateX: -30 }}
+        animate={{ opacity: 1, y: 0, rotateX: 0 }}
         transition={{ type: 'spring', stiffness: 260, damping: 26, delay: 0.1 }}
+        style={{ transformPerspective: 900 }}
         className="relative -mt-12 mx-5 bg-white rounded-[2rem] p-5 shadow-[0_24px_60px_-28px_rgba(16,32,26,0.55)] space-y-4"
       >
         <ProgressSteps steps={['Pay', 'Confirming', 'In kitchen']} active={opened ? 1 : 0} />
@@ -86,10 +90,7 @@ export const PayScreen: React.FC<Props> = ({ settings, amount, orderId, tableNam
         <motion.a
           href={link}
           onClick={() => setOpened(true)}
-          whileTap={{ scale: 0.97 }}
-          animate={{ boxShadow: ['0 10px 30px -10px rgba(212,164,65,0.9)', '0 10px 40px -6px rgba(212,164,65,1)', '0 10px 30px -10px rgba(212,164,65,0.9)'] }}
-          transition={{ duration: 2, repeat: Infinity }}
-          className="relative overflow-hidden w-full py-4 rounded-2xl bg-gradient-to-r from-[#d4a441] via-[#e0b456] to-[#c4922f] text-[#10201a] text-sm font-extrabold tracking-wide flex items-center justify-center gap-2"
+          className="c3d-key [--c3d-edge:#946a1f] relative overflow-hidden w-full py-4 rounded-2xl bg-gradient-to-r from-[#d4a441] via-[#e0b456] to-[#c4922f] text-[#10201a] text-sm font-extrabold tracking-wide flex items-center justify-center gap-2"
         >
           <motion.span
             aria-hidden

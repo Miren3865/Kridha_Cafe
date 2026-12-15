@@ -25,7 +25,7 @@ export const spring = { type: 'spring', stiffness: 420, damping: 32 } as const;
 export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <MotionConfig reducedMotion="user">
     <div className="min-h-screen bg-[#0c1813] flex justify-center">
-      <div className="relative w-full max-w-md min-h-screen bg-[#faf5ea] flex flex-col text-[#10201a] overflow-x-hidden">
+      <div className="relative w-full max-w-md min-h-screen bg-[#faf5ea] flex flex-col text-[#10201a] overflow-x-clip">
         {children}
       </div>
     </div>
@@ -82,14 +82,13 @@ export const ActionButton: React.FC<
   React.ButtonHTMLAttributes<HTMLButtonElement> & { tone?: 'gold' | 'dark' | 'ghost'; shimmer?: boolean }
 > = ({ tone = 'gold', shimmer = false, className = '', children, ...rest }) => {
   const tones = {
-    gold: 'bg-gradient-to-r from-[#d4a441] via-[#e0b456] to-[#c4922f] text-[#10201a] shadow-[0_10px_30px_-10px_rgba(212,164,65,0.9)]',
-    dark: 'bg-[#14251f] text-[#f4d58d] shadow-[0_10px_30px_-12px_rgba(16,32,26,0.8)]',
-    ghost: 'bg-transparent text-[#14251f] ring-2 ring-[#14251f]/80',
+    gold: 'bg-gradient-to-r from-[#d4a441] via-[#e0b456] to-[#c4922f] text-[#10201a] [--c3d-edge:#946a1f]',
+    dark: 'bg-[#1d3a2f] text-[#f4d58d] [--c3d-edge:#0a1410]',
+    ghost: 'bg-white text-[#14251f] ring-1 ring-[#14251f]/15 [--c3d-edge:#d9cdb0]',
   };
   return (
     <motion.button
-      whileTap={{ scale: 0.97 }}
-      className={`relative overflow-hidden w-full py-4 rounded-2xl text-sm font-extrabold tracking-wide flex items-center justify-center gap-2 disabled:opacity-50 disabled:shadow-none ${tones[tone]} ${className}`}
+      className={`c3d-key relative overflow-hidden w-full py-4 rounded-2xl text-sm font-extrabold tracking-wide flex items-center justify-center gap-2 disabled:opacity-50 ${tones[tone]} ${className}`}
       {...(rest as React.ComponentProps<typeof motion.button>)}
     >
       {shimmer && !rest.disabled && (

@@ -3,6 +3,7 @@ import React, { useEffect } from 'react';
 import { motion } from 'motion/react';
 import { ClipboardList, Plus, XCircle } from 'lucide-react';
 import { ActionButton, DISPLAY_FONT } from './ui';
+import { Stage3D } from './Stage3D';
 import { playSuccess } from './sounds';
 import { DownloadBillButton } from './DownloadBillButton';
 import { BillPdfInput } from './billPdf';
@@ -88,7 +89,7 @@ export const OrderPlacedScreen: React.FC<{
   }, []);
   return (
   <div className="flex-1 flex flex-col items-center justify-center text-center px-6 py-10 gap-5">
-    <Tick />
+    <Stage3D view="success" className="relative -my-4 w-full h-52" fallback={<Tick />} />
     <motion.div {...fadeUp(0.4)}>
       <h1 className="text-3xl font-semibold" style={DISPLAY_FONT}>
         {paid ? 'Payment received!' : 'Order placed!'}
@@ -100,12 +101,12 @@ export const OrderPlacedScreen: React.FC<{
 
     {tokenNumber != null && (
       <motion.div
-        initial={{ opacity: 0, rotateX: 70 }}
-        animate={{ opacity: 1, rotateX: 0 }}
-        transition={{ delay: 0.55, type: 'spring', stiffness: 180, damping: 18 }}
-        className="relative w-64 bg-white rounded-3xl shadow-[0_20px_50px_-24px_rgba(16,32,26,0.6)] overflow-hidden"
-        style={{ transformPerspective: 600 }}
+        initial={{ opacity: 0, rotateY: -200 }}
+        animate={{ opacity: 1, rotateY: 0 }}
+        transition={{ delay: 0.5, type: 'spring', stiffness: 90, damping: 14 }}
+        style={{ transformPerspective: 700 }}
       >
+      <div className="c3d-float relative w-64 bg-white rounded-3xl shadow-[0_6px_0_#d9cdb0,0_26px_40px_-20px_rgba(16,32,26,0.6)] overflow-hidden">
         <div className="bg-[#14251f] py-2 text-[11px] font-black tracking-[0.3em] text-[#f4d58d]">YOUR TOKEN</div>
         <div className="py-5 text-7xl font-semibold text-[#10201a]" style={DISPLAY_FONT}>
           {tokenNumber}
@@ -116,6 +117,7 @@ export const OrderPlacedScreen: React.FC<{
         <div className="border-t-2 border-dashed border-[#efe6d0] py-2.5 text-xs font-bold text-[#8a968f]">
           {orderNumber ? `Bill #${orderNumber} · ` : ''}Keep this token handy
         </div>
+      </div>
       </motion.div>
     )}
 
@@ -133,11 +135,10 @@ export const OrderFailedScreen: React.FC<{ paidOnline: boolean; onMore: () => vo
   onOrders,
 }) => (
   <div className="flex-1 flex flex-col items-center justify-center text-center px-6 py-10 gap-4">
-    <motion.div initial={{ scale: 0 }} animate={{ scale: 1, rotate: [0, -10, 10, -6, 0] }} transition={{ duration: 0.6 }}>
-      <div className="w-24 h-24 rounded-full bg-rose-50 flex items-center justify-center">
-        <XCircle className="w-14 h-14 text-rose-500" />
-      </div>
-    </motion.div>
+    <div className="relative">
+      <Stage3D view="failed" className="relative w-56 h-40" fallback={<XCircle className="w-16 h-16 text-rose-500" />} />
+      <XCircle className="absolute right-5 bottom-1 w-11 h-11 text-white fill-rose-500" />
+    </div>
     <motion.div {...fadeUp(0.2)}>
       <h1 className="text-3xl font-semibold" style={DISPLAY_FONT}>
         Order not placed
@@ -161,14 +162,12 @@ export const SendingScreen: React.FC<{ slow: boolean; onMore: () => void; onOrde
   onOrders,
 }) => (
   <div className="flex-1 flex flex-col items-center justify-center text-center px-6 py-10 gap-5">
-    <div className="relative w-24 h-24">
-      <motion.span
-        className="absolute inset-0 rounded-full border-4 border-[#efe6d0] border-t-[#d4a441]"
-        animate={{ rotate: 360 }}
-        transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
-      />
-      <span className="absolute inset-0 flex items-center justify-center text-3xl">☕</span>
-    </div>
+    <Stage3D view="sending" className="relative w-64 h-52" fallback={<span className="c3d-float text-7xl">☕</span>} />
+    <motion.span
+      className="w-9 h-9 rounded-full border-4 border-[#efe6d0] border-t-[#d4a441]"
+      animate={{ rotate: 360 }}
+      transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
+    />
     <div>
       <h1 className="text-3xl font-semibold" style={DISPLAY_FONT}>
         Sending to counter…

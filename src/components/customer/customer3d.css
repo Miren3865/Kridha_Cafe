@@ -1,0 +1,83 @@
+/*
+ * 3D look of the customer website. Only transforms and opacity move, so the phone's graphics chip
+ * does the work and taps stay instant. Loaded with the customer app only, never with the staff app.
+ */
+
+/* Pushed-out photo with a golden side, turned a little; it faces the customer once the item is added. */
+.c3d-photo {
+  transform: perspective(420px) rotateY(17deg) rotateX(5deg);
+  box-shadow: -1px 1px 0 #cfa14a, -2px 2px 0 #c3943e, -3px 3px 0 #b58733, -4px 4px 0 #a67a2b, -10px 14px 18px -8px rgba(16, 32, 26, 0.55);
+  transition: transform 0.35s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+.c3d-photo.is-added {
+  transform: perspective(420px) rotateY(0) rotateX(0) scale(1.04);
+}
+
+/* The card leans towards the finger. --rx / --ry are set on touch. */
+.c3d-tilt {
+  transform: perspective(800px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 0.22s ease-out;
+}
+
+/* Raised buttons that go down when pressed. */
+.c3d-key {
+  box-shadow: 0 4px 0 var(--c3d-edge, #9a7024), 0 10px 16px -8px rgba(16, 32, 26, 0.5);
+  transition: box-shadow 0.1s, translate 0.1s;
+}
+.c3d-key:active:not(:disabled) {
+  translate: 0 3px;
+  box-shadow: 0 1px 0 var(--c3d-edge, #9a7024), 0 4px 8px -4px rgba(16, 32, 26, 0.5);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Items turn in one after the other when a category opens. */
+  .c3d-tilt {
+    animation: c3d-turn-in 0.42s cubic-bezier(0.2, 0.9, 0.3, 1) backwards;
+    animation-delay: calc(var(--i, 0) * 35ms);
+  }
+
+  /* A new screen swings in like a door. */
+  .c3d-screen {
+    animation: c3d-door 0.4s cubic-bezier(0.2, 0.9, 0.3, 1);
+  }
+
+  .c3d-float {
+    animation: c3d-float 5s ease-in-out infinite;
+  }
+
+  /*
+   * Cards roll in at the edges of the screen while scrolling. Only the cards crossing an edge move:
+   * tying all of them to the scroll position made scrolling slow on a list of 58 items.
+   */
+  .c3d-roll.is-below > .c3d-tilt {
+    --rx: -38deg;
+  }
+  .c3d-roll.is-above > .c3d-tilt {
+    --rx: 38deg;
+  }
+  .c3d-roll > .c3d-tilt {
+    transition-duration: 0.32s;
+  }
+}
+
+@keyframes c3d-turn-in {
+  from {
+    opacity: 0;
+    transform: perspective(800px) rotateY(-55deg) translateX(-40px);
+  }
+}
+@keyframes c3d-door {
+  from {
+    opacity: 0;
+    transform: perspective(1100px) rotateY(24deg) translateX(50px) scale(0.95);
+  }
+}
+@keyframes c3d-float {
+  0%,
+  100% {
+    transform: perspective(700px) rotateX(5deg) rotateY(-9deg);
+  }
+  50% {
+    transform: perspective(700px) rotateX(-3deg) rotateY(9deg) translateY(-6px);
+  }
+}

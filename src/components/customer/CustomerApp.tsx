@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { addDoc, collection, doc, getDoc, onSnapshot, serverTimestamp } from 'firebase/firestore';
 import { AnimatePresence, motion } from 'motion/react';
 import { ClipboardList, Search, X, XCircle } from 'lucide-react';
@@ -22,6 +22,11 @@ import { PayScreen } from './PayScreen';
 import { playAdd, playRemove } from './sounds';
 import { CartBar, CartSheet, MenuItemCard, MenuSkeleton } from './MenuParts';
 import { OrderFailedScreen, OrderPlacedScreen, SendingScreen } from './StatusScreens';
+import { Stage3D } from './Stage3D';
+import { categoryView } from './three/views';
+import { lightImage } from './effects';
+import { getCategoryImageUrl } from '../../utils/menuImages';
+import './customer3d.css';
 import { DISPLAY_FONT, GlowBlobs, LogoBadge, Shell, TableChip, Wordmark, spring } from './ui';
 
 const greeting = () => {
@@ -160,6 +165,11 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
     });
   };
 
+  // always the same function, so a tap draws only the card that changed
+  const latestChange = useRef(change);
+  latestChange.current = change;
+  const changeItem = useCallback((id: string, delta: number) => latestChange.current(id, delta), []);
+
   const placeOrder = async () => {
     if (!table || !session || lines.length === 0 || sending) return;
     if (Date.now() >= session.expiresAt) {
@@ -216,6 +226,14 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
 
   const page = (children: React.ReactNode) => <Shell>{children}</Shell>;
 
+  /** Every screen except the menu swings in; `name` tells one screen from the next. */
+  const screen = (name: string, children: React.ReactNode) =>
+    page(
+      <div key={name} className="c3d-screen flex-1 flex flex-col">
+        {children}
+      </div>
+    );
+
   const centered = (children: React.ReactNode) =>
     page(<div className="flex-1 flex flex-col items-center justify-center text-center px-8 gap-3">{children}</div>);
 
@@ -240,13 +258,13 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
   }
 
   if (!session) {
-    return page(<PhoneGate tableName={table.name} onStart={setSession} />);
+    return screen('phone', <PhoneGate tableName={table.name} onStart={setSession} />);
   }
 
   const myOrders = history.filter((o) => o.phone === session.phone);
 
   if (showOrders) {
-    return page(<MyOrders orders={myOrders} onBack={() => setShowOrders(false)} />);
+    return screen('orders', <MyOrders orders={myOrders} onBack={() => setShowOrders(false)} />);
   }
 
   if (requestId) {
@@ -255,7 +273,8 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
       setShowOrders(true);
     };
     if (request?.status === 'accepted') {
-      return page(
+      return screen(
+        'placed',
         <OrderPlacedScreen
           tableName={table.name}
           paid={!!request.paidVia}
@@ -271,11 +290,12 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
       );
     }
     if (request?.status === 'rejected' || request?.status === 'expired') {
-      return page(<OrderFailedScreen paidOnline={!!request.amount} onMore={startAgain} onOrders={openOrders} />);
+      return screen('failed', <OrderFailedScreen paidOnline={!!request.amount} onMore={startAgain} onOrders={openOrders} />);
     }
     const amountToPay = request?.amount ?? payAmount;
     if (payment && amountToPay && (request?.status ?? 'awaiting_payment') === 'awaiting_payment' && payAmount !== null) {
-      return page(
+      return screen(
+        'pay',
         <PayScreen
           settings={payment}
           amount={amountToPay}
@@ -286,8 +306,10 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
         />
       );
     }
-    return page(<SendingScreen slow={slow} onMore={startAgain} onOrders={openOrders} />);
+    return screen('sending', <SendingScreen slow={slow} onMore={startAgain} onOrders={openOrders} />);
   }
+
+  const shownCategory = query ? visible[0]?.category : activeCategory;
 
   return page(
     <>
@@ -303,12 +325,26 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
           </div>
           <TableChip name={table.name} />
         </div>
-        <div className="relative mt-3 flex items-center justify-between text-xs">
+        {/* the category's product in 3D: it changes with the tabs and turns with the finger */}
+        <div className="relative h-28 flex flex-col items-start justify-center gap-2.5 text-xs">
+          <Stage3D
+            view={categoryView(shownCategory)}
+            ready={menu !== null}
+            className="absolute -right-3 -top-5 w-44 h-40"
+            fallback={
+              shownCategory && (
+                <img
+                  src={lightImage(getCategoryImageUrl(shownCategory))}
+                  alt=""
+                  className="c3d-float w-28 h-28 rounded-3xl object-cover ring-2 ring-[#d4a441]/60"
+                />
+              )
+            }
+          />
           <span className="text-[#a9beb2] font-semibold tracking-wide">+91 {session.phone}</span>
-          <motion.button
-            whileTap={{ scale: 0.92 }}
+          <button
             onClick={() => setShowOrders(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#d4a441] text-[#10201a] font-extrabold"
+            className="c3d-key [--c3d-edge:#8a6119] flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#d4a441] text-[#10201a] font-extrabold"
           >
             <ClipboardList className="w-3.5 h-3.5" />
             My orders
@@ -317,9 +353,9 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
                 {myOrders.length}
               </span>
             )}
-          </motion.button>
+          </button>
         </div>
-        <div className="relative mt-4">
+        <div className="relative mt-3">
           <Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-[#8fa79b]" />
           <input
             value={search}
@@ -363,7 +399,7 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
                 {active && (
                   <motion.span
                     layoutId="category-pill"
-                    className="absolute inset-0 rounded-full bg-[#d4a441] shadow-[0_6px_16px_-6px_rgba(212,164,65,0.9)]"
+                    className="absolute inset-0 rounded-full bg-gradient-to-b from-[#e6bd62] to-[#d4a441] shadow-[0_3px_0_#946a1f,0_8px_14px_-6px_rgba(16,32,26,0.5)]"
                     transition={spring}
                   />
                 )}
@@ -403,7 +439,7 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
                 item={item}
                 index={index}
                 qty={cart[item.id] || 0}
-                onChange={(delta) => change(item.id, delta)}
+                onChange={changeItem}
               />
             ))}
           </div>
