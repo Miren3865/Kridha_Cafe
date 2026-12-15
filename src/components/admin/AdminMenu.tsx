@@ -2,7 +2,7 @@ import React, { useState, useMemo, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useCafe } from '../../context/CafeContext';
 import { MenuItem, MenuItemCategory, MENU_CATEGORIES, RecipeIngredient } from '../../types';
-import { Plus, Check, X, Edit, ToggleLeft, ToggleRight, Coffee, Trash2 } from 'lucide-react';
+import { Plus, Check, X, Edit, ToggleLeft, ToggleRight, Coffee, Trash2, Image as ImageIcon } from 'lucide-react';
 import { CustomSelect } from '../common/CustomSelect';
 import { useModalClose } from '../../hooks/useModalClose';
 import { getMenuItemImage, getCategoryImageUrl, CATEGORY_IMAGE_MAP, DEFAULT_MENU_IMAGE } from '../../utils/menuImages';
@@ -54,7 +54,7 @@ export const AdminMenu: React.FC = () => {
     const defaultCat = MENU_CATEGORIES[0];
     setName('');
     setCategory(defaultCat);
-    setImage(getCategoryImageUrl(defaultCat));
+    setImage('');
     setPrice('');
     setDescription('');
     setIngredients([]);
@@ -82,7 +82,8 @@ export const AdminMenu: React.FC = () => {
       amount: parseFloat(ing.amount as unknown as string) || 0
     }));
 
-    const finalImage = image.trim() || getCategoryImageUrl(category);
+    // without its own photo an item is shown with the photo of its category
+    const finalImage = isCategoryPhoto(image) ? getCategoryImageUrl(category) : image.trim();
 
     if (editingItem) {
       updateMenuItem(editingItem.id, {
@@ -299,12 +300,7 @@ export const AdminMenu: React.FC = () => {
                     <label className="block font-semibold text-stone-700 mb-1">Category</label>
                     <CustomSelect
                       value={category}
-                      onChange={(val) => {
-                        const newCat = val as Exclude<MenuItemCategory, 'All'>;
-                        setCategory(newCat);
-                        // keep an uploaded photo; only the built-in category photo follows the category
-                        if (isCategoryPhoto(image)) setImage(getCategoryImageUrl(newCat));
-                      }}
+                      onChange={(val) => setCategory(val as Exclude<MenuItemCategory, 'All'>)}
                       options={modalCategories.map((cat) => ({ value: cat, label: cat }))}
                     />
                   </div>
@@ -323,24 +319,24 @@ export const AdminMenu: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Item photo: uploaded to Cloudinary, or the built-in category photo */}
+                {/* Item photo, uploaded to Cloudinary */}
                 <div>
                   <label className="block font-semibold text-stone-700 mb-1">Item Photo</label>
                   <div className="flex items-center gap-3.5 p-2.5 bg-stone-50 rounded-xl border border-stone-200">
                     <div className="w-16 h-16 rounded-xl bg-white border border-stone-200 p-1 flex items-center justify-center shadow-2xs shrink-0 overflow-hidden">
-                      <img
-                        src={image || getCategoryImageUrl(category)}
-                        alt="Item photo preview"
-                        className={isCategoryPhoto(image) ? 'max-h-full max-w-full object-contain' : 'w-full h-full object-cover rounded-lg'}
-                      />
+                      {isCategoryPhoto(image) ? (
+                        <ImageIcon className="w-6 h-6 text-stone-300" />
+                      ) : (
+                        <img src={image} alt="Item photo preview" className="w-full h-full object-cover rounded-lg" />
+                      )}
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="text-xs font-bold text-stone-800">
-                        {isCategoryPhoto(image) ? `${category} photo (default)` : 'Own photo'}
+                        {isCategoryPhoto(image) ? 'No photo added' : 'Photo added'}
                       </div>
                       <div className="text-[11px] text-stone-500 mb-1.5">
                         {isCategoryPhoto(image)
-                          ? 'Upload a photo of this item, or keep the category photo.'
+                          ? 'Upload a photo of this item.'
                           : 'Shown on the customer menu and order screens.'}
                       </div>
                       <div className="flex flex-wrap items-start gap-2">
@@ -352,10 +348,10 @@ export const AdminMenu: React.FC = () => {
                         {!isCategoryPhoto(image) && (
                           <button
                             type="button"
-                            onClick={() => setImage(getCategoryImageUrl(category))}
+                            onClick={() => setImage('')}
                             className="px-3 py-1.5 rounded-lg border border-stone-300 hover:bg-stone-100 text-stone-700 text-xs font-bold"
                           >
-                            Use category photo
+                            Remove photo
                           </button>
                         )}
                       </div>
