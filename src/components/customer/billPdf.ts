@@ -1,7 +1,7 @@
 /**
  * The customer's bill as a PDF, made on their phone (no server). Same layout and GST split as
  * the printed counter bill: menu prices include 5% GST, shown as 2.5% SGST + 2.5% CGST.
- * jsPDF is loaded only when a bill is downloaded, so the menu stays fast.
+ * jsPDF is loaded only once an order is sent, so the menu stays fast.
  */
 import { PastOrder } from '../../services/customerSession';
 import { CustomerOrder } from '../../services/customerOrders';
@@ -11,19 +11,24 @@ export interface BillPdfInput {
   live?: CustomerOrder;
 }
 
-/** The round logo as a data URL, or null when it cannot be loaded (the bill is made without it). */
-const loadLogo = async (): Promise<string | null> => {
-  try {
-    const blob = await (await fetch('/logo-round.png')).blob();
-    return await new Promise((resolve) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : null);
-      reader.onerror = () => resolve(null);
-      reader.readAsDataURL(blob);
-    });
-  } catch {
-    return null;
-  }
+const load = () =>
+  Promise.all([
+    import('jspdf'),
+    import('../../utils/kotGenerator'),
+    // A JPEG goes into the PDF as it is. A PNG is unpacked and packed again pixel by pixel, which
+    // takes seconds on a phone and makes the bill 1 MB. Without the logo the bill is still made.
+    import('./bill-logo.jpg?inline').then((m) => m.default).catch(() => null),
+  ]);
+
+let parts: ReturnType<typeof load> | null = null;
+
+/** Gets everything for the bill ready in the background, so that the download itself is quick. */
+export const prepareBillPdf = () => {
+  parts ??= load().catch((err) => {
+    parts = null; // try again on the next tap
+    throw err;
+  });
+  return parts;
 };
 
 const paymentLine = (live?: CustomerOrder) => {
@@ -33,11 +38,7 @@ const paymentLine = (live?: CustomerOrder) => {
 };
 
 export async function downloadBillPdf({ order, live }: BillPdfInput): Promise<void> {
-  const [{ jsPDF }, { calculateGstBreakdown, DEFAULT_BILL_PROFILE }, logo] = await Promise.all([
-    import('jspdf'),
-    import('../../utils/kotGenerator'),
-    loadLogo(),
-  ]);
+  const [{ jsPDF }, { calculateGstBreakdown, DEFAULT_BILL_PROFILE }, logo] = await prepareBillPdf();
 
   const profile = DEFAULT_BILL_PROFILE;
   const items = order.items.map((i) => ({ name: i.name, quantity: i.quantity, price: i.price }));
@@ -74,7 +75,7 @@ export async function downloadBillPdf({ order, live }: BillPdfInput): Promise<vo
     };
 
     if (logo) {
-      doc.addImage(logo, 'PNG', W / 2 - 11, y, 22, 22);
+      doc.addImage(logo, 'JPEG', W / 2 - 11, y, 22, 22);
       y += 26;
     }
     center(profile.cafeName, 12, 'bold', 5.5);

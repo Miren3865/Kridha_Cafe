@@ -18,6 +18,7 @@ import { MENU_CATEGORIES, MenuItem, Table } from '../../types';
 import { CustomerSession, addToHistory, clearSession, loadHistory, loadSession } from '../../services/customerSession';
 import { PhoneGate } from './PhoneGate';
 import { MyOrders } from './MyOrders';
+import { prepareBillPdf } from './billPdf';
 import { PayScreen } from './PayScreen';
 import { playAdd, playRemove } from './sounds';
 import { CartBar, CartSheet, MenuItemCard, MenuSkeleton } from './MenuParts';
@@ -79,6 +80,8 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
   useEffect(() => {
     setSlow(false);
     if (!requestId) return;
+    // while the order is on its way: the bill is then ready to download at once
+    prepareBillPdf().catch(() => {});
     const timer = setTimeout(() => setSlow(true), 60_000);
     return () => clearTimeout(timer);
   }, [requestId]);

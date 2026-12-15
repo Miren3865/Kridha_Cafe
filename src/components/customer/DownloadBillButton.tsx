@@ -1,12 +1,16 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { motion } from 'motion/react';
 import { Download, Loader2 } from 'lucide-react';
-import { BillPdfInput, downloadBillPdf } from './billPdf';
+import { BillPdfInput, downloadBillPdf, prepareBillPdf } from './billPdf';
 
 /** "Download bill (PDF)": makes the bill on the phone and saves it. */
 export const DownloadBillButton: React.FC<BillPdfInput & { className?: string }> = ({ order, live, className = '' }) => {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    prepareBillPdf().catch(() => {}); // a failure is shown only if the customer asks for the bill
+  }, []);
 
   const download = async () => {
     setBusy(true);
