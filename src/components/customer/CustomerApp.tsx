@@ -15,7 +15,8 @@ import {
   UPI_ID_PATTERN,
 } from '../../services/customerOrders';
 import { MENU_CATEGORIES, MenuItem, Table } from '../../types';
-import { CustomerSession, addToHistory, clearSession, loadHistory, loadSession } from '../../services/customerSession';
+import { CustomerSession, PastOrder, addToHistory, clearSession, loadHistory, loadSession } from '../../services/customerSession';
+import { loadVisits } from '../../services/customerHistory';
 import { PhoneGate, SHOWCASE_STILL } from './PhoneGate';
 import { MyOrders } from './MyOrders';
 import { prepareBillPdf } from './billPdf';
@@ -45,6 +46,8 @@ const MAX_LINES = 40;
 export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
   const [session, setSession] = useState<CustomerSession | null>(loadSession);
   const [history, setHistory] = useState(loadHistory);
+  /** Every order of this mobile number, kept by the café (also those placed from other phones). */
+  const [saved, setSaved] = useState<PastOrder[]>([]);
   const [showOrders, setShowOrders] = useState(false);
   // undefined while the code is being checked, null if it is not a valid table code
   const [table, setTable] = useState<Table | null | undefined>(undefined);
@@ -95,6 +98,17 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
       () => setLoadError(true)
     );
   }, []);
+
+  // read again each time My orders opens, so an order the counter just placed is there
+  const phone = session?.phone;
+  useEffect(() => {
+    if (!phone) return;
+    let gone = false;
+    loadVisits(phone).then((list) => !gone && setSaved(list));
+    return () => {
+      gone = true;
+    };
+  }, [phone, showOrders]);
 
   useEffect(() => {
     if (!TABLE_CODE_PATTERN.test(code)) {
@@ -275,7 +289,11 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
     return screen('phone', <PhoneGate tableName={table.name} onStart={setSession} />);
   }
 
-  const myOrders = history.filter((o) => o.phone === session.phone);
+  // this phone's own list (also orders the counter has not placed yet) joined with the café's list
+  const byId = new Map<string, PastOrder>();
+  history.filter((o) => o.phone === session.phone).forEach((o) => byId.set(o.id, o));
+  saved.forEach((o) => byId.set(o.id, { ...byId.get(o.id), ...o }));
+  const myOrders = [...byId.values()].sort((a, b) => b.placedAt - a.placedAt);
 
   if (showOrders) {
     return screen('orders', <MyOrders orders={myOrders} onBack={() => setShowOrders(false)} />);

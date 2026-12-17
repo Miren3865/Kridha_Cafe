@@ -66,6 +66,14 @@ service cloud.firestore {
       allow list, update, delete: if isStaff();
     }
 
+    // Every table QR order, kept for good under the customer's mobile number (written by the
+    // counter). Whoever enters a number can read its orders and name: the café chose this over an OTP.
+    // Only one number at a time and at most 100 orders per read; staff write it (rule at the end).
+    match /customerHistory/{phone}/visits/{visitId} {
+      allow get: if phone.matches('[6-9][0-9]{9}');
+      allow list: if phone.matches('[6-9][0-9]{9}') && request.query.limit <= 100;
+    }
+
     // What a customer's phone needs to pay by UPI (on/off, UPI ID). Anyone reads, only an admin changes.
     match /publicSettings/{settingId} {
       allow get: if true;

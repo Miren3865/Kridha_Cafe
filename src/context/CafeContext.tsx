@@ -27,6 +27,7 @@ import { printOrderDocuments } from '../utils/printerService';
 import { useCustomerOrderStation } from '../hooks/useCustomerOrderStation';
 import { CUSTOMER_ORDERS, CustomerOrder } from '../services/customerOrders';
 import { saveNewOrder } from '../services/orderNumbers';
+import { saveVisit } from '../services/customerHistory';
 
 
 interface CafeContextType {
@@ -642,6 +643,20 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     return newOrder;
   };
+
+  // Once, on an admin PC: QR orders from before order history was kept by number are copied there
+  const historyCopyStarted = useRef(false);
+  useEffect(() => {
+    const KEY = 'kridha_customer_history_copied_v1';
+    if (currentUser?.role !== 'admin' || !ordersReady || historyCopyStarted.current || localStorage.getItem(KEY)) return;
+    const old = orders.filter((o) => o.qrRequestId && o.customerPhone);
+    if (!old.length) return; // nothing loaded yet (a new PC starts from an empty cache)
+    historyCopyStarted.current = true; // once per start, even while this list keeps changing
+    void Promise.all(old.map((o) => saveVisit(o))).then((saved) => {
+      if (saved.every(Boolean)) localStorage.setItem(KEY, String(old.length));
+      // otherwise it is tried again on the next start
+    });
+  }, [currentUser?.role, ordersReady, orders]);
 
   // A PC (counter screen) turns table QR orders into real orders and prints them itself.
   // Waiter phones are left out because they have no printer. Only one screen can claim an order.

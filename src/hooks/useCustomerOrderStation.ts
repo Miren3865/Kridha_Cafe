@@ -8,6 +8,7 @@ import {
   CustomerOrderStatus,
   PAYMENT_WINDOW_MS,
 } from '../services/customerOrders';
+import { saveVisit } from '../services/customerHistory';
 import { checkPaytmPayment, loadPaytmMid, samePaise } from '../services/paymentCheck';
 import { CreateOrderParams, MenuItem, Order, OrderItem, Table } from '../types';
 
@@ -118,6 +119,7 @@ export function useCustomerOrderStation(options: Options) {
       paidOnline: true,
     });
     latest.current.onPlaced(order);
+    void saveVisit(order, request.createdAt?.toMillis());
     latest.current.addToast(`Paid QR order received from ${table.name}`, 'success');
     await updateDoc(doc(db, CUSTOMER_ORDERS, request.id), {
       orderNumber: order.orderNumber,
@@ -158,6 +160,7 @@ export function useCustomerOrderStation(options: Options) {
         printedHere: true,
       });
       latest.current.onPlaced(order);
+      void saveVisit(order, request.createdAt?.toMillis());
       latest.current.addToast(`QR order received from ${table.name}`, 'info');
       await updateDoc(doc(db, CUSTOMER_ORDERS, request.id), {
         orderNumber: order.orderNumber,

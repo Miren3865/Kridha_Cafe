@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { ArrowRight, Phone, User } from 'lucide-react';
 import { CustomerSession, NAME_MAX, PHONE_PATTERN, cleanName, isValidName, loadLastVisit, startSession } from '../../services/customerSession';
+import { lastNameOf } from '../../services/customerHistory';
 import { Stage3D } from './Stage3D';
 import { ActionButton, DISPLAY_FONT, GlowBlobs, TableChip } from './ui';
 
@@ -134,7 +135,11 @@ export const PhoneGate: React.FC<{ tableName: string; onStart: (session: Custome
             value={phone}
             onChange={(e) => {
               setError(null);
-              setPhone(e.target.value.replace(/\D/g, '').slice(0, 10));
+              const next = e.target.value.replace(/\D/g, '').slice(0, 10);
+              setPhone(next);
+              // a returning customer: their name comes with their number
+              if (PHONE_PATTERN.test(next) && !isValidName(name))
+                lastNameOf(next).then((known) => known && setName((typed) => (isValidName(typed) ? typed : known)));
             }}
             placeholder="98765 43210"
             aria-label="Mobile number"

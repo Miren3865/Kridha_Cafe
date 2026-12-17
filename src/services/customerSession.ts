@@ -1,13 +1,14 @@
 /**
- * The customer's visit on their own phone: mobile number for one hour, and the orders
- * placed from this phone during the last 24 hours.
+ * The customer's visit on their own phone: mobile number for one hour, and every order placed
+ * from this phone (kept on the phone; the same orders are also kept by number, see customerHistory.ts).
  */
 import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { db } from '../firebase';
 
 export const CUSTOMER_SESSIONS = 'customerSessions';
 export const SESSION_MS = 60 * 60 * 1000;
-export const HISTORY_MS = 24 * 60 * 60 * 1000;
+/** The newest orders kept on the phone. */
+const HISTORY_MAX = 300;
 export const PHONE_PATTERN = /^[6-9][0-9]{9}$/;
 export const NAME_MAX = 30;
 
@@ -35,6 +36,10 @@ export interface PastOrder {
   placedAt: number;
   items: { name: string; quantity: number; price: number }[];
   total: number;
+  /** Saved by the counter with the order, for the bill when its live status is gone. */
+  orderNumber?: string;
+  tokenNumber?: number;
+  paidOnline?: boolean;
 }
 
 const read = <T,>(key: string): T | null => {
@@ -76,10 +81,10 @@ export const startSession = async (phone: string, name: string): Promise<Custome
 export const clearSession = () => write(SESSION_KEY, null);
 
 export const loadHistory = (): PastOrder[] =>
-  (read<PastOrder[]>(HISTORY_KEY) || []).filter((o) => o.placedAt > Date.now() - HISTORY_MS);
+  read<PastOrder[]>(HISTORY_KEY) || [];
 
 export const addToHistory = (order: PastOrder): PastOrder[] => {
-  const history = [order, ...loadHistory()];
+  const history = [order, ...loadHistory()].slice(0, HISTORY_MAX);
   write(HISTORY_KEY, history);
   return history;
 };
