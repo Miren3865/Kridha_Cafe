@@ -19,6 +19,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useModalClose } from '../../hooks/useModalClose';
+import { menuMatcher } from '../../utils/menuSearch';
 import { getCategoryImageUrl, getMenuItemImage, lightImage } from '../../utils/menuImages';
 import { downloadKotPdf, KotData, BillData } from '../../utils/kotGenerator';
 import { sendKotToPrinter, sendBillToPrinter, printOrderDocuments } from '../../utils/printerService';
@@ -110,9 +111,8 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
   // A search looks through the whole menu; otherwise the items of the opened category are shown
   const query = searchQuery.trim().toLowerCase();
   const showCategories = !query && !selectedCategory;
-  const filteredItems = menuItems.filter((item) =>
-    query ? item.name.toLowerCase().includes(query) : item.category === selectedCategory
-  );
+  const matches = menuMatcher(query);
+  const filteredItems = menuItems.filter((item) => (query ? matches(item) : item.category === selectedCategory));
 
   const openCategory = (category: Category | null) => {
     setSelectedCategory(category);

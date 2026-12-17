@@ -6,6 +6,7 @@ import { useModalClose } from '../../hooks/useModalClose';
 import { getCalendarDate, getYesterdayDate } from '../../utils/dateUtils';
 import { getOrderItemImage, lightImage } from '../../utils/menuImages';
 import { Order, OrderItem } from '../../types';
+import { menuMatcher } from '../../utils/menuSearch';
 
 interface ItemSale {
   key: string;
@@ -147,8 +148,9 @@ export const AdminItemSales: React.FC = () => {
   const bestSeller = sales.reduce<ItemSale | null>((best, s) => (!best || s.quantity > best.quantity ? s : best), null);
 
   const query = search.trim().toLowerCase();
+  const matches = menuMatcher(query);
   const rows = sales
-    .filter((s) => s.name.toLowerCase().includes(query) || s.category.toLowerCase().includes(query))
+    .filter((s) => matches(s) || s.category.toLowerCase().includes(query))
     .sort((a, b) => b[sortBy] - a[sortBy] || a.name.localeCompare(b.name));
 
   const quickDay = (label: string, value: string) => (

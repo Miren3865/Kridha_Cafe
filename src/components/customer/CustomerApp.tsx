@@ -17,6 +17,7 @@ import {
 import { MENU_CATEGORIES, MenuItem, Table } from '../../types';
 import { CustomerSession, PastOrder, addToHistory, clearSession, loadHistory, loadSession } from '../../services/customerSession';
 import { loadVisits } from '../../services/customerHistory';
+import { menuMatcher } from '../../utils/menuSearch';
 import { PhoneGate, SHOWCASE_STILL } from './PhoneGate';
 import { MyOrders } from './MyOrders';
 import { prepareBillPdf } from './billPdf';
@@ -164,9 +165,8 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
 
   const activeCategory = categories.includes(category) ? category : categories[0];
   const query = search.trim().toLowerCase();
-  const visible = items.filter((i) =>
-    query ? i.name.toLowerCase().includes(query) : i.category === activeCategory
-  );
+  const matches = menuMatcher(query);
+  const visible = items.filter((i) => (query ? matches(i) : i.category === activeCategory));
 
   const lines = items.filter((i) => cart[i.id] > 0);
   const count = lines.reduce((n, i) => n + cart[i.id], 0);
