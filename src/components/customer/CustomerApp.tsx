@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { addDoc, collection, doc, getDoc, onSnapshot, serverTimestamp } from 'firebase/firestore';
 import { AnimatePresence, motion } from 'motion/react';
-import { ClipboardList, Search, X, XCircle } from 'lucide-react';
+import { ClipboardList, Layers, LayoutGrid, Rows3, Search, X, XCircle } from 'lucide-react';
 import { db } from '../../firebase';
 import { INITIAL_TABLES } from '../../data/initialData';
 import {
@@ -23,7 +23,8 @@ import { MyOrders } from './MyOrders';
 import { prepareBillPdf } from './billPdf';
 import { PayScreen } from './PayScreen';
 import { playAdd, playRemove } from './sounds';
-import { CartBar, CartSheet, MenuItemCard, MenuSkeleton } from './MenuParts';
+import { CartBar, CartSheet, CategoryTile, MenuItemBox, MenuItemCard, MenuSkeleton } from './MenuParts';
+import { customerImage } from './effects';
 import { OrderFailedScreen, OrderPlacedScreen, SendingScreen } from './StatusScreens';
 import { Stage3D } from './Stage3D';
 import { categoryView } from './three/views';
@@ -42,6 +43,8 @@ if (!loadSession()) new Image().src = SHOWCASE_STILL;
 
 const MAX_QTY = 20;
 const MAX_LINES = 40;
+/** List or box view of the menu, kept on this phone. */
+const LAYOUT_KEY = 'kridha_menu_layout';
 
 /** The menu a customer sees after scanning the QR code on a table. No login. */
 export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
@@ -57,8 +60,24 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
   const [loadError, setLoadError] = useState(false);
   const [category, setCategory] = useState('');
   const [search, setSearch] = useState('');
-  const listTop = useRef<HTMLElement>(null);
-  const categoryBar = useRef<HTMLElement>(null);
+  /** true: the "All" tab, every category as a photo tile. */
+  const [browseAll, setBrowseAll] = useState(false);
+  /** Items as a list (photo beside) or as boxes (two to a row); kept for the next visit. */
+  const [layout, setLayout] = useState<'list' | 'grid'>(() => {
+    try {
+      return localStorage.getItem(LAYOUT_KEY) === 'grid' ? 'grid' : 'list';
+    } catch {
+      return 'list';
+    }
+  });
+  const chooseLayout = (next: 'list' | 'grid') => {
+    setLayout(next);
+    try {
+      localStorage.setItem(LAYOUT_KEY, next);
+    } catch {
+      /* private mode: just for this visit */
+    }
+  };
   const [cart, setCart] = useState<Record<string, number>>({});
   const [showCart, setShowCart] = useState(false);
   const [sending, setSending] = useState(false);
@@ -186,13 +205,18 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
   };
 
   // always the same function, so a tap draws only the card that changed
-  /** A new category opens at its first item, not halfway down where the last one was left. */
+  /** A new tab opens from the top of the page, header and all, not halfway down where the last one was left. */
+  const toTop = () => {
+    if (window.scrollY > 0) window.scrollTo({ top: 0, behavior: 'instant' });
+  };
   const pickCategory = (c: string) => {
+    setBrowseAll(false);
     setCategory(c);
-    const list = listTop.current;
-    if (!list) return;
-    const top = list.getBoundingClientRect().top + window.scrollY - (categoryBar.current?.offsetHeight ?? 0);
-    if (window.scrollY > top) window.scrollTo({ top, behavior: 'instant' });
+    toTop();
+  };
+  const openAll = () => {
+    setBrowseAll(true);
+    toTop();
   };
 
   const latestChange = useRef(change);
@@ -352,6 +376,8 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
     return screen('sending', <SendingScreen slow={slow} onMore={startAgain} onOrders={openOrders} />);
   }
 
+  const showingAll = browseAll && !query && categories.length > 1;
+  const ItemView = layout === 'grid' ? MenuItemBox : MenuItemCard;
   const shownCategory = query ? visible[0]?.category : activeCategory;
 
   return page(
@@ -430,9 +456,32 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
       </header>
 
       {!query && (
-        <nav ref={categoryBar} className="sticky top-0 z-10 bg-[#faf5ea]/90 backdrop-blur-md flex gap-2 overflow-x-auto no-scrollbar px-4 py-3">
+        <nav className="sticky top-0 z-10 bg-[#faf5ea]/90 backdrop-blur-md flex gap-2 overflow-x-auto no-scrollbar px-4 py-3">
+          {categories.length > 1 && (
+            <button
+              ref={(el) => {
+                if (browseAll && el) el.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+              }}
+              onClick={openAll}
+              className={`relative whitespace-nowrap px-4 py-2 rounded-full text-xs font-extrabold transition-colors ${
+                browseAll ? 'text-[#10201a]' : 'text-[#6f7d75] bg-[#efe6d0]/70'
+              }`}
+            >
+              {browseAll && (
+                <motion.span
+                  layoutId="category-pill"
+                  className="absolute inset-0 rounded-full bg-gradient-to-b from-[#e6bd62] to-[#d4a441] shadow-[0_3px_0_#946a1f,0_8px_14px_-6px_rgba(16,32,26,0.5)]"
+                  transition={spring}
+                />
+              )}
+              <span className="relative flex items-center gap-1.5">
+                <Layers className="w-3.5 h-3.5" />
+                ALL
+              </span>
+            </button>
+          )}
           {categories.map((c) => {
-            const active = c === activeCategory;
+            const active = !browseAll && c === activeCategory;
             const inCart = items.some((i) => i.category === c && cart[i.id] > 0);
             return (
               <button
@@ -463,28 +512,72 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
       )}
 
       {/* room under the list only while the cart bar covers the bottom */}
-      <main ref={listTop} className={`flex-1 px-4 pt-2 ${count > 0 ? 'pb-32' : 'pb-6'}`}>
+      <main className={`flex-1 px-4 pt-2 ${count > 0 ? 'pb-32' : 'pb-6'}`}>
         {!loadError && menu !== null && (
-          <div className="flex items-baseline justify-between px-1 mb-3">
-            <h2 className="text-xl font-semibold capitalize" style={DISPLAY_FONT}>
-              {query ? `Results for “${search.trim()}”` : (activeCategory || '').toLowerCase()}
+          <div className="flex items-center justify-between gap-3 px-1 mb-3">
+            <h2 className="text-xl font-semibold capitalize min-w-0 truncate" style={DISPLAY_FONT}>
+              {query ? `Results for “${search.trim()}”` : showingAll ? 'All categories' : (activeCategory || '').toLowerCase()}
             </h2>
-            <span className="text-xs font-bold text-[#8a968f]">{visible.length} items</span>
+            <div className="flex items-center gap-2 shrink-0">
+              <span className="text-xs font-bold text-[#8a968f]">
+                {showingAll ? `${categories.length} categories` : `${visible.length} items`}
+              </span>
+              {!showingAll && visible.length > 0 && (
+                // list or boxes
+                <div className="flex p-0.5 rounded-full bg-[#efe6d0]/80">
+                  {(
+                    [
+                      ['list', Rows3, 'Show as list'],
+                      ['grid', LayoutGrid, 'Show as boxes'],
+                    ] as const
+                  ).map(([value, Icon, label]) => (
+                    <button
+                      key={value}
+                      aria-label={label}
+                      aria-pressed={layout === value}
+                      onClick={() => chooseLayout(value)}
+                      className={`w-8 h-7 rounded-full flex items-center justify-center transition-colors ${
+                        layout === value ? 'bg-[#14251f] text-[#f4d58d] shadow' : 'text-[#6f7d75]'
+                      }`}
+                    >
+                      <Icon className="w-3.5 h-3.5" />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         )}
         {loadError ? (
           <p className="text-center text-sm text-rose-600 py-12">Menu could not be loaded. Please order at the counter.</p>
         ) : menu === null ? (
           <MenuSkeleton />
+        ) : showingAll ? (
+          <div className="grid grid-cols-2 gap-3">
+            {categories.map((c, index) => {
+              const inside = items.filter((i) => i.category === c);
+              return (
+                <CategoryTile
+                  key={c}
+                  name={c}
+                  image={customerImage(inside[0])}
+                  count={inside.length}
+                  inCart={inside.reduce((n, i) => n + (cart[i.id] || 0), 0)}
+                  index={index}
+                  onOpen={() => pickCategory(c)}
+                />
+              );
+            })}
+          </div>
         ) : visible.length === 0 ? (
           <div className="text-center py-16 space-y-2">
             <div className="text-5xl">🔍</div>
             <p className="text-sm font-bold text-[#6f7d75]">No items found.</p>
           </div>
         ) : (
-          <div key={query || activeCategory} className="space-y-3">
+          <div key={`${query || activeCategory}-${layout}`} className={layout === 'grid' ? 'grid grid-cols-2 gap-3' : 'space-y-3'}>
             {visible.map((item, index) => (
-              <MenuItemCard
+              <ItemView
                 key={item.id}
                 item={item}
                 index={index}

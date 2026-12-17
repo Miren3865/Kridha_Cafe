@@ -125,6 +125,92 @@ export const MenuItemCard: React.FC<CardProps> = React.memo(({ item, qty, index,
   );
 });
 
+/** The same item as a box: photo on top, name, price and ADD under it, two to a row. */
+export const MenuItemBox: React.FC<CardProps> = React.memo(({ item, qty, index, onChange }) => {
+  const photo = useRef<HTMLImageElement>(null);
+  const box = useRollIn();
+  const change = (delta: number) => {
+    if (delta > 0) flyToCart(photo.current);
+    onChange(item.id, delta);
+  };
+  return (
+    <div ref={box} className="c3d-roll h-full">
+      <article
+        {...tiltHandlers}
+        style={{ '--i': Math.min(index, 8) } as React.CSSProperties}
+        className={`c3d-tilt h-full flex flex-col bg-white rounded-[1.4rem] p-2.5 transition-shadow ${
+          qty > 0
+            ? 'shadow-[0_12px_30px_-18px_rgba(184,134,43,0.9)] ring-2 ring-[#d4a441]/60'
+            : 'shadow-[0_10px_30px_-22px_rgba(16,32,26,0.5)] ring-1 ring-black/[0.03]'
+        }`}
+      >
+        <div className="relative aspect-square">
+          <img
+            ref={photo}
+            src={customerImage(item)}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            className={`c3d-photo w-full h-full rounded-2xl object-cover ${qty > 0 ? 'is-added' : ''}`}
+          />
+          <AnimatePresence>
+            {qty > 0 && (
+              <motion.span
+                initial={{ scale: 0 }}
+                animate={{ scale: 1 }}
+                exit={{ scale: 0 }}
+                transition={spring}
+                className="absolute -top-1.5 -left-1.5 min-w-6 h-6 px-1.5 rounded-full bg-[#d4a441] text-[#10201a] text-xs font-black flex items-center justify-center ring-2 ring-white"
+              >
+                {qty}
+              </motion.span>
+            )}
+          </AnimatePresence>
+        </div>
+        <div className="flex-1 flex flex-col px-1 pt-2.5">
+          <h3 className="text-[13px] font-extrabold leading-snug line-clamp-2 break-words">{item.name}</h3>
+          {item.description && <p className="text-[11px] text-[#8a968f] truncate mt-0.5">{item.description}</p>}
+          <div className="mt-auto pt-2 flex flex-wrap items-center justify-between gap-1.5">
+            <span className="text-base font-black text-[#10201a]">{rupees(item.price)}</span>
+            <Stepper item={item} qty={qty} onChange={change} small />
+          </div>
+        </div>
+      </article>
+    </div>
+  );
+});
+
+/** One category in the "all categories" view: its photo, name, how many items, and how many are in the cart. */
+export const CategoryTile: React.FC<{ name: string; image: string; count: number; inCart: number; index: number; onOpen: () => void }> = ({
+  name,
+  image,
+  count,
+  inCart,
+  index,
+  onOpen,
+}) => (
+  <motion.button
+    initial={{ opacity: 0, y: 14 }}
+    animate={{ opacity: 1, y: 0 }}
+    transition={{ ...spring, delay: Math.min(index, 10) * 0.03 }}
+    whileTap={{ scale: 0.96 }}
+    onClick={onOpen}
+    className="relative aspect-[4/5] rounded-[1.6rem] overflow-hidden text-left shadow-[0_12px_28px_-18px_rgba(16,32,26,0.7)] ring-1 ring-black/[0.04] bg-[#efe6d0]"
+  >
+    <img src={image} alt="" loading="lazy" decoding="async" className="absolute inset-0 w-full h-full object-cover" />
+    <span className="absolute inset-0 bg-gradient-to-t from-[#10201a]/90 via-[#10201a]/25 to-transparent" />
+    {inCart > 0 && (
+      <span className="absolute top-2.5 right-2.5 min-w-6 h-6 px-1.5 rounded-full bg-[#d4a441] text-[#10201a] text-xs font-black flex items-center justify-center ring-2 ring-white">
+        {inCart}
+      </span>
+    )}
+    <span className="absolute inset-x-0 bottom-0 p-3">
+      <span className="block text-[13px] font-extrabold leading-tight text-white break-words">{name}</span>
+      <span className="block text-[11px] font-bold text-[#f4d58d] mt-0.5">{count} items</span>
+    </span>
+  </motion.button>
+);
+
 export const MenuSkeleton: React.FC = () => (
   <div className="space-y-3">
     {[0, 1, 2, 3].map((i) => (
