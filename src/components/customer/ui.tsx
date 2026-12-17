@@ -24,8 +24,9 @@ export const spring = { type: 'spring', stiffness: 420, damping: 32 } as const;
 /** Phone-width page on a dark background (wide screens), with motion that respects "reduce motion". */
 export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <MotionConfig reducedMotion="user">
-    <div className="min-h-screen bg-[#0c1813] flex justify-center">
-      <div className="relative w-full max-w-md min-h-screen bg-[#faf5ea] flex flex-col text-[#10201a] overflow-x-clip">
+    {/* dvh: the height left by the phone's address bar, so a screen that fits never scrolls */}
+    <div className="min-h-dvh bg-[#0c1813] flex justify-center">
+      <div className="relative w-full max-w-md min-h-dvh bg-[#faf5ea] flex flex-col text-[#10201a] overflow-x-clip">
         {children}
       </div>
     </div>

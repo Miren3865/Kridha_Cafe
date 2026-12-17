@@ -55,21 +55,23 @@ export const PhoneGate: React.FC<{ tableName: string; onStart: (session: Custome
   };
 
   return (
-    <form onSubmit={submit} className="flex-1 flex flex-col">
+    // One screen, no scrolling: the 3D takes the room the form leaves, on any screen size.
+    // Only on a very short screen (a phone turned sideways) does it scroll.
+    <form onSubmit={submit} className="h-dvh flex flex-col overflow-y-auto overflow-x-hidden">
       {/* hero */}
-      <div className="relative bg-gradient-to-br from-[#14251f] via-[#1a3128] to-[#10201a] text-white px-7 pt-6 pb-20 rounded-b-[2.75rem] overflow-hidden">
+      <div className="relative flex-1 min-h-[11rem] flex flex-col bg-gradient-to-br from-[#14251f] via-[#1a3128] to-[#10201a] text-white px-7 pt-4 pb-[4.5rem] rounded-b-[2.75rem] overflow-hidden">
         <GlowBlobs />
         <motion.div
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, ease: 'easeOut' }}
-          className="relative flex flex-col items-center text-center gap-3"
+          className="relative flex-1 min-h-0 flex flex-col items-center justify-center text-center gap-2.5"
         >
-          {/* the logo as a gold medal with treats around it; turns with the finger */}
+          {/* Kridha's drinks on a marble stand; turns with the finger. It grows and shrinks with the screen. */}
           <Stage3D
             view="logo"
-            className="relative -mx-7 w-[calc(100%+3.5rem)] h-64"
-            fallback={<img src={SHOWCASE_STILL} alt="" fetchPriority="high" decoding="async" className="w-full h-full object-cover" />}
+            className="relative -mx-7 w-[calc(100%+3.5rem)] flex-1 min-h-0 max-h-80 [@media(min-height:900px)]:max-h-[26rem]"
+            fallback={<img src={SHOWCASE_STILL} alt="" fetchPriority="high" decoding="async" className="h-full w-auto max-w-none" />}
           />
           <p className="text-[11px] font-bold tracking-[0.35em] text-[#a9beb2]">SHAKES · COFFEE · SNACKS</p>
           <TableChip name={tableName} />
@@ -82,7 +84,7 @@ export const PhoneGate: React.FC<{ tableName: string; onStart: (session: Custome
         animate={{ opacity: 1, y: 0, rotateX: 0 }}
         transition={{ delay: 0.15, type: 'spring', stiffness: 260, damping: 26 }}
         style={{ transformPerspective: 900 }}
-        className="relative -mt-14 mx-5 bg-white rounded-[2rem] p-6 shadow-[0_24px_60px_-28px_rgba(16,32,26,0.55)] space-y-4"
+        className="relative shrink-0 -mt-14 mx-5 bg-white rounded-[2rem] p-6 space-y-4 [@media(max-height:720px)]:p-5 [@media(max-height:720px)]:space-y-3 shadow-[0_24px_60px_-28px_rgba(16,32,26,0.55)]"
       >
         <div>
           <h1 className="text-2xl font-semibold" style={DISPLAY_FONT}>
@@ -168,7 +170,7 @@ export const PhoneGate: React.FC<{ tableName: string; onStart: (session: Custome
         </ActionButton>
       </motion.div>
 
-      <p className="text-center text-[11px] text-[#9aa59f] px-10 mt-5 mb-8">
+      <p className="shrink-0 text-center text-[11px] text-[#9aa59f] px-10 py-3 [@media(max-height:640px)]:hidden">
         Your name and number are shared only with Kridha, for your order.
       </p>
     </form>
