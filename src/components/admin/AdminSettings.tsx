@@ -120,10 +120,8 @@ export const AdminSettings: React.FC = () => {
         <p className="text-xs text-stone-500 mt-0.5">Café profile, localized currency, and TVS kitchen receipt printer configuration</p>
       </div>
 
-      {/* Two columns on a wide screen: profile, payment and menu on the left, the printer on the right */}
-      <div className="grid grid-cols-1 xl:grid-cols-2 xl:grid-rows-[auto_auto_1fr] gap-6 items-start">
       {/* Café Profile Card */}
-      <div className="bg-white border border-stone-200/90 rounded-2xl p-5 shadow-xs space-y-4 xl:col-start-1">
+      <div className="bg-white border border-stone-200/90 rounded-2xl p-5 shadow-xs space-y-4">
         <div className="flex items-center justify-between">
           <h3 className="font-extrabold text-stone-900 text-sm flex items-center space-x-2">
             <Coffee className="w-4 h-4 text-amber-600" />
@@ -238,7 +236,7 @@ export const AdminSettings: React.FC = () => {
       </div>
 
       {/* TVS RP 3200 LITE Thermal Printer Card */}
-              <div className="bg-white border border-stone-200/90 rounded-2xl p-6 shadow-xs space-y-6 xl:col-start-2 xl:row-start-1 xl:row-span-3">
+              <div className="bg-white border border-stone-200/90 rounded-2xl p-6 shadow-xs space-y-6">
           {/* Header */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-stone-100">
             <div className="flex items-start gap-3.5">
@@ -471,12 +469,10 @@ export const AdminSettings: React.FC = () => {
           </div>
         </div>
 
-      <div className="xl:col-start-1">
-        <OnlinePaymentSettings />
-      </div>
+      <OnlinePaymentSettings />
 
       {/* Load Kridha Menu Card */}
-      <div className="bg-white border border-stone-200/90 rounded-2xl p-5 shadow-xs space-y-4 xl:col-start-1">
+      <div className="bg-white border border-stone-200/90 rounded-2xl p-5 shadow-xs space-y-4">
         <div>
           <h3 className="font-extrabold text-stone-900 text-sm flex items-center space-x-2">
             <Coffee className="w-4 h-4 text-amber-600" />
@@ -495,7 +491,7 @@ export const AdminSettings: React.FC = () => {
           <span>{menuLoading ? 'Loading...' : 'Load Kridha Menu Now'}</span>
         </button>
       </div>
-      </div>
+
     </div>
   );
 };
