@@ -187,7 +187,10 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
   const activeCategory = categories.includes(category) ? category : categories[0];
   const query = search.trim().toLowerCase();
   const matches = menuMatcher(query);
-  const visible = items.filter((i) => (query ? matches(i) : i.category === activeCategory));
+  // cheapest first; same price in A to Z order
+  const visible = items
+    .filter((i) => (query ? matches(i) : i.category === activeCategory))
+    .sort((x, y) => x.price - y.price || x.name.localeCompare(y.name));
 
   const lines = items.filter((i) => cart[i.id] > 0);
   const count = lines.reduce((n, i) => n + cart[i.id], 0);
