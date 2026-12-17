@@ -56,6 +56,8 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
   const [loadError, setLoadError] = useState(false);
   const [category, setCategory] = useState('');
   const [search, setSearch] = useState('');
+  const listTop = useRef<HTMLElement>(null);
+  const categoryBar = useRef<HTMLElement>(null);
   const [cart, setCart] = useState<Record<string, number>>({});
   const [showCart, setShowCart] = useState(false);
   const [sending, setSending] = useState(false);
@@ -184,6 +186,15 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
   };
 
   // always the same function, so a tap draws only the card that changed
+  /** A new category opens at its first item, not halfway down where the last one was left. */
+  const pickCategory = (c: string) => {
+    setCategory(c);
+    const list = listTop.current;
+    if (!list) return;
+    const top = list.getBoundingClientRect().top + window.scrollY - (categoryBar.current?.offsetHeight ?? 0);
+    if (window.scrollY > top) window.scrollTo({ top, behavior: 'instant' });
+  };
+
   const latestChange = useRef(change);
   latestChange.current = change;
   const changeItem = useCallback((id: string, delta: number) => latestChange.current(id, delta), []);
@@ -358,12 +369,12 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
           <TableChip name={table.name} />
         </div>
         {/* the category's product in 3D: it slides in from the side of the tapped tab and turns with the finger */}
-        <div className="relative h-28 flex flex-col items-start justify-center gap-2.5 text-xs">
+        <div className="relative h-32 flex flex-col items-start justify-center gap-2 text-xs">
           <Stage3D
             view={categoryView(shownCategory)}
             order={categories.indexOf(shownCategory ?? '')}
             ready={menu !== null}
-            className="absolute -right-2 -top-4 w-40 h-[7.75rem] [mask-image:linear-gradient(90deg,transparent,#000_16%,#000_84%,transparent)]"
+            className="absolute -right-3 -top-3 w-44 h-[9rem] [mask-image:linear-gradient(90deg,transparent,#000_16%,#000_84%,transparent)]"
             fallback={
               shownCategory && (
                 // a still of the same product
@@ -371,12 +382,18 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
               )
             }
           />
-          <span className="text-[#a9beb2] font-semibold tracking-wide truncate min-w-0">
-            {session.name ? `Hi, ${session.name.split(' ')[0]}` : `+91 ${session.phone}`}
-          </span>
+          {/* a personal welcome on the left, the product on the right */}
+          <div className="relative max-w-[58%] min-w-0">
+            <p className="text-2xl font-semibold leading-tight text-white truncate" style={DISPLAY_FONT}>
+              {session.name ? `Hi, ${session.name.split(' ')[0]}` : 'Welcome!'}
+            </p>
+            <p className="text-[13px] font-semibold text-[#a9beb2] leading-snug">
+              {myOrders.length > 0 ? 'Good to see you again. What are you craving today?' : 'What are you craving today?'}
+            </p>
+          </div>
           <button
             onClick={() => setShowOrders(true)}
-            className="c3d-key [--c3d-edge:#8a6119] flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#d4a441] text-[#10201a] font-extrabold"
+            className="relative c3d-key [--c3d-edge:#8a6119] flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#d4a441] text-[#10201a] font-extrabold"
           >
             <ClipboardList className="w-3.5 h-3.5" />
             My orders
@@ -413,7 +430,7 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
       </header>
 
       {!query && (
-        <nav className="sticky top-0 z-10 bg-[#faf5ea]/90 backdrop-blur-md flex gap-2 overflow-x-auto no-scrollbar px-4 py-3">
+        <nav ref={categoryBar} className="sticky top-0 z-10 bg-[#faf5ea]/90 backdrop-blur-md flex gap-2 overflow-x-auto no-scrollbar px-4 py-3">
           {categories.map((c) => {
             const active = c === activeCategory;
             const inCart = items.some((i) => i.category === c && cart[i.id] > 0);
@@ -423,7 +440,7 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
                 ref={(el) => {
                   if (active && el) el.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
                 }}
-                onClick={() => setCategory(c)}
+                onClick={() => pickCategory(c)}
                 className={`relative whitespace-nowrap px-4 py-2 rounded-full text-xs font-extrabold transition-colors ${
                   active ? 'text-[#10201a]' : 'text-[#6f7d75] bg-[#efe6d0]/70'
                 }`}
@@ -445,7 +462,8 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
         </nav>
       )}
 
-      <main className="flex-1 px-4 pt-2 pb-32">
+      {/* room under the list only while the cart bar covers the bottom */}
+      <main ref={listTop} className={`flex-1 px-4 pt-2 ${count > 0 ? 'pb-32' : 'pb-6'}`}>
         {!loadError && menu !== null && (
           <div className="flex items-baseline justify-between px-1 mb-3">
             <h2 className="text-xl font-semibold capitalize" style={DISPLAY_FONT}>
