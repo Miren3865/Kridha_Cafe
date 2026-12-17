@@ -23,7 +23,7 @@ import { PRODUCTS } from './products';
 import type { StageView } from './views';
 
 /** Visible height in 3D units. Products are about 2.6 tall. */
-const VIEW_HEIGHT: Partial<Record<StageView, number>> = { logo: 2.9, coins: 2.6, success: 2.3, sending: 2.8, failed: 2.5 };
+const VIEW_HEIGHT: Partial<Record<StageView, number>> = { logo: 3.35, coins: 2.6, success: 2.3, sending: 2.8, failed: 2.5 };
 const FOV = 28;
 /** Seconds for one product to turn into the next. */
 const SWAP = 0.5;
@@ -247,9 +247,11 @@ export class Engine {
   private frameCamera(view: StageView) {
     const height = VIEW_HEIGHT[view] ?? 3.3;
     const distance = height / 2 / Math.tan((FOV * Math.PI) / 360);
-    const straight = view === 'logo' || view === 'coins' || view === 'success';
-    this.camera.position.set(0, straight ? 0 : distance * 0.2, distance);
-    this.camera.lookAt(0, 0, 0);
+    const straight = view === 'coins' || view === 'success';
+    // the shop window of the first screen is looked at a little lower, so its stand is seen whole
+    const lower = view === 'logo' ? -0.34 : 0;
+    this.camera.position.set(0, (straight ? 0 : distance * 0.2) + lower, distance);
+    this.camera.lookAt(0, lower, 0);
     this.half = (height / 2) * this.camera.aspect;
   }
 

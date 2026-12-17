@@ -64,7 +64,7 @@ export const PhoneGate: React.FC<{ tableName: string; onStart: (session: Custome
           {/* the logo as a gold medal with treats around it; turns with the finger */}
           <Stage3D
             view="logo"
-            className="relative -mx-7 w-[calc(100%+3.5rem)] h-56"
+            className="relative -mx-7 w-[calc(100%+3.5rem)] h-64"
             fallback={<LogoBadge className="c3d-float w-36 h-36 ring-4" />}
           />
           <p className="text-[11px] font-bold tracking-[0.35em] text-[#a9beb2]">SHAKES · COFFEE · SNACKS</p>

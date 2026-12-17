@@ -1,18 +1,22 @@
 /** The 3D scenes of the customer website. The menu products are in products.ts. */
 import {
+  Box3,
   BoxGeometry,
   CircleGeometry,
   CylinderGeometry,
   Group,
+  Mesh,
   MeshBasicMaterial,
+  MeshPhysicalMaterial,
   MeshStandardMaterial,
   Object3D,
+  PlaneGeometry,
   SphereGeometry,
   SRGBColorSpace,
   TextureLoader,
   TorusGeometry,
 } from 'three';
-import { TAU, add, canvasTexture, gold, mat, random, scatter } from './kit';
+import { TAU, add, canvasTexture, glossy, gold, mat, printRound, random, scatter } from './kit';
 import { PRODUCTS } from './products';
 import type { StageView } from './views';
 
@@ -48,45 +52,129 @@ const coin = (symbol: string) => {
   return g;
 };
 
-/** The Kridha logo as a thick gold medal, with beans and treats floating around it. */
+/** Polished white marble with soft grey and gold veins. */
+const marble = () => {
+  const rnd = random(41);
+  const map = canvasTexture(512, 512, (c) => {
+    const base = c.createRadialGradient(256, 256, 40, 256, 256, 300);
+    base.addColorStop(0, '#fbf8f2');
+    base.addColorStop(1, '#ebe4d8');
+    c.fillStyle = base;
+    c.fillRect(0, 0, 512, 512);
+    c.lineCap = 'round';
+    for (let i = 0; i < 26; i++) {
+      const goldVein = i % 5 === 0;
+      c.strokeStyle = goldVein ? 'rgba(200,160,80,0.28)' : `rgba(150,140,125,${0.05 + rnd() * 0.08})`;
+      c.lineWidth = goldVein ? 1.6 : 0.6 + rnd() * 2.2;
+      c.filter = `blur(${goldVein ? 0.8 : 1 + rnd() * 2.5}px)`;
+      let x = rnd() * 512;
+      let y = rnd() * 512;
+      c.beginPath();
+      c.moveTo(x, y);
+      for (let k = 0; k < 7; k++) {
+        const nx = x + (rnd() - 0.3) * 120;
+        const ny = y + (rnd() - 0.5) * 90;
+        c.quadraticCurveTo(x + (rnd() - 0.5) * 60, y + (rnd() - 0.5) * 60, nx, ny);
+        x = nx;
+        y = ny;
+      }
+      c.stroke();
+    }
+  });
+  return new MeshPhysicalMaterial({ map, roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.08 });
+};
+
+/** A soft round light, used for the warm glow behind the products. */
+const glowTexture = (inner: string, outer: string) =>
+  canvasTexture(256, 256, (c) => {
+    const g = c.createRadialGradient(128, 128, 0, 128, 128, 128);
+    g.addColorStop(0, inner);
+    g.addColorStop(0.45, outer);
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = g;
+    c.fillRect(0, 0, 256, 256);
+  });
+
+/** Stands a product on a surface at height `top`, whatever its size. */
+const standOn = (product: Group, size: number, x: number, top: number, z: number) => {
+  product.scale.setScalar(size);
+  product.position.set(x, 0, z);
+  const box = new Box3().setFromObject(product);
+  product.position.y = top - box.min.y;
+  return product;
+};
+
+/**
+ * The first screen: three of Kridha's drinks on a marble and gold stand, like a shop window.
+ * Real shadows fall on the marble, coffee beans lie around, and fine gold dust rises in a warm glow.
+ */
 const logoScene = (): Model => {
   const object = new Group();
-  const medal = new Group();
-  const face = new TextureLoader().load('/logo-round.png');
-  face.colorSpace = SRGBColorSpace;
-  const faceMat = new MeshStandardMaterial({ map: face, roughness: 0.45 });
-  add(medal, new CylinderGeometry(1, 1, 0.18, 64), gold(), 0, 0, 0, Math.PI / 2);
-  add(medal, new CircleGeometry(0.96, 64), faceMat, 0, 0, 0.095);
-  add(medal, new CircleGeometry(0.96, 64), faceMat, 0, 0, -0.095, 0, Math.PI);
-  add(medal, new TorusGeometry(1, 0.075, 14, 72), gold());
-  const brown = mat('#7a4526', 0.4);
-  const crease = mat('#2c150b', 0.8);
-  const beans = Array.from({ length: 9 }, () => {
+  const TOP = -0.8;
+  const R = 1.62;
+
+  // the stand: polished marble top, gold edge, deep green lacquer body with the logo in gold
+  const stand = new Group();
+  add(stand, new CylinderGeometry(R, R, 0.14, 96), marble(), 0, TOP - 0.07);
+  add(stand, new TorusGeometry(R, 0.035, 12, 120), gold(), 0, TOP - 0.005, 0, Math.PI / 2);
+  add(stand, new TorusGeometry(R, 0.03, 12, 120), gold(), 0, TOP - 0.14, 0, Math.PI / 2);
+  add(stand, new CylinderGeometry(R - 0.1, R - 0.16, 0.42, 96, 1, true), glossy('#173a2e', 0.32), 0, TOP - 0.35);
+  add(stand, new TorusGeometry(R - 0.16, 0.03, 12, 120), gold(), 0, TOP - 0.56, 0, Math.PI / 2);
+  printRound(stand, '#e6b955', R - 0.099, TOP - 0.49, R - 0.112, TOP - 0.2);
+  object.add(stand);
+
+  // the drinks: the signature thick shake in the middle, cold coffee and a softy at its sides
+  const middle = standOn(PRODUCTS.thickshake(), 0.8, 0, TOP, -0.32);
+  const left = standOn(PRODUCTS.coffee(), 0.68, -0.98, TOP, 0.2);
+  const right = standOn(PRODUCTS.softy(), 0.68, 0.98, TOP, 0.2);
+  const drinks = [middle, left, right];
+  object.add(...drinks);
+
+  // roasted beans lying on the marble
+  const bean = glossy('#3b1b0c', 0.38);
+  const crease = mat('#150803', 0.85);
+  const rnd = random(7);
+  const spots = [[-0.48, 0.92], [-0.3, 1.1], [0.4, 1.02], [0.6, 0.86], [-1.3, 0.62], [1.32, 0.66], [0.07, 1.22]];
+  spots.forEach(([x, z], i) => {
     const b = new Group();
-    add(b, new SphereGeometry(0.16, 16, 12), brown).scale.set(0.75, 1, 0.55);
-    add(b, new BoxGeometry(0.02, 0.25, 0.03), crease, 0, 0, 0.083);
-    return b;
+    add(b, new SphereGeometry(0.075, 16, 12), bean).scale.set(0.72, 0.5, 1);
+    add(b, new BoxGeometry(0.012, 0.02, 0.13), crease, 0, 0.034, 0);
+    b.position.set(x, TOP + 0.035, z);
+    b.rotation.set(0, rnd() * TAU, (i % 2) * 0.25);
+    object.add(b);
   });
-  const left = PRODUCTS.thickshake();
-  const right = PRODUCTS.softy();
-  left.scale.setScalar(0.62);
-  right.scale.setScalar(0.62);
-  object.add(medal, left, right, ...beans);
+
+  // warm light behind, always facing the camera
+  const glow = new Mesh(
+    new PlaneGeometry(4.6, 3),
+    new MeshBasicMaterial({ map: glowTexture('rgba(255,222,160,0.42)', 'rgba(212,164,65,0.12)'), transparent: true, depthWrite: false })
+  );
+  glow.position.set(0, 0.05, -1.6);
+  object.add(glow);
+
+  // fine gold dust rising slowly
+  const dustRnd = random(99);
+  const dust = Array.from({ length: 34 }, () => ({ x: (dustRnd() - 0.5) * 5, z: -1.2 + dustRnd() * 1.6, speed: 0.08 + dustRnd() * 0.12, phase: dustRnd(), size: 0.5 + dustRnd() }));
+  const dustMat = new MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.9, depthWrite: false });
+  const motes = scatter(object, new SphereGeometry(0.014, 6, 5), ['#ffe7ad', '#f3c35a', '#fff4d6'], dust.length, () => {}, dustMat);
+  motes.castShadow = motes.receiveShadow = false;
+  const o = new Object3D();
+
   return {
     object,
-    update: (time, half) => {
-      medal.rotation.y = Math.sin(time * 0.8) * 0.5;
-      medal.position.y = Math.sin(time * 1.4) * 0.05;
-      const side = Math.min(half - 0.45, 1.75);
-      left.position.set(-side, -0.35 + Math.sin(time * 1.1) * 0.07, -0.4);
-      right.position.set(side, -0.25 + Math.sin(time * 1.1 + 2) * 0.07, -0.4);
-      left.rotation.set(0.1, time * 0.5, 0.14);
-      right.rotation.set(0.1, -time * 0.5, -0.16);
-      beans.forEach((b, i) => {
-        const a = (i / beans.length) * TAU + time * 0.16;
-        b.position.set(Math.cos(a) * Math.min(half * 0.85, 1.9), Math.sin(a) * 1.25, Math.sin(a * 2) * 0.5 - 0.5);
-        b.rotation.set(time * 0.6 + i, time * 0.4 + i * 2, i);
+    update: (time) => {
+      // each drink turns a little on its spot, so its printed logo keeps coming back to the front
+      drinks.forEach((d, i) => (d.rotation.y = Math.sin(time * 0.55 + i * 2.1) * 0.6));
+      glow.rotation.y = -(object.parent?.rotation.y ?? 0);
+      glow.material.opacity = 0.85 + Math.sin(time * 1.3) * 0.15;
+      dust.forEach((p, i) => {
+        const t = (p.phase + time * p.speed) % 1;
+        o.position.set(p.x + Math.sin(time * 0.7 + i) * 0.08, TOP + t * 2.4, p.z);
+        o.scale.setScalar(p.size * Math.sin(t * Math.PI));
+        o.updateMatrix();
+        motes.setMatrixAt(i, o.matrix);
       });
+      motes.instanceMatrix.needsUpdate = true;
     },
   };
 };
