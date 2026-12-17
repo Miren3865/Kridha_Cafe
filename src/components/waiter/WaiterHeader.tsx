@@ -54,7 +54,7 @@ export const WaiterHeader: React.FC<WaiterHeaderProps> = ({
             onClick={() => onSelectTab('home')}
             className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
               activeTab === 'home'
-                ? 'kridha-gold'
+                ? 'kridha-gold-flat'
                 : 'text-[#b9c9bf] hover:text-white hover:bg-white/[0.06]'
             }`}
           >
@@ -67,7 +67,7 @@ export const WaiterHeader: React.FC<WaiterHeaderProps> = ({
             onClick={() => onSelectTab('orders')}
             className={`relative flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
               activeTab === 'orders'
-                ? 'kridha-gold'
+                ? 'kridha-gold-flat'
                 : 'text-[#b9c9bf] hover:text-white hover:bg-white/[0.06]'
             }`}
           >
@@ -85,7 +85,7 @@ export const WaiterHeader: React.FC<WaiterHeaderProps> = ({
             onClick={() => onSelectTab('tables')}
             className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
               activeTab === 'tables'
-                ? 'kridha-gold'
+                ? 'kridha-gold-flat'
                 : 'text-[#b9c9bf] hover:text-white hover:bg-white/[0.06]'
             }`}
           >
@@ -98,7 +98,7 @@ export const WaiterHeader: React.FC<WaiterHeaderProps> = ({
             onClick={() => onSelectTab('profile')}
             className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
               activeTab === 'profile'
-                ? 'kridha-gold'
+                ? 'kridha-gold-flat'
                 : 'text-[#b9c9bf] hover:text-white hover:bg-white/[0.06]'
             }`}
           >

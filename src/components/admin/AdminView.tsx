@@ -221,13 +221,13 @@ export const AdminView: React.FC = () => {
                     </p>
                   </div>
 
-                  <div className="flex items-center gap-1.5 bg-stone-100 p-1 rounded-2xl">
+                  <div className="flex items-center gap-1 bg-stone-100 p-1 rounded-2xl ring-1 ring-stone-200/70">
                     <button
                       type="button"
                       onClick={() => setPosSubTab('floor')}
                       className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors ${
                         posSubTab === 'floor'
-                          ? 'kridha-gold'
+                          ? 'kridha-gold-flat'
                           : 'text-stone-600 hover:text-stone-900'
                       }`}
                     >
@@ -239,7 +239,7 @@ export const AdminView: React.FC = () => {
                       onClick={() => setPosSubTab('orders')}
                       className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors ${
                         posSubTab === 'orders'
-                          ? 'kridha-gold'
+                          ? 'kridha-gold-flat'
                           : 'text-stone-600 hover:text-stone-900'
                       }`}
                     >
