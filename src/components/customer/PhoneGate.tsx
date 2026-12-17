@@ -3,7 +3,10 @@ import { motion } from 'motion/react';
 import { ArrowRight, Phone, User } from 'lucide-react';
 import { CustomerSession, NAME_MAX, PHONE_PATTERN, cleanName, isValidName, loadLastVisit, startSession } from '../../services/customerSession';
 import { Stage3D } from './Stage3D';
-import { ActionButton, DISPLAY_FONT, GlowBlobs, LogoBadge, TableChip } from './ui';
+import { ActionButton, DISPLAY_FONT, GlowBlobs, TableChip } from './ui';
+
+/** A picture of the 3D shop window below, made from its first frame: shown while the 3D loads, so the change is not seen. */
+export const SHOWCASE_STILL = '/images/icons/showcase.webp';
 
 const greeting = () => {
   const h = new Date().getHours();
@@ -65,7 +68,7 @@ export const PhoneGate: React.FC<{ tableName: string; onStart: (session: Custome
           <Stage3D
             view="logo"
             className="relative -mx-7 w-[calc(100%+3.5rem)] h-64"
-            fallback={<LogoBadge className="c3d-float w-36 h-36 ring-4" />}
+            fallback={<img src={SHOWCASE_STILL} alt="" fetchPriority="high" decoding="async" className="w-full h-full object-cover" />}
           />
           <p className="text-[11px] font-bold tracking-[0.35em] text-[#a9beb2]">SHAKES · COFFEE · SNACKS</p>
           <TableChip name={tableName} />

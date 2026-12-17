@@ -28,6 +28,8 @@ const FOV = 28;
 /** Seconds for one product to turn into the next. */
 const SWAP = 0.5;
 const TURN = Math.PI * 2;
+/** Views whose page shows a still picture of this very scene while the 3D loads: they start standing, so the change is not seen. */
+const HAS_STILL = new Set<StageView>(['logo']);
 
 /** Runs when the phone has nothing to do. */
 const whenIdle = () =>
@@ -161,7 +163,7 @@ export class Engine {
     host.addEventListener('pointerup', this.up);
     host.addEventListener('pointercancel', this.up);
     host.addEventListener('pointerleave', this.up);
-    this.shown.forEach((s) => (s.since = this.clock));
+    this.shown.forEach((s) => (s.since = this.clock - (HAS_STILL.has(s.view) ? SWAP : 0)));
     this.samples = this.slowFrames = 0;
     this.wake();
     if (view in PRODUCTS) void this.prepareMenu();

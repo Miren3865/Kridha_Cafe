@@ -16,7 +16,7 @@ import {
 } from '../../services/customerOrders';
 import { MENU_CATEGORIES, MenuItem, Table } from '../../types';
 import { CustomerSession, addToHistory, clearSession, loadHistory, loadSession } from '../../services/customerSession';
-import { PhoneGate } from './PhoneGate';
+import { PhoneGate, SHOWCASE_STILL } from './PhoneGate';
 import { MyOrders } from './MyOrders';
 import { prepareBillPdf } from './billPdf';
 import { PayScreen } from './PayScreen';
@@ -34,6 +34,9 @@ const greeting = () => {
   if (h < 17) return 'Good afternoon';
   return 'Good evening';
 };
+
+// a new visit starts on the welcome screen: its picture loads while the table is looked up
+if (!loadSession()) new Image().src = SHOWCASE_STILL;
 
 const MAX_QTY = 20;
 const MAX_LINES = 40;
