@@ -151,7 +151,7 @@ export const MenuItemBox: React.FC<CardProps> = React.memo(({ item, qty, index, 
             alt=""
             loading="lazy"
             decoding="async"
-            className={`c3d-photo-flat w-full h-full rounded-2xl object-cover ${qty > 0 ? 'is-added' : ''}`}
+            className={`c3d-photo w-full h-full rounded-2xl object-cover ${qty > 0 ? 'is-added' : ''}`}
           />
           <AnimatePresence>
             {qty > 0 && (

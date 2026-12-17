@@ -83,6 +83,13 @@ export const clearSession = () => write(SESSION_KEY, null);
 export const loadHistory = (): PastOrder[] =>
   read<PastOrder[]>(HISTORY_KEY) || [];
 
+/** Takes an order off this phone's list: one the customer backed out of before paying. */
+export const removeFromHistory = (id: string): PastOrder[] => {
+  const history = loadHistory().filter((o) => o.id !== id);
+  write(HISTORY_KEY, history);
+  return history;
+};
+
 export const addToHistory = (order: PastOrder): PastOrder[] => {
   const history = [order, ...loadHistory()].slice(0, HISTORY_MAX);
   write(HISTORY_KEY, history);

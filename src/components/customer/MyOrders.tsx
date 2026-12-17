@@ -19,14 +19,19 @@ const STATUS: Record<string, string> = {
   cancelled: 'Cancelled',
 };
 
-export const statusLabel = (order: CustomerOrder | undefined) => {
+/** An order the counter never took within this long was not placed (the pay window, with room to spare). */
+const GIVE_UP_MS = 60 * 60 * 1000;
+
+export const statusLabel = (order: CustomerOrder | undefined, stale = false) => {
+  if (stale && (!order || order.status === 'pending' || order.status === 'awaiting_payment')) return 'Not placed';
   if (!order || order.status === 'pending') return 'Sending…';
   if (order.status === 'awaiting_payment') return 'Waiting for payment';
   if (order.status !== 'accepted') return 'Not placed';
   return STATUS[order.orderStatus ?? 'new'] ?? 'In the kitchen';
 };
 
-const pillTone = (order: CustomerOrder | undefined) => {
+const pillTone = (order: CustomerOrder | undefined, stale = false) => {
+  if (stale && (!order || order.status === 'pending' || order.status === 'awaiting_payment')) return 'bg-rose-100 text-rose-700';
   if (!order || order.status === 'pending' || order.status === 'awaiting_payment') return 'bg-amber-100 text-amber-800';
   if (order.status !== 'accepted' || order.orderStatus === 'cancelled') return 'bg-rose-100 text-rose-700';
   if (order.orderStatus === 'ready') return 'bg-emerald-600 text-white';
@@ -61,6 +66,9 @@ const OrderCard: React.FC<{ order: PastOrder; index: number }> = ({ order, index
       ? { id: order.id, tableId: '', code: '', sessionId: '', phone: order.phone, items: [], status: 'accepted', orderStatus: 'completed', orderNumber: order.orderNumber, tokenNumber: order.tokenNumber, paidVia: order.paidOnline ? 'auto' : undefined }
       : undefined);
 
+  // still "sending" an hour later: the counter never took it
+  const stale = checked && Date.now() - order.placedAt > GIVE_UP_MS;
+
   return (
     <div ref={box} className="c3d-roll">
       <article
@@ -85,12 +93,12 @@ const OrderCard: React.FC<{ order: PastOrder; index: number }> = ({ order, index
             </div>
           </div>
           <motion.span
-            key={statusLabel(live)}
+            key={statusLabel(live, stale)}
             initial={{ scale: 0.7, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
-            className={`px-3 py-1 rounded-full text-[11px] font-black whitespace-nowrap ${pillTone(live)}`}
+            className={`px-3 py-1 rounded-full text-[11px] font-black whitespace-nowrap ${pillTone(live, stale)}`}
           >
-            {statusLabel(live)}
+            {statusLabel(live, stale)}
           </motion.span>
         </div>
 

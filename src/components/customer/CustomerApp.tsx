@@ -15,7 +15,7 @@ import {
   UPI_ID_PATTERN,
 } from '../../services/customerOrders';
 import { MENU_CATEGORIES, MenuItem, Table } from '../../types';
-import { CustomerSession, PastOrder, addToHistory, clearSession, loadHistory, loadSession } from '../../services/customerSession';
+import { CustomerSession, PastOrder, addToHistory, clearSession, removeFromHistory, loadHistory, loadSession } from '../../services/customerSession';
 import { loadVisits } from '../../services/customerHistory';
 import { menuMatcher } from '../../utils/menuSearch';
 import { PhoneGate, SHOWCASE_STILL } from './PhoneGate';
@@ -90,6 +90,8 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
   const [payAmount, setPayAmount] = useState<number | null>(null);
   /** When this phone sent the order, until the server time arrives. */
   const [sentAt, setSentAt] = useState(0);
+  /** The cart as it was sent, given back if the customer leaves the Pay screen without paying. */
+  const sentCart = useRef<Record<string, number>>({});
 
   // Online payment is on when the admin has turned it on with a valid UPI ID.
   useEffect(
@@ -269,6 +271,7 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
       setPayAmount(payOnline ? total : null);
       setSentAt(Date.now());
       setRequestId(ref.id);
+      sentCart.current = cart;
       setCart({});
       setShowCart(false);
     } catch (err) {
@@ -285,6 +288,18 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
     setRequestId(null);
     setRequest(null);
     setPayAmount(null);
+  };
+
+  /**
+   * Back from the Pay screen: the order is not placed, so the cart comes back as it was and the
+   * order leaves My orders. If the money did go, the counter still finds it and places it, and it
+   * shows in My orders from the café's saved list.
+   */
+  const leavePayment = () => {
+    if (requestId) setHistory(removeFromHistory(requestId));
+    setCart(sentCart.current);
+    startAgain();
+    setShowCart(true);
   };
 
   const page = (children: React.ReactNode) => <Shell>{children}</Shell>;
@@ -369,7 +384,7 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
           orderId={requestId}
           tableName={table.name}
           startedAt={request?.createdAt?.toMillis() ?? sentAt}
-          onBack={startAgain}
+          onBack={leavePayment}
         />
       );
     }
