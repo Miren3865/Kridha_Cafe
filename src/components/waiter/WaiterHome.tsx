@@ -233,11 +233,11 @@ export const WaiterHome: React.FC<WaiterHomeProps> = ({
 
           <div className="flex items-center gap-2">
             {/* View toggle */}
-            <div className="flex rounded-xl border border-stone-200 overflow-hidden shadow-xs">
+            <div className="kridha-switch">
               <button
                 onClick={() => setView('map')}
-                className={`px-3 py-1.5 flex items-center gap-1 text-[11px] font-bold transition-colors ${
-                  view === 'map' ? 'bg-stone-900 text-white' : 'bg-white text-stone-500 hover:bg-stone-50'
+                className={`px-3 py-1.5 flex items-center gap-1 text-[11px] ${
+                  view === 'map' ? 'kridha-gold-flat' : ''
                 }`}
               >
                 <Map className="w-3.5 h-3.5" />
@@ -245,8 +245,8 @@ export const WaiterHome: React.FC<WaiterHomeProps> = ({
               </button>
               <button
                 onClick={() => setView('grid')}
-                className={`px-3 py-1.5 flex items-center gap-1 text-[11px] font-bold transition-colors ${
-                  view === 'grid' ? 'bg-stone-900 text-white' : 'bg-white text-stone-500 hover:bg-stone-50'
+                className={`px-3 py-1.5 flex items-center gap-1 text-[11px] ${
+                  view === 'grid' ? 'kridha-gold-flat' : ''
                 }`}
               >
                 <Grid className="w-3.5 h-3.5" />

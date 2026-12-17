@@ -240,13 +240,13 @@ export const AdminItemSales: React.FC = () => {
                 className="text-xs text-stone-800 bg-transparent w-full min-w-0 focus:outline-hidden"
               />
             </div>
-            <div className="flex bg-stone-100 p-1 rounded-xl border border-stone-200 shrink-0">
+            <div className="kridha-switch shrink-0">
               {(['quantity', 'income'] as const).map((s) => (
                 <button
                   key={s}
                   onClick={() => setSortBy(s)}
                   title={`Highest ${s} first`}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-bold ${sortBy === s ? 'bg-white text-amber-900 shadow-2xs' : 'text-stone-500'}`}
+                  className={`px-3 py-1 text-xs ${sortBy === s ? 'kridha-gold-flat' : ''}`}
                 >
                   {s === 'quantity' ? 'Qty' : 'Income'}
                 </button>

@@ -50,15 +50,15 @@ export const AdminReports: React.FC = () => {
           <p className="text-xs text-stone-500">Consolidated financial and popularity analysis</p>
         </div>
 
-        <div className="flex items-center space-x-1.5 bg-[#F2EDE4] p-1 rounded-xl border border-[#E5DDCF]">
+        <div className="kridha-switch">
           {(['Daily', 'Weekly', 'Monthly'] as const).map((tf) => (
             <button
               key={tf}
               onClick={() => setTimeframe(tf)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+              className={`px-3.5 py-1.5 text-xs ${
                 timeframe === tf
-                  ? 'bg-amber-100/90 text-amber-950 font-bold border border-amber-300 shadow-xs'
-                  : 'text-stone-600 hover:text-stone-900'
+                  ? 'kridha-gold-flat'
+                  : ''
               }`}
             >
               {tf}

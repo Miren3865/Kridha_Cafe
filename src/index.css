@@ -423,3 +423,25 @@ div:has(> table) {
   color: #10201a;
   box-shadow: inset 0 -2px 0 rgba(148, 106, 31, 0.45), 0 2px 6px -2px rgba(16, 32, 26, 0.35);
 }
+
+/* One look for every switch on the staff pages (Daily / Weekly / Monthly, Seat Map / Grid, Qty / Income):
+   a sunken cream track, plain tabs, and the chosen tab in flat gold. */
+.kridha-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: 1rem;
+  background: #ebe2cf;
+  box-shadow: inset 0 1px 3px rgba(16, 32, 26, 0.12), 0 0 0 1px rgba(16, 32, 26, 0.05);
+}
+.kridha-switch > button {
+  border-radius: 0.75rem;
+  color: #3c4a41;
+  font-weight: 700;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.kridha-switch > button:hover:not(.kridha-gold-flat) {
+  background: rgba(255, 255, 255, 0.6);
+  color: #14231c;
+}
