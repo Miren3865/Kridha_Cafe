@@ -36,6 +36,8 @@ export interface CustomerOrder {
   code: string;
   sessionId: string;
   phone: string;
+  /** The customer's name (orders from before names were asked have none). */
+  name?: string;
   /** Copied from the real order by the staff app, so the customer can follow it. */
   orderStatus?: string;
   items: CustomerOrderLine[];

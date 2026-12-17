@@ -9,19 +9,28 @@ export const CUSTOMER_SESSIONS = 'customerSessions';
 export const SESSION_MS = 60 * 60 * 1000;
 export const HISTORY_MS = 24 * 60 * 60 * 1000;
 export const PHONE_PATTERN = /^[6-9][0-9]{9}$/;
+export const NAME_MAX = 30;
+
+/** Trims and joins spaces; letters of any language are fine. */
+export const cleanName = (name: string) => name.replace(/\s+/g, ' ').trim().slice(0, NAME_MAX);
+export const isValidName = (name: string) => cleanName(name).length >= 2;
 
 const SESSION_KEY = 'kridha_customer_session';
 const HISTORY_KEY = 'kridha_customer_orders';
+const LAST_VISIT_KEY = 'kridha_customer_last'; // name and number, filled in on the next visit
 
 export interface CustomerSession {
   id: string;
   phone: string;
+  /** Missing in visits started before names were asked. */
+  name?: string;
   expiresAt: number;
 }
 
 export interface PastOrder {
   id: string;
   phone: string;
+  name?: string;
   tableName: string;
   placedAt: number;
   items: { name: string; quantity: number; price: number }[];
@@ -49,12 +58,18 @@ export const loadSession = (): CustomerSession | null => {
   return session && session.expiresAt > Date.now() ? session : null;
 };
 
-export const startSession = async (phone: string): Promise<CustomerSession> => {
+export const loadLastVisit = (): { name: string; phone: string } => {
+  const last = read<{ name?: string; phone?: string }>(LAST_VISIT_KEY);
+  return { name: last?.name || '', phone: last?.phone || '' };
+};
+
+export const startSession = async (phone: string, name: string): Promise<CustomerSession> => {
   // the time is taken before saving, so the phone never outlives the server's one hour
   const expiresAt = Date.now() + SESSION_MS;
   const ref = await addDoc(collection(db, CUSTOMER_SESSIONS), { phone, createdAt: serverTimestamp() });
-  const session = { id: ref.id, phone, expiresAt };
+  const session = { id: ref.id, phone, name: cleanName(name), expiresAt };
   write(SESSION_KEY, session);
+  write(LAST_VISIT_KEY, { name: session.name, phone });
   return session;
 };
 

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
-import { ArrowRight, Phone } from 'lucide-react';
-import { CustomerSession, PHONE_PATTERN, startSession } from '../../services/customerSession';
+import { ArrowRight, Phone, User } from 'lucide-react';
+import { CustomerSession, NAME_MAX, PHONE_PATTERN, cleanName, isValidName, loadLastVisit, startSession } from '../../services/customerSession';
 import { Stage3D } from './Stage3D';
 import { ActionButton, DISPLAY_FONT, GlowBlobs, LogoBadge, TableChip } from './ui';
 
@@ -12,33 +12,40 @@ const greeting = () => {
   return 'Good evening';
 };
 
-/** First screen after scanning: the menu opens only once a mobile number is entered. */
+/** First screen after scanning: the menu opens once a name and a mobile number are entered. */
 export const PhoneGate: React.FC<{ tableName: string; onStart: (session: CustomerSession) => void }> = ({
   tableName,
   onStart,
 }) => {
-  const [phone, setPhone] = useState('');
+  const [last] = useState(loadLastVisit); // a returning customer finds both filled in
+  const [name, setName] = useState(last.name);
+  const [phone, setPhone] = useState(last.phone);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<{ field: 'name' | 'phone' | 'form'; text: string } | null>(null);
+  const ready = isValidName(name) && phone.length === 10;
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (busy) return;
+    if (!isValidName(name)) {
+      setError({ field: 'name', text: 'Please enter your name.' });
+      return;
+    }
     if (!PHONE_PATTERN.test(phone)) {
-      setError('Please enter a valid 10 digit mobile number.');
+      setError({ field: 'phone', text: 'Please enter a valid 10 digit mobile number.' });
       return;
     }
     if (!navigator.onLine) {
-      setError('No internet. Please connect and try again.');
+      setError({ field: 'form', text: 'No internet. Please connect and try again.' });
       return;
     }
     setBusy(true);
-    setError('');
+    setError(null);
     try {
-      onStart(await startSession(phone));
+      onStart(await startSession(phone, name));
     } catch (err) {
       console.error(err);
-      setError('Could not continue. Please order at the counter.');
+      setError({ field: 'form', text: 'Could not continue. Please order at the counter.' });
       setBusy(false);
     }
   };
@@ -77,13 +84,40 @@ export const PhoneGate: React.FC<{ tableName: string; onStart: (session: Custome
           <h1 className="text-2xl font-semibold" style={DISPLAY_FONT}>
             {greeting()} 👋
           </h1>
-          <p className="text-sm text-[#6f7d75] mt-1">Enter your mobile number to open the menu and track your order.</p>
+          <p className="text-sm text-[#6f7d75] mt-1">Tell us your name and mobile number to open the menu and track your order.</p>
         </div>
+
+        <label
+          htmlFor="name"
+          className={`flex items-center gap-3 rounded-2xl px-4 py-3.5 bg-[#faf5ea] ring-2 transition-colors ${
+            error?.field === 'name' ? 'ring-rose-400' : isValidName(name) ? 'ring-emerald-500' : 'ring-transparent focus-within:ring-[#d4a441]'
+          }`}
+        >
+          <User className="w-5 h-5 text-[#b8862b]" />
+          <input
+            id="name"
+            type="text"
+            autoComplete="name"
+            autoCapitalize="words"
+            enterKeyHint="next"
+            autoFocus={!last.name}
+            maxLength={NAME_MAX + 10}
+            value={name}
+            onChange={(e) => {
+              setError(null);
+              setName(e.target.value.replace(/^\s+/, '').replace(/\s{2,}/g, ' ').slice(0, NAME_MAX));
+            }}
+            onBlur={() => setName((n) => cleanName(n))}
+            placeholder="Your name"
+            aria-label="Your name"
+            className="flex-1 min-w-0 bg-transparent text-lg font-bold outline-none placeholder:font-semibold placeholder:text-[#c5c9c3]"
+          />
+        </label>
 
         <label
           htmlFor="phone"
           className={`flex items-center gap-3 rounded-2xl px-4 py-3.5 bg-[#faf5ea] ring-2 transition-colors ${
-            error ? 'ring-rose-400' : phone.length === 10 ? 'ring-emerald-500' : 'ring-transparent focus-within:ring-[#d4a441]'
+            error?.field === 'phone' ? 'ring-rose-400' : phone.length === 10 ? 'ring-emerald-500' : 'ring-transparent focus-within:ring-[#d4a441]'
           }`}
         >
           <Phone className="w-5 h-5 text-[#b8862b]" />
@@ -93,10 +127,10 @@ export const PhoneGate: React.FC<{ tableName: string; onStart: (session: Custome
             type="tel"
             inputMode="numeric"
             autoComplete="tel-national"
-            autoFocus
+            autoFocus={!!last.name && !last.phone}
             value={phone}
             onChange={(e) => {
-              setError('');
+              setError(null);
               setPhone(e.target.value.replace(/\D/g, '').slice(0, 10));
             }}
             placeholder="98765 43210"
@@ -116,18 +150,18 @@ export const PhoneGate: React.FC<{ tableName: string; onStart: (session: Custome
 
         {error && (
           <motion.p initial={{ x: -6 }} animate={{ x: [6, -4, 2, 0] }} className="text-xs font-bold text-rose-600">
-            {error}
+            {error.text}
           </motion.p>
         )}
 
-        <ActionButton type="submit" tone="dark" disabled={busy || phone.length !== 10}>
+        <ActionButton type="submit" tone="dark" disabled={busy || !ready}>
           {busy ? 'Opening menu…' : 'See the menu'}
           {!busy && <ArrowRight className="w-4 h-4" />}
         </ActionButton>
       </motion.div>
 
       <p className="text-center text-[11px] text-[#9aa59f] px-10 mt-5 mb-8">
-        Your number is shared only with Kridha, for your order.
+        Your name and number are shared only with Kridha, for your order.
       </p>
     </form>
   );

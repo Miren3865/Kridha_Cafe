@@ -184,7 +184,7 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
     setSending(true);
     setSendError('');
     try {
-      const ref = await addDoc(collection(db, CUSTOMER_ORDERS), {
+      const request = {
         tableId: table.id,
         code,
         sessionId: session.id,
@@ -192,11 +192,21 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
         items: lines.map((i) => ({ menuItemId: i.id, quantity: cart[i.id] })),
         createdAt: serverTimestamp(),
         ...(payOnline ? { status: 'awaiting_payment', amount: total } : { status: 'pending' }),
-      });
+      };
+      const orders = collection(db, CUSTOMER_ORDERS);
+      let ref;
+      try {
+        ref = await addDoc(orders, session.name ? { ...request, name: session.name } : request);
+      } catch (err) {
+        // database rules from before names were asked: the order still goes, without the name
+        if (!session.name || (err as { code?: string }).code !== 'permission-denied') throw err;
+        ref = await addDoc(orders, request);
+      }
       setHistory(
         addToHistory({
           id: ref.id,
           phone: session.phone,
+          name: session.name,
           tableName: table.name,
           placedAt: Date.now(),
           items: lines.map((i) => ({ name: i.name, quantity: cart[i.id], price: i.price })),
@@ -340,7 +350,9 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
               )
             }
           />
-          <span className="text-[#a9beb2] font-semibold tracking-wide">+91 {session.phone}</span>
+          <span className="text-[#a9beb2] font-semibold tracking-wide truncate min-w-0">
+            {session.name ? `Hi, ${session.name.split(' ')[0]}` : `+91 ${session.phone}`}
+          </span>
           <button
             onClick={() => setShowOrders(true)}
             className="c3d-key [--c3d-edge:#8a6119] flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#d4a441] text-[#10201a] font-extrabold"

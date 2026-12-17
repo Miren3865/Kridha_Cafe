@@ -86,7 +86,7 @@ export async function downloadBillPdf({ order, live }: BillPdfInput): Promise<vo
     center('TAX INVOICE', 10, 'bold', 5.5);
     pair(`Bill No: ${billNo}`, `${date}  ${time}`);
     pair(`${order.tableName}`, live?.tokenNumber != null ? `Token: ${live.tokenNumber}` : '');
-    pair(`Customer: +91 ${order.phone}`, '');
+    pair(`Customer: ${order.name ? `${order.name}, ` : ''}+91 ${order.phone}`, '');
     rule();
 
     // items

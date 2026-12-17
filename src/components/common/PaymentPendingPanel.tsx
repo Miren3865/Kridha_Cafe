@@ -52,7 +52,7 @@ export const PaymentPendingPanel: React.FC = () => {
                 </span>
               </div>
               <div className="text-stone-500">
-                +91 {request.phone} · {request.items.reduce((n, i) => n + (i.quantity || 0), 0)} items
+                {request.name ? `${request.name} · ` : ''}+91 {request.phone} · {request.items.reduce((n, i) => n + (i.quantity || 0), 0)} items
               </div>
               {paymentNotes[request.id] && (
                 <div className="rounded-lg bg-rose-50 text-rose-700 font-semibold p-2">{paymentNotes[request.id]}</div>

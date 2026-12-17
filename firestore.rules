@@ -34,7 +34,12 @@ service cloud.firestore {
     // PC) can move it on to 'accepted' after the payment is confirmed, never the customer.
     match /customerOrders/{orderId} {
       allow get: if true;
-      allow create: if request.resource.data.keys().hasOnly(['tableId', 'code', 'sessionId', 'phone', 'items', 'status', 'createdAt', 'amount'])
+      allow create: if request.resource.data.keys().hasOnly(['tableId', 'code', 'sessionId', 'phone', 'name', 'items', 'status', 'createdAt', 'amount'])
+        // the customer's name, as they typed it (optional, so older menu pages keep working)
+        && (!('name' in request.resource.data)
+            || (request.resource.data.name is string
+                && request.resource.data.name.size() >= 2
+                && request.resource.data.name.size() <= 40))
         && (
           (request.resource.data.status == 'pending' && !('amount' in request.resource.data))
           || (request.resource.data.status == 'awaiting_payment'

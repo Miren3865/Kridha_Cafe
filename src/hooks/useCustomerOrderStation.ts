@@ -109,7 +109,7 @@ export function useCustomerOrderStation(options: Options) {
     const order = await latest.current.createOrder({
       tableId: table.id,
       items,
-      customerName: request.phone,
+      customerName: request.name || request.phone,
       customerPhone: request.phone,
       qrRequestId: request.id,
       waiterName: 'QR Order',
@@ -151,7 +151,7 @@ export function useCustomerOrderStation(options: Options) {
       const order = await latest.current.createOrder({
         tableId: table.id,
         items,
-        customerName: request.phone,
+        customerName: request.name || request.phone,
         customerPhone: request.phone,
         qrRequestId: request.id,
         waiterName: 'QR Order',
