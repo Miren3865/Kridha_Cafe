@@ -456,14 +456,12 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
       </header>
 
       {!query && (
-        <nav className="sticky top-0 z-10 bg-[#faf5ea]/90 backdrop-blur-md flex gap-2 overflow-x-auto no-scrollbar px-4 py-3">
+        <nav className="sticky top-0 z-10 bg-[#faf5ea]/90 backdrop-blur-md flex items-center gap-2 pl-4 py-3">
+          {/* ALL stays put on the left; only the categories beside it scroll */}
           {categories.length > 1 && (
             <button
-              ref={(el) => {
-                if (browseAll && el) el.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
-              }}
               onClick={openAll}
-              className={`relative whitespace-nowrap px-4 py-2 rounded-full text-xs font-extrabold transition-colors ${
+              className={`relative shrink-0 whitespace-nowrap px-4 py-2 rounded-full text-xs font-extrabold transition-colors ${
                 browseAll ? 'text-[#10201a]' : 'text-[#6f7d75] bg-[#efe6d0]/70'
               }`}
             >
@@ -480,6 +478,8 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
               </span>
             </button>
           )}
+          {categories.length > 1 && <span className="shrink-0 w-px h-6 bg-[#d9ccb0]" />}
+          <div className="flex-1 min-w-0 flex gap-2 overflow-x-auto no-scrollbar pr-4 py-1 -my-1">
           {categories.map((c) => {
             const active = !browseAll && c === activeCategory;
             const inCart = items.some((i) => i.category === c && cart[i.id] > 0);
@@ -508,6 +508,7 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
               </button>
             );
           })}
+          </div>
         </nav>
       )}
 
