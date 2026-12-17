@@ -29,28 +29,16 @@ const MainAppContent: React.FC = () => {
   // This prevents the login-page flash when the user is already logged in
   if (isAuthLoading) {
     return (
-      <div style={{
-        minHeight: '100vh',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        background: '#F9F8F6',
-      }}>
-        <div style={{
-          width: 40,
-          height: 40,
-          border: '4px solid #E7E5E4',
-          borderTop: '4px solid #D97706',
-          borderRadius: '50%',
-          animation: 'spin 0.8s linear infinite',
-        }} />
-        <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
+      <div className="staff-splash">
+        <span className="staff-splash-ring">
+          <img src="/logo-round.png" alt="Kridha" />
+        </span>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#F7F4EE] flex flex-col font-sans text-[#292524] selection:bg-amber-200 selection:text-amber-950 antialiased">
+    <div className="staff-app min-h-screen bg-[#f6f1e6] flex flex-col font-sans text-stone-900 antialiased">
       {/* Main View Router based on Authentication and Current Role */}
       {!isLoggedIn ? (
         <LoginView />

@@ -32,15 +32,15 @@ export const WaiterHeader: React.FC<WaiterHeaderProps> = ({
     .toUpperCase();
 
   return (
-    <header className="bg-gradient-to-r from-amber-50 via-[#FAF7F2] to-orange-50/80 text-stone-900 border-b border-amber-200/80 px-4 sm:px-6 py-3 flex items-center justify-between gap-4 shadow-2xs shrink-0 z-30">
+    <header className="kridha-night text-white px-4 sm:px-6 py-3 flex items-center justify-between gap-4 shadow-[0_10px_30px_-18px_rgba(0,0,0,0.8)] shrink-0 z-30">
       {/* Left: Cafe Name & Logo */}
       <div className="flex items-center space-x-2.5 min-w-0">
-        <CafeLogo src={settings?.logoUrl} className="w-10 h-10" />
+        <CafeLogo src={settings?.logoUrl} className="w-10 h-10" ring="ring-2 ring-amber-300/60" />
         <div className="min-w-0">
-          <h1 className="text-base sm:text-lg font-extrabold tracking-tight text-stone-900 truncate">
+          <h1 className="kridha-wordmark text-lg sm:text-2xl leading-none truncate">
             {cafeName}
           </h1>
-          <span className="hidden md:block text-[10px] font-bold uppercase tracking-widest text-amber-700/80 -mt-0.5">
+          <span className="hidden md:block text-[10px] font-bold uppercase tracking-[0.25em] text-amber-200/70 mt-1">
             Counter PC POS
           </span>
         </div>
@@ -48,14 +48,14 @@ export const WaiterHeader: React.FC<WaiterHeaderProps> = ({
 
       {/* Center: Desktop PC Navigation Bar */}
       {onSelectTab && (
-        <nav className="hidden md:flex items-center gap-1.5 bg-white/80 p-1 rounded-2xl border border-amber-200/70 shadow-2xs">
+        <nav className="hidden md:flex items-center gap-1 bg-white/[0.07] p-1 rounded-2xl ring-1 ring-white/10">
           <button
             type="button"
             onClick={() => onSelectTab('home')}
             className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
               activeTab === 'home'
-                ? 'bg-amber-100 text-amber-950 shadow-2xs'
-                : 'text-stone-600 hover:text-stone-900 hover:bg-stone-100/70'
+                ? 'kridha-gold'
+                : 'text-[#b9c9bf] hover:text-white hover:bg-white/[0.06]'
             }`}
           >
             <Home className="w-3.5 h-3.5" />
@@ -67,14 +67,14 @@ export const WaiterHeader: React.FC<WaiterHeaderProps> = ({
             onClick={() => onSelectTab('orders')}
             className={`relative flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
               activeTab === 'orders'
-                ? 'bg-sky-100 text-sky-950 shadow-2xs'
-                : 'text-stone-600 hover:text-stone-900 hover:bg-stone-100/70'
+                ? 'kridha-gold'
+                : 'text-[#b9c9bf] hover:text-white hover:bg-white/[0.06]'
             }`}
           >
             <ClipboardList className="w-3.5 h-3.5" />
             <span>Active Orders</span>
             {activeOrdersCount > 0 && (
-              <span className="ml-0.5 px-1.5 py-0.5 bg-amber-600 text-white rounded-full text-[10px] font-black leading-none">
+              <span className="ml-0.5 px-1.5 py-0.5 bg-[#10201a] text-[#f4d58d] rounded-full text-[10px] font-black leading-none">
                 {activeOrdersCount}
               </span>
             )}
@@ -85,8 +85,8 @@ export const WaiterHeader: React.FC<WaiterHeaderProps> = ({
             onClick={() => onSelectTab('tables')}
             className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
               activeTab === 'tables'
-                ? 'bg-emerald-100 text-emerald-950 shadow-2xs'
-                : 'text-stone-600 hover:text-stone-900 hover:bg-stone-100/70'
+                ? 'kridha-gold'
+                : 'text-[#b9c9bf] hover:text-white hover:bg-white/[0.06]'
             }`}
           >
             <Grid className="w-3.5 h-3.5" />
@@ -98,8 +98,8 @@ export const WaiterHeader: React.FC<WaiterHeaderProps> = ({
             onClick={() => onSelectTab('profile')}
             className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
               activeTab === 'profile'
-                ? 'bg-stone-200 text-stone-900 shadow-2xs'
-                : 'text-stone-600 hover:text-stone-900 hover:bg-stone-100/70'
+                ? 'kridha-gold'
+                : 'text-[#b9c9bf] hover:text-white hover:bg-white/[0.06]'
             }`}
           >
             <User className="w-3.5 h-3.5" />
@@ -110,15 +110,15 @@ export const WaiterHeader: React.FC<WaiterHeaderProps> = ({
 
       {/* Right: Profile Avatar & Name */}
       <div className="flex items-center space-x-2.5 relative">
-        <span className="text-sm font-semibold text-stone-800 hidden sm:inline-block">
+        <span className="text-sm font-semibold text-[#d9e3dc] hidden sm:inline-block">
           Hello, {currentUser?.name || 'Rahul'}
         </span>
-        <span className="text-sm font-semibold text-stone-800 sm:hidden">
+        <span className="text-sm font-semibold text-[#d9e3dc] sm:hidden">
           {currentUser?.name?.split(' ')[0] || 'Rahul'}
         </span>
         <div
           onClick={() => setIsAvatarMenuOpen(!isAvatarMenuOpen)}
-          className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-gradient-to-br from-amber-100 to-orange-100 text-amber-900 font-black flex items-center justify-center text-xs sm:text-sm shadow-xs border-2 border-amber-300 cursor-pointer hover:scale-105 transition-all"
+          className="w-8 h-8 sm:w-9 sm:h-9 rounded-full kridha-gold font-black flex items-center justify-center text-xs sm:text-sm cursor-pointer hover:scale-105 transition-all"
         >
           {initials}
         </div>

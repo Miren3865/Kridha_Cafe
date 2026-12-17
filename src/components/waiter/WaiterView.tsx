@@ -30,7 +30,7 @@ export const WaiterView: React.FC = () => {
 
   // The actual waiter UI content
   const waiterContent = (
-    <div className="flex-1 flex flex-col h-full bg-[#F9F8F6] relative select-none overflow-hidden min-h-0">
+    <div className="flex-1 flex flex-col h-full kridha-page relative overflow-hidden min-h-0">
       {/* If currently taking order on a table */}
       {activeTableForOrder ? (
         <WaiterOrderTaking
@@ -70,14 +70,14 @@ export const WaiterView: React.FC = () => {
           {/* Fixed Bottom Navigation (Small Screens Only; Desktop uses WaiterHeader nav) */}
           <nav
             id="waiter-bottom-nav"
-            className="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-[#FAF7F2]/95 backdrop-blur-md border-t border-[#EFE7DA] shadow-lg px-2 py-1.5 flex items-center justify-around"
+            className="md:hidden fixed bottom-0 left-0 right-0 z-30 kridha-night shadow-[0_-10px_30px_-16px_rgba(0,0,0,0.7)] rounded-t-3xl px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] flex items-center justify-around"
           >
             <button
               id="waiter-nav-home"
               onClick={() => setActiveTab('home')}
               className={`btn-interactive flex flex-col items-center justify-center py-1.5 px-4 rounded-2xl transition-all ${activeTab === 'home'
-                  ? 'text-amber-900 font-black bg-amber-100/90 border border-amber-300 shadow-xs'
-                  : 'text-stone-400 hover:text-stone-600 font-medium'
+                  ? 'kridha-gold font-black'
+                  : 'text-[#a9beb2] hover:text-white font-semibold'
                 }`}
             >
               <Home className="w-5 h-5 mb-0.5" />
@@ -88,14 +88,14 @@ export const WaiterView: React.FC = () => {
               id="waiter-nav-orders"
               onClick={() => setActiveTab('orders')}
               className={`btn-interactive relative flex flex-col items-center justify-center py-1.5 px-4 rounded-2xl transition-all ${activeTab === 'orders'
-                  ? 'text-sky-900 font-black bg-sky-100/90 border border-sky-300 shadow-xs'
-                  : 'text-stone-400 hover:text-stone-600 font-medium'
+                  ? 'kridha-gold font-black'
+                  : 'text-[#a9beb2] hover:text-white font-semibold'
                 }`}
             >
               <ClipboardList className="w-5 h-5 mb-0.5" />
               <span className="text-[10px]">Orders</span>
               {activeOrdersCount > 0 && (
-                <span className="absolute top-1 right-2 w-4 h-4 bg-gradient-to-r from-amber-500 to-orange-500 text-white rounded-full text-[9px] font-black flex items-center justify-center shadow-xs animate-live-pulse">
+                <span className="absolute top-1 right-2 w-4 h-4 bg-rose-500 text-white rounded-full text-[9px] font-black flex items-center justify-center shadow-xs animate-live-pulse">
                   {activeOrdersCount}
                 </span>
               )}
@@ -105,8 +105,8 @@ export const WaiterView: React.FC = () => {
               id="waiter-nav-tables"
               onClick={() => setActiveTab('tables')}
               className={`btn-interactive flex flex-col items-center justify-center py-1.5 px-4 rounded-2xl transition-all ${activeTab === 'tables'
-                  ? 'text-emerald-900 font-black bg-emerald-100/90 border border-emerald-300 shadow-xs'
-                  : 'text-stone-400 hover:text-stone-600 font-medium'
+                  ? 'kridha-gold font-black'
+                  : 'text-[#a9beb2] hover:text-white font-semibold'
                 }`}
             >
               <Grid className="w-5 h-5 mb-0.5" />
@@ -121,7 +121,7 @@ export const WaiterView: React.FC = () => {
   // If in simulated mobile frame on desktop
   if (isMobileFrame) {
     return (
-      <div className="min-h-screen bg-[#F9F8F6] flex flex-col items-center justify-center p-2 sm:p-6">
+      <div className="min-h-screen kridha-page flex flex-col items-center justify-center p-2 sm:p-6">
         <div className="w-full max-w-[420px] h-[780px] max-h-[92vh] bg-white rounded-[38px] shadow-2xl border-[9px] border-stone-900 overflow-hidden relative flex flex-col">
           {/* Phone Speaker Notch */}
           <div className="w-28 h-4 bg-stone-900 rounded-b-xl mx-auto absolute top-0 left-1/2 -translate-x-1/2 z-40 flex items-center justify-center">
@@ -135,7 +135,7 @@ export const WaiterView: React.FC = () => {
 
   // Full-width (default responsive mobile-first container)
   return (
-    <div className="h-screen h-[100dvh] w-full flex flex-col bg-[#F9F8F6] relative overflow-hidden">
+    <div className="h-screen h-[100dvh] w-full flex flex-col kridha-page relative overflow-hidden">
       {waiterContent}
     </div>
   );

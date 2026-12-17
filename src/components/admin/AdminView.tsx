@@ -54,105 +54,19 @@ export const AdminView: React.FC = () => {
     (o) => o.status !== 'completed' && o.status !== 'cancelled' && o.status !== 'served'
   ).length;
 
-  const NAV_ITEMS: {
-    id: AdminTab;
-    label: string;
-    icon: React.ReactNode;
-    badge?: number;
-    activeClass: string;
-    iconClass: string;
-    badgeClass: string;
-  }[] = [
-    {
-      id: 'dashboard',
-      label: 'Dashboard',
-      icon: <LayoutDashboard className="w-4 h-4" />,
-      activeClass: 'bg-amber-100/70 text-amber-900 border-amber-200/90 shadow-2xs',
-      iconClass: 'text-amber-700',
-      badgeClass: 'bg-amber-100 text-amber-800',
-    },
-    {
-      id: 'pos',
-      label: 'Counter POS',
-      icon: <Monitor className="w-4 h-4" />,
-      badge: counterActiveOrdersCount > 0 ? counterActiveOrdersCount : undefined,
-      activeClass: 'bg-emerald-100/80 text-emerald-950 border-emerald-300 shadow-2xs',
-      iconClass: 'text-emerald-700',
-      badgeClass: 'bg-emerald-100 text-emerald-800',
-    },
-    {
-      id: 'orders',
-      label: 'Orders',
-      icon: <ClipboardList className="w-4 h-4" />,
-      badge: activeOrdersCount > 0 ? activeOrdersCount : undefined,
-      activeClass: 'bg-sky-100/70 text-sky-900 border-sky-200/90 shadow-2xs',
-      iconClass: 'text-sky-700',
-      badgeClass: 'bg-sky-100 text-sky-800',
-    },
-    {
-      id: 'sales',
-      label: 'Sales',
-      icon: <TrendingUp className="w-4 h-4" />,
-      activeClass: 'bg-emerald-100/70 text-emerald-900 border-emerald-200/90 shadow-2xs',
-      iconClass: 'text-emerald-700',
-      badgeClass: 'bg-emerald-100 text-emerald-800',
-    },
-    {
-      id: 'item-sales',
-      label: 'Item Sales',
-      icon: <ShoppingBag className="w-4 h-4" />,
-      activeClass: 'bg-orange-100/70 text-orange-900 border-orange-200/90 shadow-2xs',
-      iconClass: 'text-orange-700',
-      badgeClass: 'bg-orange-100 text-orange-800',
-    },
-    {
-      id: 'expenses',
-      label: 'Expenses',
-      icon: <Receipt className="w-4 h-4" />,
-      activeClass: 'bg-rose-100/70 text-rose-900 border-rose-200/90 shadow-2xs',
-      iconClass: 'text-rose-700',
-      badgeClass: 'bg-rose-100 text-rose-800',
-    },
-    {
-      id: 'menu',
-      label: 'Menu',
-      icon: <UtensilsCrossed className="w-4 h-4" />,
-      activeClass: 'bg-yellow-100/70 text-yellow-900 border-yellow-200/90 shadow-2xs',
-      iconClass: 'text-yellow-700',
-      badgeClass: 'bg-yellow-100 text-yellow-800',
-    },
-    {
-      id: 'tables',
-      label: 'Tables',
-      icon: <Grid className="w-4 h-4" />,
-      activeClass: 'bg-teal-100/70 text-teal-900 border-teal-200/90 shadow-2xs',
-      iconClass: 'text-teal-700',
-      badgeClass: 'bg-teal-100 text-teal-800',
-    },
-    {
-      id: 'users',
-      label: 'Users',
-      icon: <Users className="w-4 h-4" />,
-      activeClass: 'bg-cyan-100/70 text-cyan-900 border-cyan-200/90 shadow-2xs',
-      iconClass: 'text-cyan-700',
-      badgeClass: 'bg-cyan-100 text-cyan-800',
-    },
-    {
-      id: 'reports',
-      label: 'Reports',
-      icon: <BarChart3 className="w-4 h-4" />,
-      activeClass: 'bg-violet-100/70 text-violet-900 border-violet-200/90 shadow-2xs',
-      iconClass: 'text-violet-700',
-      badgeClass: 'bg-violet-100 text-violet-800',
-    },
-    {
-      id: 'settings',
-      label: 'Settings',
-      icon: <Settings className="w-4 h-4" />,
-      activeClass: 'bg-stone-200/70 text-stone-900 border-stone-300 shadow-2xs',
-      iconClass: 'text-stone-700',
-      badgeClass: 'bg-stone-200 text-stone-800',
-    },
+  // grouped only to make the menu easier to scan; the order of the pages is unchanged
+  const NAV_ITEMS: { id: AdminTab; label: string; icon: React.ReactNode; group: string; badge?: number }[] = [
+    { id: 'dashboard', label: 'Dashboard', icon: <LayoutDashboard className="w-[18px] h-[18px]" />, group: 'Service' },
+    { id: 'pos', label: 'Counter POS', icon: <Monitor className="w-[18px] h-[18px]" />, group: 'Service', badge: counterActiveOrdersCount > 0 ? counterActiveOrdersCount : undefined },
+    { id: 'orders', label: 'Orders', icon: <ClipboardList className="w-[18px] h-[18px]" />, group: 'Service', badge: activeOrdersCount > 0 ? activeOrdersCount : undefined },
+    { id: 'sales', label: 'Sales', icon: <TrendingUp className="w-[18px] h-[18px]" />, group: 'Money' },
+    { id: 'item-sales', label: 'Item Sales', icon: <ShoppingBag className="w-[18px] h-[18px]" />, group: 'Money' },
+    { id: 'expenses', label: 'Expenses', icon: <Receipt className="w-[18px] h-[18px]" />, group: 'Money' },
+    { id: 'menu', label: 'Menu', icon: <UtensilsCrossed className="w-[18px] h-[18px]" />, group: 'Setup' },
+    { id: 'tables', label: 'Tables', icon: <Grid className="w-[18px] h-[18px]" />, group: 'Setup' },
+    { id: 'users', label: 'Users', icon: <Users className="w-[18px] h-[18px]" />, group: 'Setup' },
+    { id: 'reports', label: 'Reports', icon: <BarChart3 className="w-[18px] h-[18px]" />, group: 'More' },
+    { id: 'settings', label: 'Settings', icon: <Settings className="w-[18px] h-[18px]" />, group: 'More' },
   ];
 
   const handleTabSelect = (tab: AdminTab) => {
@@ -162,91 +76,97 @@ export const AdminView: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-white flex flex-col md:flex-row select-none">
+    <div className="min-h-screen kridha-page flex flex-col md:flex-row">
       {/* Mobile Top bar */}
-      <div className="md:hidden bg-white border-b border-stone-200 text-stone-900 px-4 py-3 flex items-center justify-between sticky top-0 z-30 shadow-2xs">
+      <div className="md:hidden kridha-night text-white px-4 py-3 flex items-center justify-between sticky top-0 z-30 shadow-lg">
         <div className="flex items-center space-x-2.5">
-          <CafeLogo className="w-10 h-10" ring="ring-1 ring-[#EFE7DA]" />
+          <CafeLogo className="w-10 h-10" ring="ring-2 ring-amber-300/60" />
           <div>
-            <span className="font-extrabold text-sm tracking-tight text-stone-900">KRIDHA CAFE</span>
-            <span className="text-[10px] text-amber-700/80 block -mt-0.5 uppercase tracking-widest font-bold">Artisanal Cafe Central</span>
+            <span className="kridha-wordmark text-2xl leading-none block">Kridha</span>
+            <span className="text-[9px] text-amber-200/70 block uppercase tracking-[0.3em] font-bold">Admin</span>
           </div>
         </div>
 
         <button
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-          className="p-1.5 rounded-lg bg-stone-100 border border-stone-200 text-stone-700"
+          className="p-2 rounded-xl bg-white/10 ring-1 ring-white/15 text-amber-100"
         >
           {mobileMenuOpen ? <X className="w-5 h-5" /> : <MenuIcon className="w-5 h-5" />}
         </button>
       </div>
 
-      {/* Clean Minimalism Sidebar Navigation */}
+      {/* Sidebar */}
       <aside
-        className={`fixed md:sticky top-0 left-0 z-40 h-[100dvh] md:h-screen w-60 bg-white text-stone-700 border-r border-stone-200 flex flex-col justify-between transition-transform duration-200 ease-in-out shadow-xs md:shadow-none ${
+        className={`kridha-night fixed md:sticky top-0 left-0 z-40 h-[100dvh] md:h-screen w-64 text-[#c9d6ce] flex flex-col transition-transform duration-200 ease-in-out shadow-2xl md:shadow-[8px_0_30px_-18px_rgba(0,0,0,0.6)] ${
           mobileMenuOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
         }`}
       >
-        {/* Top category label */}
-        <div className="px-5 py-4 border-b border-stone-200 bg-stone-50/50 hidden md:block">
-          <div className="text-[10px] font-bold text-amber-800/60 uppercase tracking-widest">Navigation</div>
-          <div className="text-xs font-semibold text-stone-800 mt-0.5">
-            <span className="flex items-center space-x-1.5">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-              <span className="font-bold text-stone-900">Admin Management</span>
-            </span>
+        {/* Brand */}
+        <div className="px-5 pt-6 pb-5 hidden md:flex items-center gap-3">
+          <CafeLogo className="w-12 h-12" ring="ring-2 ring-amber-300/60" />
+          <div>
+            <p className="kridha-wordmark text-[2rem] leading-none">Kridha</p>
+            <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.25em] text-amber-200/70 mt-1">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+              Admin
+            </p>
           </div>
         </div>
+        <div className="mx-5 h-px bg-gradient-to-r from-transparent via-amber-300/25 to-transparent hidden md:block" />
 
-        {/* Navigation items with distinctive pastel accents */}
-        <nav className="flex-1 overflow-y-auto py-3 px-3 space-y-1">
-          {NAV_ITEMS.map((item) => {
+        <nav className="flex-1 overflow-y-auto no-scrollbar py-4 px-3">
+          {NAV_ITEMS.map((item, index) => {
             const isActive = activeTab === item.id;
+            const firstOfGroup = index === 0 || NAV_ITEMS[index - 1].group !== item.group;
 
             return (
-              <button
-                key={item.id}
-                id={`admin-nav-${item.id}`}
-                onClick={() => handleTabSelect(item.id)}
-                className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs tracking-wide transition-all border ${
-                  isActive
-                    ? `${item.activeClass} font-bold`
-                    : 'text-stone-600 hover:text-stone-900 hover:bg-stone-100/80 border-transparent font-medium'
-                }`}
-              >
-                <div className="flex items-center space-x-3">
-                  <span className={isActive ? item.iconClass : 'text-stone-400'}>{item.icon}</span>
-                  <span>{item.label}</span>
-                </div>
-
-                {item.badge !== undefined && (
-                  <span
-                    className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold ${
-                      isActive
-                        ? `${item.badgeClass} border border-current/20`
-                        : 'bg-stone-100 text-stone-600'
-                    }`}
-                  >
-                    {item.badge}
-                  </span>
+              <React.Fragment key={item.id}>
+                {firstOfGroup && (
+                  <p className={`px-3 pb-1.5 text-[10px] font-bold uppercase tracking-[0.22em] text-[#7f978a] ${index === 0 ? '' : 'pt-4'}`}>
+                    {item.group}
+                  </p>
                 )}
-              </button>
+                <button
+                  id={`admin-nav-${item.id}`}
+                  onClick={() => handleTabSelect(item.id)}
+                  className={`group w-full flex items-center justify-between px-3.5 py-2.5 my-0.5 rounded-2xl text-[13px] transition-all ${
+                    isActive
+                      ? 'kridha-gold font-extrabold'
+                      : 'text-[#b9c9bf] hover:text-white hover:bg-white/[0.06] font-semibold'
+                  }`}
+                >
+                  <span className="flex items-center gap-3">
+                    <span className={isActive ? 'text-[#10201a]' : 'text-amber-200/60 group-hover:text-amber-200'}>{item.icon}</span>
+                    <span>{item.label}</span>
+                  </span>
+
+                  {item.badge !== undefined && (
+                    <span
+                      className={`min-w-5 px-1.5 py-0.5 rounded-full text-[10px] font-black text-center ${
+                        isActive ? 'bg-[#10201a] text-[#f4d58d]' : 'bg-amber-400/90 text-[#10201a]'
+                      }`}
+                    >
+                      {item.badge}
+                    </span>
+                  )}
+                </button>
+              </React.Fragment>
             );
           })}
         </nav>
 
-        {/* User profile & shift logout */}
-        <div className="p-3 border-t border-stone-200 bg-stone-50/60">
-          <div className="flex items-center justify-between px-2 py-1.5">
-            <div className="flex items-center space-x-2.5">
-              <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-amber-200 via-orange-200 to-amber-100 border border-amber-300/80 text-amber-950 font-black flex items-center justify-center text-xs shadow-2xs">
+        {/* User and sign out */}
+        <div className="p-3">
+          <div className="flex items-center justify-between gap-2 p-2.5 rounded-2xl bg-white/[0.06] ring-1 ring-white/10">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="w-9 h-9 shrink-0 rounded-full kridha-gold flex items-center justify-center text-xs font-black">
                 {currentUser?.name?.slice(0, 2).toUpperCase() || 'AD'}
               </div>
-              <div className="text-left">
-                <p className="text-xs font-bold text-stone-900 leading-tight">
+              <div className="text-left min-w-0">
+                <p className="text-xs font-bold text-white leading-tight truncate">
                   {currentUser?.name || 'Administrator'}
                 </p>
-                <span className="text-[10px] text-stone-400">{currentUser?.email || 'admin@cafe.demo'}</span>
+                <span className="block text-[10px] text-[#8fa79b] truncate">{currentUser?.email || 'admin@cafe.demo'}</span>
               </div>
             </div>
 
@@ -259,7 +179,7 @@ export const AdminView: React.FC = () => {
                   { isDestructive: true, confirmText: 'Sign Out' }
                 );
               }}
-              className="p-1.5 rounded-lg text-stone-400 hover:text-rose-600 hover:bg-rose-50 transition-colors"
+              className="p-2 rounded-xl text-[#a9beb2] hover:text-rose-200 hover:bg-rose-500/20 transition-colors"
               title="Sign Out"
             >
               <LogOut className="w-4 h-4" />
@@ -272,7 +192,7 @@ export const AdminView: React.FC = () => {
       <main
         className={`flex-1 min-w-0 ${
           activeTab === 'pos'
-            ? 'p-0 flex flex-col h-[calc(100dvh-65px)] md:h-screen overflow-hidden bg-[#F8F6F0]'
+            ? 'p-0 flex flex-col h-[calc(100dvh-65px)] md:h-screen overflow-hidden bg-[#f6f1e6]'
             : 'px-3 py-4 sm:p-8 overflow-y-auto'
         }`}
       >
@@ -291,7 +211,7 @@ export const AdminView: React.FC = () => {
             ) : (
               <>
                 {/* Counter POS Sub-navigation Bar */}
-                <div className="bg-white border-b border-stone-200 px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3 shrink-0">
+                <div className="bg-white/80 backdrop-blur border-b border-stone-200 px-4 sm:px-6 py-3 flex items-center justify-between gap-3 shrink-0">
                   <div>
                     <h2 className="text-sm sm:text-base font-extrabold text-stone-900 tracking-tight">
                       Counter PC Order Terminal
@@ -301,13 +221,13 @@ export const AdminView: React.FC = () => {
                     </p>
                   </div>
 
-                  <div className="flex items-center gap-1.5 bg-stone-100 p-1 rounded-xl border border-stone-200">
+                  <div className="flex items-center gap-1.5 bg-stone-100 p-1 rounded-2xl">
                     <button
                       type="button"
                       onClick={() => setPosSubTab('floor')}
                       className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors ${
                         posSubTab === 'floor'
-                          ? 'bg-white text-amber-900 shadow-2xs'
+                          ? 'kridha-gold'
                           : 'text-stone-600 hover:text-stone-900'
                       }`}
                     >
@@ -319,7 +239,7 @@ export const AdminView: React.FC = () => {
                       onClick={() => setPosSubTab('orders')}
                       className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-colors ${
                         posSubTab === 'orders'
-                          ? 'bg-white text-sky-900 shadow-2xs'
+                          ? 'kridha-gold'
                           : 'text-stone-600 hover:text-stone-900'
                       }`}
                     >
