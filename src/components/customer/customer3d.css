@@ -13,6 +13,15 @@
   transform: perspective(420px) rotateY(0) rotateX(0) scale(1.04);
 }
 
+/* The box view photo: straight, with a thin gold rim and a soft shadow under it (the tilted look skews a big photo). */
+.c3d-photo-flat {
+  box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px rgba(212, 164, 65, 0.55), 0 12px 18px -10px rgba(16, 32, 26, 0.55);
+  transition: transform 0.35s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+.c3d-photo-flat.is-added {
+  transform: scale(1.03);
+}
+
 /* The card leans towards the finger. --rx / --ry are set on touch. */
 .c3d-tilt {
   transform: perspective(800px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
