@@ -437,18 +437,17 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return localStorage.getItem('kridha_cafe_auto_print_station') === 'true';
   });
 
+  // The message is sent outside the state update: React may run an update twice, which showed it twice.
   const toggleAutoPrintStation = () => {
-    setIsAutoPrintStation((prev) => {
-      const next = !prev;
-      localStorage.setItem('kridha_cafe_auto_print_station', String(next));
-      addToast(
-        next
-          ? 'Kitchen Auto-Print Station ENABLED! Incoming orders from waiter mobiles will print automatically.'
-          : 'Kitchen Auto-Print Station DISABLED.',
-        next ? 'success' : 'info'
-      );
-      return next;
-    });
+    const next = !isAutoPrintStation;
+    setIsAutoPrintStation(next);
+    localStorage.setItem('kridha_cafe_auto_print_station', String(next));
+    addToast(
+      next
+        ? 'Kitchen Auto-Print Station ENABLED! Incoming orders from waiter mobiles will print automatically.'
+        : 'Kitchen Auto-Print Station DISABLED.',
+      next ? 'success' : 'info'
+    );
   };
 
   const printOrder = (order: Order) => {
