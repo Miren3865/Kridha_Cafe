@@ -460,3 +460,23 @@ div:has(> table) {
 }
 .kds-scroll::-webkit-scrollbar { width: 6px; }
 .kds-scroll::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 999px; }
+
+/* Entering a table: the 3D floor fades to cream as the camera arrives, the menu comes in close */
+.table-enter-fade {
+  background: radial-gradient(circle at 50% 50%, rgba(251, 247, 238, 0.4) 0%, #fbf7ee 70%);
+  animation: tableEnterFade 0.75s ease-in forwards;
+}
+@keyframes tableEnterFade {
+  0%, 35% { opacity: 0; }
+  100% { opacity: 1; }
+}
+.table-enter {
+  animation: tableEnter 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@keyframes tableEnter {
+  from { opacity: 0; transform: scale(1.06); filter: blur(6px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .table-enter, .table-enter-fade { animation-duration: 0.01s; }
+}

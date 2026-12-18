@@ -38,6 +38,8 @@ export default function SeatMap3D({ tables, onTableClick, interactive = true }: 
   const clickRef = useRef(onTableClick);
   clickRef.current = interactive ? onTableClick : undefined;
   const [failed, setFailed] = useState(false);
+  /** The table being entered: the screen fades to cream as the camera arrives. */
+  const [entering, setEntering] = useState(false);
   const tablesRef = useRef(tables);
   tablesRef.current = tables;
 
@@ -45,10 +47,14 @@ export default function SeatMap3D({ tables, onTableClick, interactive = true }: 
     const el = mountRef.current;
     if (!el) return;
     try {
-      const engine = new Engine(el, (n) => {
-        const t = tablesRef.current.find((x) => x.number === n);
-        if (t) clickRef.current?.(t);
-      });
+      const engine = new Engine(
+        el,
+        (n) => {
+          const t = tablesRef.current.find((x) => x.number === n);
+          if (t) clickRef.current?.(t);
+        },
+        (on) => setEntering(on)
+      );
       engineRef.current = engine;
       engine.setTables(tablesRef.current);
       return () => {
@@ -70,6 +76,7 @@ export default function SeatMap3D({ tables, onTableClick, interactive = true }: 
   return (
     <div className="relative w-full overflow-hidden rounded-2xl bg-[radial-gradient(ellipse_at_top,#fffaf0_0%,#efe6d2_55%,#e3d7bd_100%)]">
       <div ref={mountRef} className="w-full touch-none" style={{ height: 'min(72vh, max(380px, 54vw))' }} />
+      {entering && <div className="table-enter-fade pointer-events-none absolute inset-0" />}
 
       <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3">
         <span className="rounded-full bg-white/80 px-3 py-1.5 text-[11px] font-semibold text-stone-600 shadow-sm ring-1 ring-stone-200 backdrop-blur">
@@ -136,7 +143,14 @@ class Engine {
   private zoom = 1;
   private lastDist = 0;
 
-  constructor(private el: HTMLElement, private onPick: (number: string) => void) {
+  /** Going into a table: the camera moves from where it was to just above the table. */
+  private dive: { number: string; t0: number; fromPos: THREE.Vector3; fromTarget: THREE.Vector3; toPos: THREE.Vector3; toTarget: THREE.Vector3; done?: boolean } | null = null;
+
+  constructor(
+    private el: HTMLElement,
+    private onPick: (number: string) => void,
+    private onEnter: (entering: boolean) => void = () => {}
+  ) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     MAX_ANISO = this.renderer.capabilities.getMaxAnisotropy();
@@ -641,9 +655,61 @@ class Engine {
     this.lastDist = want;
   }
 
+  /** Flies into a table, then opens it. */
+  private enterTable(n: string) {
+    const p = this.parts.get(n);
+    if (!p) return this.onPick(n);
+    const toTarget = p.group.position.clone().setY(0.75);
+    // come down from the side the camera already looks from, a little lower
+    const from = this.camera.position.clone().sub(toTarget);
+    const dir = new THREE.Vector3(from.x, 0, from.z);
+    if (dir.lengthSq() < 1e-4) dir.set(0, 0, 1);
+    dir.normalize().multiplyScalar(0.8).setY(0.62).normalize();
+    this.flyTo = null;
+    this.spinLeft = 0;
+    this.hovered = n;
+    this.dive = {
+      number: n,
+      t0: performance.now(),
+      fromPos: this.camera.position.clone(),
+      fromTarget: this.controls.target.clone(),
+      toPos: toTarget.clone().addScaledVector(dir, 2.4),
+      toTarget,
+    };
+    this.onEnter(true);
+  }
+
+  private stepDive() {
+    const d = this.dive!;
+    const t = Math.min(1, (performance.now() - d.t0) / 750);
+    const e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; // ease in and out
+    this.camera.position.lerpVectors(d.fromPos, d.toPos, e);
+    this.controls.target.lerpVectors(d.fromTarget, d.toTarget, e);
+    this.camera.lookAt(this.controls.target);
+    this.renderer.render(this.scene, this.camera);
+    if (t < 1 || d.done) return;
+    d.done = true;
+    this.onPick(d.number);
+    // if this view is still on screen (a dialog opened over it), step back out to where it was
+    setTimeout(() => {
+      if (this.dive !== d) return;
+      this.camera.position.copy(d.fromPos);
+      this.controls.target.copy(d.fromTarget);
+      this.camera.lookAt(this.controls.target);
+      this.dive = null;
+      this.lastDist = 0;
+      this.dirty = true;
+      this.onEnter(false);
+    }, 450);
+  }
+
   private loop = () => {
     this.raf = requestAnimationFrame(this.loop);
     if (!this.visible) return;
+    if (this.dive) {
+      if (!this.dive.done) this.stepDive();
+      return;
+    }
     let moving = false;
     if (this.lastMove) {
       const e = this.lastMove;
@@ -699,8 +765,9 @@ class Engine {
     const moved = Math.hypot(e.clientX - this.down.x, e.clientY - this.down.y);
     this.down = null;
     if (moved > 6) return; // that was a drag to turn the view
+    if (this.dive) return;
     const n = this.pick(e);
-    if (n) this.onPick(n);
+    if (n) this.enterTable(n);
   };
   // the table under the mouse is looked up once a frame, not on every move
   private onMove = (e: PointerEvent) => {
@@ -713,6 +780,7 @@ class Engine {
 
   dispose() {
     cancelAnimationFrame(this.raf);
+    this.dive = null;
     this.ro.disconnect();
     this.io.disconnect();
     const c = this.renderer.domElement;

@@ -315,7 +315,8 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
   }
 
   return (
-    <div className="flex flex-1 flex-col lg:flex-row h-full bg-[#F8F6F0] relative min-h-0 overflow-hidden">
+    // opens with a short zoom in, as if walking up to the table
+    <div className="table-enter flex flex-1 flex-col lg:flex-row h-full bg-[#F8F6F0] relative min-h-0 overflow-hidden">
       {/* Left Column: Menu Selection */}
       <div className="flex-1 flex flex-col min-w-0 min-h-0">
         {/* Top Header */}
