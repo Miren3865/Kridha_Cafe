@@ -43,6 +43,8 @@ interface CafeContextType {
   tables: Table[];
   menuItems: MenuItem[];
   orders: Order[];
+  /** Orders of yesterday and today, completed ones too (not filled for admins, who have them all in orders). */
+  recentOrders: Order[];
   expenses: Expense[];
   notifications: CafeNotification[];
 
@@ -57,6 +59,8 @@ interface CafeContextType {
   startPreparingOrder: (orderId: string) => void;
   markOrderReady: (orderId: string) => void;
   serveOrder: (orderId: string) => void;
+  /** Kitchen: the whole order has gone to the table. Nothing is paid or completed here. */
+  markOrderServed: (orderId: string) => void;
   incrementItemPrepared: (orderId: string, itemIndex: number, amount?: number) => void;
   servePreparedItems: (orderId: string) => void;
   toggleItemServed: (orderId: string, itemIndex: number | number[]) => void;
@@ -180,6 +184,7 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const isRemoteUpdate = useRef(false);
   const recentShiftOrdersRef = useRef<Order[]>([]);
+  const [recentOrders, setRecentOrders] = useState<Order[]>([]);
   const localMaxTokenByDateRef = useRef<Record<string, number>>({});
   const billCounterRef = useRef<number>(0);
   const localMaxBillRef = useRef<number>(0);
@@ -319,6 +324,7 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
       );
       const unsubRecent = onSnapshot(recentOrdersQuery, (snap) => {
         recentShiftOrdersRef.current = snap.docs.map((d) => ({ id: d.id, ...d.data() } as Order));
+        setRecentOrders(recentShiftOrdersRef.current);
         syncQrOrderStatus(snap);
       });
       unsubs.push(unsubRecent);
@@ -353,6 +359,7 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setOrdersReady(false);
       initialOrdersLoadedRef.current = false;
       recentShiftOrdersRef.current = [];
+      setRecentOrders([]);
       unsubs.forEach(unsub => unsub());
     };
   }, [isLoggedIn, currentRole]);
@@ -779,6 +786,23 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     if (existingOrder.paymentMethod) completeOrder(orderId, existingOrder.paymentMethod);
     else setCollectPaymentFor(orderId);
+  };
+
+  const markOrderServed = (orderId: string) => {
+    const existingOrder = orders.find(o => o.id === orderId);
+    if (!existingOrder) return;
+
+    updateDoc(doc(db, 'orders', orderId), {
+      status: 'served',
+      servedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      items: existingOrder.items.map((item) => ({ ...item, served: true, servedCount: item.quantity })),
+    }).catch(console.error);
+
+    if (existingOrder.tableId) {
+      updateDoc(doc(db, 'tables', existingOrder.tableId), { status: 'served' }).catch(console.error);
+    }
+
+    addToast('Order marked as served', 'success');
   };
 
   const incrementItemPrepared = (orderId: string, itemIndex: number, amount: number = 1) => {
@@ -1233,6 +1257,7 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
         tables,
         menuItems,
         orders,
+        recentOrders,
         expenses,
         notifications,
         settings,
@@ -1245,6 +1270,7 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
         startPreparingOrder,
         markOrderReady,
         serveOrder,
+        markOrderServed,
         incrementItemPrepared,
         servePreparedItems,
         toggleItemServed,

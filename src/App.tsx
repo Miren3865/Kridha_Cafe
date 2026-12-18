@@ -5,6 +5,8 @@ import { ForcePasswordChangeView } from './components/auth/ForcePasswordChangeVi
 import { WaiterView } from './components/waiter/WaiterView';
 import { AdminView } from './components/admin/AdminView';
 import { PaymentPendingPanel } from './components/common/PaymentPendingPanel';
+import { NoDashboardView } from './components/common/NoDashboardView';
+import { KitchenView } from './components/kitchen/KitchenView';
 
 const MainAppContent: React.FC = () => {
   const { isLoggedIn, isAuthLoading, currentRole, requiresPasswordChange } = useCafe();
@@ -48,11 +50,10 @@ const MainAppContent: React.FC = () => {
         <div className="flex-1 flex flex-col min-h-0">
           {currentRole === 'waiter' && <WaiterView />}
           {(currentRole === 'admin') && <AdminView />}
+          {currentRole === 'kitchen' && <KitchenView />}
           <PaymentPendingPanel />
           {(currentRole === 'others' || (currentRole as string) === 'cook') && (
-            <div className="flex-1 flex items-center justify-center p-8 text-center text-stone-500">
-              <p>Your role ({currentRole}) does not have dashboard access.</p>
-            </div>
+            <NoDashboardView />
           )}
         </div>
       )}

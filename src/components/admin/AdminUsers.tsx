@@ -97,6 +97,12 @@ export const AdminUsers: React.FC = () => {
           icon: <ChefHat className="w-3.5 h-3.5 text-stone-400" />,
           cls: 'bg-stone-100 text-stone-500 border-stone-200',
         };
+      case 'kitchen':
+        return {
+          label: 'Kitchen',
+          icon: <ChefHat className="w-3.5 h-3.5 text-orange-600" />,
+          cls: 'bg-orange-50 text-orange-800 border-orange-200',
+        };
       case 'others':
         return {
           label: 'Others',
@@ -310,7 +316,9 @@ export const AdminUsers: React.FC = () => {
                     onChange={(val) => setRole(val as UserRole)}
                     options={[
                       { value: 'waiter', label: 'Waiter (Mobile Terminal)' },
-                      { value: 'others', label: 'Others (Limited Access)' },
+                      { value: 'kitchen', label: 'Kitchen (Kitchen Staff)' },
+                      // Older users keep the Others role; it is offered only while editing one of them.
+                      ...(role === 'others' ? [{ value: 'others', label: 'Others (Limited Access)' }] : []),
                       { value: 'admin', label: 'Admin (Full Management)' },
                     ]}
                   />
