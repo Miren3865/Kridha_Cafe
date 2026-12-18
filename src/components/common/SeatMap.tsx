@@ -1,4 +1,20 @@
-import React from 'react';
+import React, { Suspense, lazy, useState } from 'react';
+import { Box, Square } from 'lucide-react';
+
+const SeatMap3D = lazy(() => import('./SeatMap3D'));
+const VIEW_KEY = 'kridha_seatmap_view';
+
+/** Shows the 2D map instead when the 3D one cannot run (no WebGL). */
+class Fallback extends React.Component<{ fallback: React.ReactNode; children: React.ReactNode }, { failed: boolean }> {
+  declare props: Readonly<{ fallback: React.ReactNode; children: React.ReactNode }>;
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    return this.state.failed ? this.props.fallback : this.props.children;
+  }
+}
 import { Table, TableStatus } from '../../types';
 
 interface SeatMapProps {
@@ -20,9 +36,9 @@ const statusColor: Record<TableStatus, { bg: string; border: string; text: strin
 /* ── Floor plan ───────────────────────────────────────────
    Positions are in floor-plan units (FLOOR.w x FLOOR.h),
    with the counter along the bottom.                       */
-const FLOOR = { w: 1230, h: 690 };
+export const FLOOR = { w: 1230, h: 690 };
 
-type Rect = { x: number; y: number; w: number; h: number };
+export type Rect = { x: number; y: number; w: number; h: number };
 
 // The three table sizes: standard (as table 7), small (as table 11), long (as table 4).
 const STD   = { w: 140, h: 65 };
@@ -30,7 +46,7 @@ const TALL  = { w: STD.h, h: STD.w }; // standard table turned upright
 const SMALL = { w: 65, h: 65 };
 const LONG  = { w: 162, h: 65 };
 
-const LAYOUT: (Rect & { number: string })[] = [
+export const LAYOUT: (Rect & { number: string })[] = [
   // Left side
   { number: '1',  x: 77.5,  y: 20,  ...TALL },
   { number: '2',  x: 247.5, y: 20,  ...SMALL },
@@ -50,7 +66,7 @@ const LAYOUT: (Rect & { number: string })[] = [
   { number: '14', x: 1028,  y: 450, ...LONG },
 ];
 
-const COUNTER: Rect = { x: 40, y: 560, w: 1150, h: 110 };
+export const COUNTER: Rect = { x: 40, y: 560, w: 1150, h: 110 };
 
 const toStyle = (r: Rect): React.CSSProperties => ({
   left: `${(r.x / FLOOR.w) * 100}%`,
@@ -59,12 +75,44 @@ const toStyle = (r: Rect): React.CSSProperties => ({
   height: `${(r.h / FLOOR.h) * 100}%`,
 });
 
-export const SeatMap: React.FC<SeatMapProps> = ({
-  tables,
-  onTableClick,
-  interactive = true,
-  showLegend = true,
-}) => {
+export const SeatMap: React.FC<SeatMapProps> = (props) => {
+  const { showLegend = true } = props;
+  const [view, setView] = useState<'3d' | '2d'>(() => (localStorage.getItem(VIEW_KEY) === '2d' ? '2d' : '3d'));
+  const pick = (v: '3d' | '2d') => {
+    setView(v);
+    localStorage.setItem(VIEW_KEY, v);
+  };
+  const flat = <FlatMap {...props} />;
+
+  return (
+    <div className="w-full">
+      <div className="mb-3 flex justify-end">
+        <div className="kridha-switch">
+          <button type="button" onClick={() => pick('3d')} className={`flex items-center gap-1.5 px-3 py-1 text-xs ${view === '3d' ? 'kridha-gold-flat' : ''}`}>
+            <Box className="h-3.5 w-3.5" /> 3D
+          </button>
+          <button type="button" onClick={() => pick('2d')} className={`flex items-center gap-1.5 px-3 py-1 text-xs ${view === '2d' ? 'kridha-gold-flat' : ''}`}>
+            <Square className="h-3.5 w-3.5" /> 2D
+          </button>
+        </div>
+      </div>
+
+      {view === '3d' ? (
+        <Fallback fallback={flat}>
+          <Suspense fallback={<div className="flex items-center justify-center rounded-2xl bg-stone-100 text-sm font-semibold text-stone-400" style={{ height: 'min(72vh, max(380px, 54vw))' }}>Loading 3D floor…</div>}>
+            <SeatMap3D tables={props.tables} onTableClick={props.onTableClick} interactive={props.interactive ?? true} />
+          </Suspense>
+        </Fallback>
+      ) : (
+        flat
+      )}
+      {showLegend && <Legend />}
+    </div>
+  );
+};
+
+/** The flat seat map, as before. */
+const FlatMap: React.FC<SeatMapProps> = ({ tables, onTableClick, interactive = true }) => {
   const tableMap = new Map<string, Table>(tables.map((t) => [t.number, t]));
 
   return (
@@ -108,8 +156,13 @@ export const SeatMap: React.FC<SeatMapProps> = ({
           </div>
         </div>
       </div>
+    </div>
+  );
+};
 
-      {showLegend && (
+const Legend: React.FC = () => (
+  <>
+      {(
         <div className="pt-4 pb-2 border-t border-stone-200 flex flex-wrap gap-x-6 gap-y-2.5 justify-center mt-4">
           {([
             ['available', 'Available'],
@@ -124,6 +177,5 @@ export const SeatMap: React.FC<SeatMapProps> = ({
           ))}
         </div>
       )}
-    </div>
-  );
-};
+  </>
+);
