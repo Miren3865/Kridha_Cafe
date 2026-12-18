@@ -320,7 +320,7 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
       {/* Left Column: Menu Selection */}
       <div className="flex-1 flex flex-col min-w-0 min-h-0">
         {/* Top Header */}
-        <div className="bg-white border-b border-stone-200/80 px-4 py-3 flex items-center justify-between gap-3 sticky top-0 z-10 shadow-xs shrink-0">
+        <div className="menu-drop bg-white border-b border-stone-200/80 px-4 py-3 flex items-center justify-between gap-3 sticky top-0 z-10 shadow-xs shrink-0">
           <div className="flex items-center space-x-2.5 min-w-0">
             <button
               onClick={() => (showCategories ? onBack() : openCategory(null))}
@@ -402,7 +402,7 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
         <div key={query ? 'search' : selectedCategory ?? 'categories'} className="flex-1 overflow-y-auto p-3 sm:p-4 pb-28 lg:pb-6">
           {showCategories ? (
             <div className="grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] lg:grid-cols-[repeat(auto-fill,minmax(165px,1fr))] gap-3">
-              {brandCategories.map((cat) => {
+              {brandCategories.map((cat, ci) => {
                 const items = menuItems.filter((i) => i.category === cat);
                 const inCart = items.reduce((n, i) => n + (cart[i.id]?.quantity || 0), 0);
                 return (
@@ -410,7 +410,8 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
                     key={cat}
                     type="button"
                     onClick={() => openCategory(cat)}
-                    className={`group relative aspect-square rounded-2xl overflow-hidden text-left bg-stone-200 shadow-sm hover:shadow-lg transition-all active:scale-[0.97] focus-visible:outline-3 focus-visible:outline-amber-500 ${
+                    style={{ animationDelay: `${120 + ci * 40}ms` }}
+                    className={`menu-pop group relative aspect-square rounded-2xl overflow-hidden text-left bg-stone-200 shadow-sm hover:shadow-lg transition-all active:scale-[0.97] focus-visible:outline-3 focus-visible:outline-amber-500 ${
                       inCart > 0 ? 'ring-3 ring-amber-500' : ''
                     }`}
                   >
@@ -445,7 +446,7 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
             </div>
           ) : (
             <div className="grid grid-cols-[repeat(auto-fill,minmax(min(270px,100%),1fr))] gap-3">
-              {filteredItems.map((item) => {
+              {filteredItems.map((item, ii) => {
                 const currentQty = cart[item.id]?.quantity || 0;
                 // Same list as Menu Management: switched-off items are shown but cannot be ordered
                 const isSwitchedOff = !item.available;
@@ -457,7 +458,8 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
                     onClick={() => {
                       if (canAddMore) handleAddItem(item.id, item.name, item.price);
                     }}
-                    className={`bg-white border rounded-xl p-2.5 flex items-center justify-between transition-all gap-3 ${
+                    style={{ animationDelay: `${Math.min(ii, 14) * 30}ms` }}
+                    className={`menu-rise bg-white border rounded-xl p-2.5 flex items-center justify-between transition-all gap-3 ${
                       isSwitchedOff
                         ? 'border-stone-200/80 shadow-xs cursor-not-allowed'
                         : currentQty > 0
@@ -535,7 +537,7 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
       </div>
 
       {/* Right Column: Always-Visible Desktop PC Counter Cart & Checkout Panel */}
-      <aside className="hidden lg:flex lg:w-[400px] xl:w-[430px] shrink-0 flex-col bg-white border-l border-stone-200 min-h-0 shadow-sm">
+      <aside className="menu-slide-in hidden lg:flex lg:w-[400px] xl:w-[430px] shrink-0 flex-col bg-white border-l border-stone-200 min-h-0 shadow-sm">
         {/* Panel Header */}
         <div className="px-4 py-3 border-b border-stone-200 bg-gradient-to-r from-amber-50 via-[#FAF7F2] to-orange-50/70 flex items-center justify-between shrink-0">
           <div>

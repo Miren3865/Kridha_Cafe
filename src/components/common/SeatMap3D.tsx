@@ -32,14 +32,17 @@ const TARGET = new THREE.Vector3(0, 0, 0);
 
 type Props = { tables: Table[]; onTableClick?: (t: Table) => void; interactive?: boolean };
 
+/** The table whose screen was opened from here: when the map shows again, the camera flies back out of it. */
+let returnFrom: { number: string; at: number } | null = null;
+
 export default function SeatMap3D({ tables, onTableClick, interactive = true }: Props) {
   const mountRef = useRef<HTMLDivElement>(null);
   const engineRef = useRef<Engine | null>(null);
   const clickRef = useRef(onTableClick);
   clickRef.current = interactive ? onTableClick : undefined;
   const [failed, setFailed] = useState(false);
-  /** The table being entered: the screen fades to cream as the camera arrives. */
-  const [entering, setEntering] = useState(false);
+  /** 'in': going into a table (fades to cream); 'out': coming back out of one (cream clears). */
+  const [fade, setFade] = useState<'in' | 'out' | null>(null);
   const tablesRef = useRef(tables);
   tablesRef.current = tables;
 
@@ -53,10 +56,13 @@ export default function SeatMap3D({ tables, onTableClick, interactive = true }: 
           const t = tablesRef.current.find((x) => x.number === n);
           if (t) clickRef.current?.(t);
         },
-        (on) => setEntering(on)
+        (state) => setFade(state)
       );
       engineRef.current = engine;
       engine.setTables(tablesRef.current);
+      // back from a table's screen (within a few minutes): fly out of that table
+      if (returnFrom && Date.now() - returnFrom.at < 10 * 60_000) engine.leaveTable(returnFrom.number);
+      returnFrom = null;
       return () => {
         engine.dispose();
         engineRef.current = null;
@@ -76,7 +82,8 @@ export default function SeatMap3D({ tables, onTableClick, interactive = true }: 
   return (
     <div className="relative w-full overflow-hidden rounded-2xl bg-[radial-gradient(ellipse_at_top,#fffaf0_0%,#efe6d2_55%,#e3d7bd_100%)]">
       <div ref={mountRef} className="w-full touch-none" style={{ height: 'min(72vh, max(380px, 54vw))' }} />
-      {entering && <div className="table-enter-fade pointer-events-none absolute inset-0" />}
+      {fade === 'in' && <div className="table-enter-fade pointer-events-none absolute inset-0" />}
+      {fade === 'out' && <div className="table-leave-fade pointer-events-none absolute inset-0" />}
 
       <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3">
         <span className="rounded-full bg-white/80 px-3 py-1.5 text-[11px] font-semibold text-stone-600 shadow-sm ring-1 ring-stone-200 backdrop-blur">
@@ -144,12 +151,23 @@ class Engine {
   private lastDist = 0;
 
   /** Going into a table: the camera moves from where it was to just above the table. */
-  private dive: { number: string; t0: number; fromPos: THREE.Vector3; fromTarget: THREE.Vector3; toPos: THREE.Vector3; toTarget: THREE.Vector3; done?: boolean } | null = null;
+  private dive: {
+    number: string;
+    t0: number;
+    fromPos: THREE.Vector3;
+    fromTarget: THREE.Vector3;
+    toPos: THREE.Vector3;
+    toTarget: THREE.Vector3;
+    done?: boolean;
+    /** Coming back out of the table instead of going in. */
+    out?: boolean;
+    ms: number;
+  } | null = null;
 
   constructor(
     private el: HTMLElement,
     private onPick: (number: string) => void,
-    private onEnter: (entering: boolean) => void = () => {}
+    private onEnter: (state: 'in' | 'out' | null) => void = () => {}
   ) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -655,16 +673,21 @@ class Engine {
     this.lastDist = want;
   }
 
-  /** Flies into a table, then opens it. */
-  private enterTable(n: string) {
-    const p = this.parts.get(n);
-    if (!p) return this.onPick(n);
-    const toTarget = p.group.position.clone().setY(0.75);
-    // come down from the side the camera already looks from, a little lower
-    const from = this.camera.position.clone().sub(toTarget);
-    const dir = new THREE.Vector3(from.x, 0, from.z);
+  /** Where the camera stands close to a table, looking from the side of `from`. */
+  private closeTo(n: string, from: THREE.Vector3) {
+    const p = this.parts.get(n)!;
+    const target = p.group.position.clone().setY(0.75);
+    const off = from.clone().sub(target);
+    const dir = new THREE.Vector3(off.x, 0, off.z);
     if (dir.lengthSq() < 1e-4) dir.set(0, 0, 1);
     dir.normalize().multiplyScalar(0.8).setY(0.62).normalize();
+    return { pos: target.clone().addScaledVector(dir, 2.4), target };
+  }
+
+  /** Flies into a table, then opens it. */
+  private enterTable(n: string) {
+    if (!this.parts.has(n)) return this.onPick(n);
+    const close = this.closeTo(n, this.camera.position);
     this.flyTo = null;
     this.spinLeft = 0;
     this.hovered = n;
@@ -673,15 +696,36 @@ class Engine {
       t0: performance.now(),
       fromPos: this.camera.position.clone(),
       fromTarget: this.controls.target.clone(),
-      toPos: toTarget.clone().addScaledVector(dir, 2.4),
-      toTarget,
+      toPos: close.pos,
+      toTarget: close.target,
+      ms: 750,
     };
-    this.onEnter(true);
+    this.onEnter('in');
+  }
+
+  /** Starts inside a table and flies back out to the whole café (after Back on the table's screen). */
+  leaveTable(n: string) {
+    if (!this.parts.has(n)) return;
+    const close = this.closeTo(n, this.home);
+    this.camera.position.copy(close.pos);
+    this.controls.target.copy(close.target);
+    this.camera.lookAt(close.target);
+    this.dive = {
+      number: n,
+      t0: performance.now() + 80, // a moment to show the table before moving
+      fromPos: close.pos,
+      fromTarget: close.target,
+      toPos: this.home.clone(),
+      toTarget: TARGET.clone(),
+      out: true,
+      ms: 1000,
+    };
+    this.onEnter('out');
   }
 
   private stepDive() {
     const d = this.dive!;
-    const t = Math.min(1, (performance.now() - d.t0) / 750);
+    const t = THREE.MathUtils.clamp((performance.now() - d.t0) / d.ms, 0, 1);
     const e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; // ease in and out
     this.camera.position.lerpVectors(d.fromPos, d.toPos, e);
     this.controls.target.lerpVectors(d.fromTarget, d.toTarget, e);
@@ -689,17 +733,27 @@ class Engine {
     this.renderer.render(this.scene, this.camera);
     if (t < 1 || d.done) return;
     d.done = true;
+    if (d.out) {
+      // back to the normal view, free to turn
+      this.dive = null;
+      this.lastDist = 0;
+      this.dirty = true;
+      this.onEnter(null);
+      return;
+    }
+    returnFrom = { number: d.number, at: Date.now() };
     this.onPick(d.number);
     // if this view is still on screen (a dialog opened over it), step back out to where it was
     setTimeout(() => {
       if (this.dive !== d) return;
+      returnFrom = null; // still here: a dialog opened over the map, nothing to fly back from
       this.camera.position.copy(d.fromPos);
       this.controls.target.copy(d.fromTarget);
       this.camera.lookAt(this.controls.target);
       this.dive = null;
       this.lastDist = 0;
       this.dirty = true;
-      this.onEnter(false);
+      this.onEnter(null);
     }, 450);
   }
 
