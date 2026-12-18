@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowRight, CheckCircle2, ChefHat, Clock, Flame, Inbox, LogOut, MousePointerClick, StickyNote, Utensils, BellRing,
+  ArrowRight, Check, CheckCircle2, ChefHat, Clock, Flame, Inbox, LogOut, MousePointerClick, StickyNote, Utensils, BellRing,
 } from 'lucide-react';
 import { useCafe } from '../../context/CafeContext';
 import { Order, OrderItem } from '../../types';
@@ -12,18 +12,18 @@ type Stage = {
   id: KitchenStage;
   title: string;
   icon: React.ReactNode;
-  /** Colour of the column's top line and count. */
-  tone: string;
+  /** The stage colour: column line, dot, count and the card's side line. */
+  color: string;
   /** The card button that moves all its items on. */
   next?: string;
 };
 
 const STAGES: Stage[] = [
-  { id: 'new', title: 'Order received', icon: <Inbox className="h-4 w-4" />, tone: 'bg-sky-500', next: 'Start preparing' },
-  { id: 'preparing', title: 'Preparing', icon: <Flame className="h-4 w-4" />, tone: 'bg-orange-500', next: 'Ready to serve' },
-  { id: 'ready', title: 'Ready to serve', icon: <BellRing className="h-4 w-4" />, tone: 'bg-amber-500', next: 'Served' },
-  { id: 'served', title: 'Served', icon: <Utensils className="h-4 w-4" />, tone: 'bg-emerald-500', next: 'Complete' },
-  { id: 'completed', title: 'Complete', icon: <CheckCircle2 className="h-4 w-4" />, tone: 'bg-stone-400' },
+  { id: 'new', title: 'Order received', icon: <Inbox className="h-[18px] w-[18px]" />, color: '#38bdf8', next: 'Start preparing' },
+  { id: 'preparing', title: 'Preparing', icon: <Flame className="h-[18px] w-[18px]" />, color: '#fb923c', next: 'Ready to serve' },
+  { id: 'ready', title: 'Ready to serve', icon: <BellRing className="h-[18px] w-[18px]" />, color: '#facc15', next: 'Served' },
+  { id: 'served', title: 'Served', icon: <Utensils className="h-[18px] w-[18px]" />, color: '#34d399', next: 'Complete' },
+  { id: 'completed', title: 'Complete', icon: <CheckCircle2 className="h-[18px] w-[18px]" />, color: '#a8b5ad' },
 ];
 
 /** One order's items that are in one stage: shown as one card in that stage's column. */
@@ -82,14 +82,11 @@ export const KitchenBoard: React.FC<{ inAdmin?: boolean }> = ({ inAdmin }) => {
   // One click moves an item on; a double click moves it back. The single click waits a moment
   // so a double click is not taken as two moves forward.
   const clickTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
-  const cancelClick = (key: string) => {
+  const onItemClick = (e: React.MouseEvent, order: Order, index: number, stage: KitchenStage) => {
+    const key = `${order.id}:${index}`;
     const pending = clickTimers.current.get(key);
     if (pending) clearTimeout(pending);
     clickTimers.current.delete(key);
-  };
-  const onItemClick = (e: React.MouseEvent, order: Order, index: number, stage: KitchenStage) => {
-    const key = `${order.id}:${index}`;
-    cancelClick(key);
     if (e.detail >= 2) {
       // second click of a double click: the double click itself moves it back
       if (e.type === 'dblclick') {
@@ -109,85 +106,113 @@ export const KitchenBoard: React.FC<{ inAdmin?: boolean }> = ({ inAdmin }) => {
   };
   useEffect(() => () => clickTimers.current.forEach(clearTimeout), []);
 
+  // Columns with orders get the room; an empty column stays narrow, the done column a bit narrower.
+  const template = STAGES.map((s) => {
+    const n = columns[s.id].length;
+    if (!n) return 'minmax(0,0.62fr)';
+    return s.id === 'completed' ? 'minmax(0,0.85fr)' : 'minmax(0,1fr)';
+  }).join(' ');
+
   return (
-    <div className="flex-1 flex flex-col min-h-0">
+    <div
+      className={`flex-1 flex flex-col min-h-0 text-[#f3ead6] ${
+        inAdmin ? 'kds m-3 sm:m-5 rounded-[1.75rem] overflow-hidden shadow-[0_30px_60px_-30px_rgba(0,0,0,0.6)] ring-1 ring-black/10' : ''
+      }`}
+    >
       {inAdmin && (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 pt-4 sm:px-6 sm:pt-6">
-          <div className="flex items-center gap-3">
-            <span className="kridha-gold flex h-11 w-11 items-center justify-center rounded-2xl">
-              <ChefHat className="h-5 w-5" />
-            </span>
-            <div>
-              <h2 className="font-display text-2xl font-semibold leading-none text-stone-900">Kitchen display</h2>
-              <p className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
-                <span className="relative flex h-2 w-2">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60" />
-                  <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
-                </span>
-                Live · same screen as the kitchen
-              </p>
-            </div>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 pt-5">
+          <span className="kridha-gold flex h-11 w-11 items-center justify-center rounded-2xl">
+            <ChefHat className="h-5 w-5" />
+          </span>
+          <div>
+            <h2 className="font-display text-2xl font-semibold leading-none text-[#f8efd9]">Kitchen display</h2>
+            <p className="mt-1.5 flex items-center gap-1.5 text-xs font-semibold text-emerald-300">
+              <LiveDot /> Live · same screen as the kitchen
+            </p>
           </div>
-          <span className="ml-auto flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-stone-500 ring-1 ring-stone-200">
-            <MousePointerClick className="h-4 w-4 text-amber-600" /> Click an item: next stage · Double click: back
+          <span className="ml-auto flex items-center gap-1.5 rounded-full bg-white/[0.06] px-3 py-1.5 text-xs font-semibold text-white/60 ring-1 ring-white/10">
+            <MousePointerClick className="h-4 w-4 text-amber-300" /> Click an item: next stage · Double click: back
           </span>
         </div>
       )}
 
       {shared.length > 0 && (
-        <div className={inAdmin ? 'mx-4 mt-4 rounded-2xl bg-white/70 ring-1 ring-stone-200 sm:mx-6' : 'border-b border-stone-200 bg-white/60'}>
-          {/* room around the chips so their edges and shadows are never cut; no scrollbar, the mouse wheel scrolls sideways */}
-          <div
-            onWheel={(e) => {
-              if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) e.currentTarget.scrollLeft += e.deltaY;
-            }}
-            className="flex gap-3 overflow-x-auto px-3 py-3 sm:px-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [mask-image:linear-gradient(to_right,black_calc(100%-40px),transparent)]"
-          >
-            {shared.map((s) => (
-              <div key={s.name} className="flex shrink-0 items-center gap-3 rounded-2xl bg-white py-2 pl-2 pr-2.5 shadow-[0_2px_10px_-4px_rgba(20,35,28,0.25)] ring-1 ring-amber-200/80">
-                <img src={s.image} alt="" className="h-11 w-11 rounded-xl object-cover" draggable={false} />
-                <div className="leading-tight">
-                  <p className="whitespace-nowrap text-sm font-bold text-stone-900">{s.name}</p>
-                  <p className="mt-0.5 whitespace-nowrap text-[11px] font-semibold text-stone-500">Token {s.tokens.join(', ')}</p>
-                </div>
-                <span className="ml-1 rounded-xl bg-stone-900 px-2.5 py-1.5 text-lg font-black leading-none text-amber-300">×{s.qty}</span>
+        // room around the chips so their edges are never cut; no scrollbar, the mouse wheel scrolls sideways
+        <div
+          onWheel={(e) => {
+            if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) e.currentTarget.scrollLeft += e.deltaY;
+          }}
+          className="flex shrink-0 gap-3 overflow-x-auto px-4 pt-4 pb-1 sm:px-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [mask-image:linear-gradient(to_right,black_calc(100%-48px),transparent)]"
+        >
+          {shared.map((s) => (
+            <div
+              key={s.name}
+              className="flex shrink-0 items-center gap-3 rounded-2xl bg-white/[0.06] py-2 pl-2 pr-2.5 ring-1 ring-amber-200/15 backdrop-blur"
+            >
+              <img src={s.image} alt="" className="h-11 w-11 rounded-xl object-cover ring-1 ring-white/10" draggable={false} />
+              <div className="leading-tight">
+                <p className="whitespace-nowrap text-sm font-bold text-[#f8efd9]">{s.name}</p>
+                <p className="mt-0.5 whitespace-nowrap text-[11px] font-semibold text-white/50">Token {s.tokens.join(', ')}</p>
               </div>
-            ))}
-            <span className="w-6 shrink-0" aria-hidden />
-          </div>
+              <span className="kridha-gold ml-1 rounded-xl px-2.5 py-1.5 text-lg font-black leading-none">×{s.qty}</span>
+            </div>
+          ))}
+          <span className="w-8 shrink-0" aria-hidden />
         </div>
       )}
 
-      <div className={`flex-1 min-h-0 overflow-x-auto overflow-y-hidden p-3 ${inAdmin ? 'sm:px-6 sm:pb-6 sm:pt-4' : 'sm:p-5'}`}>
-        <div className="grid h-full min-w-[1200px] grid-cols-5 grid-rows-[minmax(0,1fr)] gap-3 sm:gap-4">
+      <div className="flex-1 min-h-0 overflow-x-auto overflow-y-hidden p-4 sm:p-5">
+        <div
+          className="grid h-full min-w-[980px] grid-rows-[minmax(0,1fr)] gap-3 transition-[grid-template-columns] duration-500"
+          style={{ gridTemplateColumns: template }}
+        >
           {STAGES.map((stage) => {
             const cards = columns[stage.id];
             const count = cards.reduce((n, c) => n + c.lines.length, 0);
             return (
-              <section key={stage.id} className="flex min-h-0 flex-col rounded-2xl bg-[#ebe2cf]/70 ring-1 ring-stone-200">
-                <div className={`h-1.5 rounded-t-2xl ${stage.tone}`} />
-                <div className="flex items-center gap-2 px-4 py-3">
-                  <span className="text-stone-600">{stage.icon}</span>
-                  <h2 className="text-base font-bold text-stone-900">{stage.title}</h2>
-                  <span className={`ml-auto min-w-7 rounded-full px-2 py-0.5 text-center text-xs font-bold text-white ${stage.tone}`} title="Items">
+              <section key={stage.id} className="flex min-h-0 min-w-0 flex-col rounded-3xl bg-white/[0.035] ring-1 ring-white/[0.07]">
+                <div className="flex items-center gap-2.5 px-4 pb-3 pt-4">
+                  <span
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl"
+                    style={{ background: `${stage.color}22`, color: stage.color }}
+                  >
+                    {stage.icon}
+                  </span>
+                  <h2 className="min-w-0 truncate text-[15px] font-bold tracking-wide text-[#f8efd9]">{stage.title}</h2>
+                  <span
+                    className="ml-auto min-w-8 shrink-0 rounded-full px-2 py-0.5 text-center text-sm font-black text-[#0f1d17]"
+                    style={{ background: stage.color }}
+                    title="Items"
+                  >
                     {count}
                   </span>
                 </div>
-                <div className="flex-1 min-h-0 space-y-3 overflow-y-auto px-3 pb-3">
-                  {cards.length === 0 && <p className="py-10 text-center text-sm text-stone-400">No orders</p>}
-                  {cards.map((card) => (
-                    <OrderCard
-                      key={card.order.id}
-                      card={card}
-                      stage={stage}
-                      menuItems={menuItems}
-                      onItemClick={onItemClick}
-                      onAll={() => {
-                        const next = shift(stage.id, 1);
-                        if (next) setItemsStage(card.order.id, card.lines.map((l) => l.index), next);
-                      }}
-                    />
-                  ))}
+                <div className="mx-4 h-px shrink-0" style={{ background: `linear-gradient(to right, ${stage.color}, transparent)` }} />
+
+                <div className="kds-scroll flex-1 min-h-0 space-y-3 overflow-y-auto px-3 py-3">
+                  {cards.length === 0 && (
+                    <div className="flex flex-col items-center gap-2 pt-10 text-center text-white/25">
+                      <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/[0.04]">{stage.icon}</span>
+                      <span className="text-xs font-semibold">No orders</span>
+                    </div>
+                  )}
+                  {cards.map((card) =>
+                    stage.id === 'completed' ? (
+                      <DoneCard key={card.order.id} card={card} />
+                    ) : (
+                      <OrderCard
+                        key={card.order.id}
+                        card={card}
+                        stage={stage}
+                        menuItems={menuItems}
+                        onItemClick={onItemClick}
+                        onAll={() => {
+                          const next = shift(stage.id, 1);
+                          if (next) setItemsStage(card.order.id, card.lines.map((l) => l.index), next);
+                        }}
+                      />
+                    )
+                  )}
                 </div>
               </section>
             );
@@ -198,6 +223,24 @@ export const KitchenBoard: React.FC<{ inAdmin?: boolean }> = ({ inAdmin }) => {
   );
 };
 
+const LiveDot: React.FC = () => (
+  <span className="relative flex h-2 w-2">
+    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60" />
+    <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
+  </span>
+);
+
+const TokenChip: React.FC<{ order: Order; dim?: boolean }> = ({ order, dim }) => (
+  <span
+    className={`flex shrink-0 items-baseline gap-1 rounded-xl px-2.5 py-1.5 leading-none ${
+      dim ? 'bg-white/10 text-white/70' : 'bg-[#14231c] text-amber-300'
+    }`}
+  >
+    <span className={`text-[10px] font-bold uppercase tracking-wider ${dim ? 'text-white/40' : 'text-amber-200/60'}`}>Token</span>
+    <span className="text-xl font-black">{token(order)}</span>
+  </span>
+);
+
 const OrderCard: React.FC<{
   card: Card;
   stage: Stage;
@@ -206,121 +249,184 @@ const OrderCard: React.FC<{
   onAll: () => void;
 }> = ({ card, stage, menuItems, onItemClick, onAll }) => {
   const { order, lines } = card;
-  const closed = order.status === 'completed';
   const stamp =
     stage.id === 'preparing' ? order.preparingAt
     : stage.id === 'ready' ? order.readyAt
     : stage.id === 'served' ? order.servedAt
-    : stage.id === 'completed' ? order.completedAt
     : order.createdAt;
   const partOf = lines.length < order.items.length;
 
   return (
-    <article className={`rounded-2xl bg-white p-3 shadow-sm ring-1 ring-stone-200 ${closed ? 'opacity-70' : ''}`}>
-      {/* two rows, so it stays readable in a narrow column too */}
-      <div className="flex items-center gap-2">
-        <span className="flex shrink-0 items-baseline gap-1 rounded-xl bg-stone-900 px-2.5 py-1.5 leading-none text-amber-300">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-amber-200/70">Token</span>
-          <span className="text-lg font-black">{token(order)}</span>
-        </span>
+    <article
+      className="kds-card @container relative overflow-hidden rounded-2xl bg-[#fbf7ee] p-3 text-stone-900 shadow-[0_12px_28px_-14px_rgba(0,0,0,0.8)]"
+      style={{ boxShadow: `inset 4px 0 0 ${stage.color}` }}
+    >
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 pl-1">
+        <TokenChip order={order} />
+        <div className="order-last min-w-0 basis-full @[290px]:order-none @[290px]:basis-0 @[290px]:flex-1">
+          <p className="truncate text-[15px] font-extrabold leading-tight text-stone-900">{order.tableNumber}</p>
+          <p className="truncate text-xs text-stone-500">{order.customerName || order.waiterName}</p>
+        </div>
         {stamp && (
-          <span className="ml-auto flex shrink-0 items-center gap-1 text-xs font-semibold text-stone-500">
+          <span className="ml-auto flex shrink-0 items-center gap-1 rounded-full bg-stone-900/[0.06] px-2 py-1 text-[11px] font-bold text-stone-600">
             <Clock className="h-3.5 w-3.5" /> {stamp}
           </span>
         )}
       </div>
-      <div className="mt-2 min-w-0">
-        <p className="truncate text-sm font-bold text-stone-900">{order.tableNumber}</p>
-        <p className="truncate text-xs text-stone-500">
-          {order.customerName || order.waiterName}
-          {partOf && <span className="ml-1 font-semibold text-amber-700">· {lines.length} of {order.items.length} items</span>}
+      {partOf && (
+        <p className="mt-2 ml-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-bold" style={{ background: `${stage.color}26`, color: '#7a4a12' }}>
+          {lines.length} of {order.items.length} items
         </p>
-      </div>
+      )}
 
-      <ul className="mt-2.5 space-y-1.5 border-t border-dashed border-stone-200 pt-2.5">
+      <ul className="mt-2.5 space-y-1">
         {lines.map(({ item, index }) => (
           <li key={index}>
             <button
               type="button"
-              disabled={closed}
               onClick={(e) => onItemClick(e, order, index, stage.id)}
               onDoubleClick={(e) => onItemClick(e, order, index, stage.id)}
-              title={closed ? undefined : 'Click: next stage · Double click: back'}
-              className="flex w-full select-none items-center gap-2.5 rounded-xl p-1.5 text-left ring-1 ring-transparent transition hover:bg-amber-50 hover:ring-amber-200 active:scale-[0.98] disabled:cursor-default disabled:hover:bg-transparent disabled:hover:ring-transparent"
+              title="Click: next stage · Double click: back"
+              className="flex w-full select-none items-center gap-2.5 rounded-xl bg-white p-1.5 pr-2 text-left ring-1 ring-stone-200/70 transition hover:-translate-y-px hover:ring-amber-400 hover:shadow-md active:scale-[0.98]"
             >
-              <img src={getOrderItemImage(item, menuItems)} alt="" className="h-11 w-11 shrink-0 rounded-lg object-cover" draggable={false} />
+              <img src={getOrderItemImage(item, menuItems)} alt="" className="h-10 w-10 shrink-0 rounded-lg object-cover" draggable={false} />
               <span className="min-w-0 flex-1">
-                <span className="block text-sm font-semibold leading-snug text-stone-800">{item.name}</span>
-                {item.notes && <span className="block text-xs font-semibold text-orange-700">{item.notes}</span>}
+                <span className="line-clamp-2 text-[13px] font-bold leading-snug text-stone-800">{item.name}</span>
+                {item.notes && <span className="block truncate text-[11px] font-bold text-orange-700">{item.notes}</span>}
               </span>
-              <span className="shrink-0 rounded-lg bg-amber-100 px-2 py-0.5 text-sm font-black text-amber-900">×{item.quantity}</span>
+              <span className="shrink-0 rounded-lg bg-[#14231c] px-2 py-1 text-sm font-black leading-none text-amber-300">×{item.quantity}</span>
             </button>
           </li>
         ))}
       </ul>
 
       {order.notes && (
-        <p className="mt-2 flex gap-1.5 rounded-lg bg-orange-50 px-2.5 py-1.5 text-xs font-semibold text-orange-800">
+        <p className="mt-2 flex gap-1.5 rounded-lg bg-orange-50 px-2.5 py-1.5 text-xs font-semibold text-orange-800 ring-1 ring-orange-200">
           <StickyNote className="mt-0.5 h-3.5 w-3.5 shrink-0" /> {order.notes}
         </p>
       )}
 
-      {stage.next && !closed && (
+      {stage.next && (
         <button
           type="button"
           onClick={onAll}
-          className="kridha-gold mt-2.5 flex w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-sm font-bold"
+          className="kridha-gold mt-2.5 flex w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-[13px] font-extrabold"
         >
-          {stage.next}
+          <span className="truncate">{stage.next}</span>
           {lines.length > 1 && <span className="rounded-md bg-stone-900/10 px-1.5 text-xs font-bold">{lines.length}</span>}
-          <ArrowRight className="h-4 w-4" />
+          <ArrowRight className="h-4 w-4 shrink-0" />
         </button>
       )}
     </article>
   );
 };
 
-/** The kitchen user's screen. */
+/** A finished order: short, so the column shows many. */
+const DoneCard: React.FC<{ card: Card }> = ({ card }) => {
+  const { order, lines } = card;
+  const qty = lines.reduce((n, l) => n + l.item.quantity, 0);
+  return (
+    <article className="@container flex items-center gap-2.5 rounded-2xl bg-white/[0.05] p-2.5 ring-1 ring-white/[0.08]">
+      <TokenChip order={order} dim />
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm font-bold text-[#f3ead6]">{order.tableNumber}</p>
+        <p className="truncate text-[11px] text-white/45">
+          {qty} item{qty === 1 ? '' : 's'}
+          {order.completedAt ? ` · ${order.completedAt}` : ''}
+        </p>
+      </div>
+      <span className="hidden @[250px]:flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-400/15 text-emerald-300">
+        <Check className="h-4 w-4" strokeWidth={3} />
+      </span>
+    </article>
+  );
+};
+
+/**
+ * The kitchen user's screen, made for a TV too: one screen tall, and on a big screen
+ * everything is drawn larger so it reads from across the room.
+ */
 export const KitchenView: React.FC = () => {
-  const { currentUser, logout } = useCafe();
+  const { currentUser, logout, orders } = useCafe();
 
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
-    const t = setInterval(() => setNow(new Date()), 30_000);
+    const t = setInterval(() => setNow(new Date()), 15_000);
     return () => clearInterval(t);
   }, []);
 
+  // 1 up to a 1920px-wide screen, then larger (a 4K TV shows it twice as big)
+  const [scale, setScale] = useState(1);
+  useEffect(() => {
+    const fit = () => setScale(Math.min(2, Math.max(1, window.innerWidth / 1920)));
+    fit();
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
+  }, []);
+
+  // items, like the column counts
+  let inKitchen = 0;
+  let ready = 0;
+  for (const o of orders) {
+    if (o.status === 'completed' || o.status === 'cancelled') continue;
+    for (const i of o.items) {
+      const st = itemStage(i, o);
+      if (st === 'new' || st === 'preparing') inKitchen += i.quantity;
+      if (st === 'ready') ready += i.quantity;
+    }
+  }
+
   return (
     // exactly one screen tall: the stage headers stay, only the cards scroll
-    <div className="kridha-page flex-none flex flex-col h-dvh min-h-0 overflow-hidden">
-      <header className="kridha-night flex items-center gap-3 px-4 py-3 sm:px-6 text-white shadow-lg">
-        <img src="/logo-round.png" alt="Kridha" className="h-10 w-10 rounded-full ring-2 ring-amber-400/50" />
-        <div className="min-w-0">
-          <h1 className="kridha-wordmark text-xl sm:text-2xl leading-none">Kridha</h1>
-          <p className="mt-1 flex items-center gap-1 text-[11px] font-bold tracking-[0.2em] text-amber-300/90 uppercase">
-            <ChefHat className="h-3.5 w-3.5" /> Kitchen
-          </p>
-        </div>
-        <span className="ml-4 hidden lg:flex items-center gap-1.5 text-xs text-white/60">
-          <MousePointerClick className="h-4 w-4 text-amber-300/80" />
-          Click an item: next stage · Double click: back
-        </span>
-        <div className="ml-auto flex items-center gap-3">
-          <span className="hidden sm:flex items-center gap-1.5 rounded-full bg-white/[0.07] px-3 py-1.5 text-sm font-semibold ring-1 ring-white/10">
-            <Clock className="h-4 w-4 text-amber-300" />
-            {now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+    <div className="kds flex-none h-dvh overflow-hidden">
+      <div
+        className="flex flex-col origin-top-left"
+        style={{ width: `${100 / scale}vw`, height: `${100 / scale}dvh`, transform: `scale(${scale})` }}
+      >
+        <header className="flex shrink-0 items-center gap-4 border-b border-white/[0.07] px-5 py-3.5 text-white">
+          <img src="/logo-round.png" alt="Kridha" className="h-11 w-11 rounded-full ring-2 ring-amber-400/50" />
+          <div className="min-w-0">
+            <h1 className="kridha-wordmark text-2xl leading-none">Kridha</h1>
+            <p className="mt-1 flex items-center gap-1 text-[11px] font-bold uppercase tracking-[0.25em] text-amber-300/90">
+              <ChefHat className="h-3.5 w-3.5" /> Kitchen
+            </p>
+          </div>
+
+          <div className="ml-2 hidden md:flex items-center gap-2">
+            <span className="flex items-center gap-2 rounded-full bg-white/[0.06] px-3 py-1.5 text-xs font-bold ring-1 ring-white/10">
+              <LiveDot /> Live
+            </span>
+            <span className="rounded-full bg-orange-400/15 px-3 py-1.5 text-xs font-bold text-orange-200 ring-1 ring-orange-300/20">
+              {inKitchen} in kitchen
+            </span>
+            <span className="rounded-full bg-yellow-300/15 px-3 py-1.5 text-xs font-bold text-yellow-100 ring-1 ring-yellow-200/20">
+              {ready} ready
+            </span>
+          </div>
+
+          <span className="hidden xl:flex items-center gap-1.5 text-xs text-white/45">
+            <MousePointerClick className="h-4 w-4 text-amber-300/70" />
+            Click an item: next stage · Double click: back
           </span>
-          <span className="hidden md:block text-sm font-semibold text-white/80">{currentUser?.name}</span>
-          <button
-            type="button"
-            onClick={logout}
-            className="flex items-center gap-1.5 rounded-xl bg-white/[0.07] px-3 py-2 text-sm font-semibold ring-1 ring-white/10 hover:bg-white/15"
-          >
-            <LogOut className="h-4 w-4" /> <span className="hidden sm:inline">Logout</span>
-          </button>
-        </div>
-      </header>
-      <KitchenBoard />
+
+          <div className="ml-auto flex items-center gap-3">
+            <span className="flex items-center gap-2 text-2xl font-black tabular-nums tracking-tight text-[#f8efd9]">
+              <Clock className="h-5 w-5 text-amber-300" />
+              {now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+            </span>
+            <span className="hidden lg:block h-8 w-px bg-white/10" />
+            <span className="hidden lg:block text-sm font-semibold text-white/70">{currentUser?.name}</span>
+            <button
+              type="button"
+              onClick={logout}
+              className="flex items-center gap-1.5 rounded-xl bg-white/[0.07] px-3 py-2 text-sm font-semibold ring-1 ring-white/10 hover:bg-white/15"
+            >
+              <LogOut className="h-4 w-4" /> <span className="hidden sm:inline">Logout</span>
+            </button>
+          </div>
+        </header>
+        <KitchenBoard />
+      </div>
     </div>
   );
 };
