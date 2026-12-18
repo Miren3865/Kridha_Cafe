@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowRight, CheckCircle2, ChefHat, Clock, Flame, Inbox, Layers, LogOut, MousePointerClick, StickyNote, Utensils, BellRing,
+  ArrowRight, CheckCircle2, ChefHat, Clock, Flame, Inbox, LogOut, MousePointerClick, StickyNote, Utensils, BellRing,
 } from 'lucide-react';
 import { useCafe } from '../../context/CafeContext';
 import { Order, OrderItem } from '../../types';
@@ -135,21 +135,25 @@ export const KitchenBoard: React.FC<{ inAdmin?: boolean }> = ({ inAdmin }) => {
       )}
 
       {shared.length > 0 && (
-        <div className={`flex items-center gap-3 px-3 py-2.5 sm:px-5 ${inAdmin ? 'mx-4 mt-4 rounded-2xl bg-white/80 ring-1 ring-stone-200 sm:mx-6' : 'border-b border-stone-200 bg-white/70'}`}>
-          <span className="flex shrink-0 items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-stone-500">
-            <Layers className="h-4 w-4 text-amber-600" /> Same item, many orders
-          </span>
-          <div className="flex min-w-0 gap-2.5 overflow-x-auto pb-0.5">
+        <div className={inAdmin ? 'mx-4 mt-4 rounded-2xl bg-white/70 ring-1 ring-stone-200 sm:mx-6' : 'border-b border-stone-200 bg-white/60'}>
+          {/* room around the chips so their edges and shadows are never cut; no scrollbar, the mouse wheel scrolls sideways */}
+          <div
+            onWheel={(e) => {
+              if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) e.currentTarget.scrollLeft += e.deltaY;
+            }}
+            className="flex gap-3 overflow-x-auto px-3 py-3 sm:px-5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [mask-image:linear-gradient(to_right,black_calc(100%-40px),transparent)]"
+          >
             {shared.map((s) => (
-              <div key={s.name} className="flex shrink-0 items-center gap-2.5 rounded-2xl bg-white py-1.5 pl-1.5 pr-3 shadow-sm ring-1 ring-amber-200">
-                <img src={s.image} alt="" className="h-10 w-10 rounded-xl object-cover" />
+              <div key={s.name} className="flex shrink-0 items-center gap-3 rounded-2xl bg-white py-2 pl-2 pr-2.5 shadow-[0_2px_10px_-4px_rgba(20,35,28,0.25)] ring-1 ring-amber-200/80">
+                <img src={s.image} alt="" className="h-11 w-11 rounded-xl object-cover" draggable={false} />
                 <div className="leading-tight">
-                  <p className="text-sm font-bold text-stone-900">{s.name}</p>
-                  <p className="text-[11px] font-semibold text-stone-500">Token {s.tokens.join(', ')}</p>
+                  <p className="whitespace-nowrap text-sm font-bold text-stone-900">{s.name}</p>
+                  <p className="mt-0.5 whitespace-nowrap text-[11px] font-semibold text-stone-500">Token {s.tokens.join(', ')}</p>
                 </div>
-                <span className="rounded-xl bg-stone-900 px-2.5 py-1 text-lg font-black leading-none text-amber-300">×{s.qty}</span>
+                <span className="ml-1 rounded-xl bg-stone-900 px-2.5 py-1.5 text-lg font-black leading-none text-amber-300">×{s.qty}</span>
               </div>
             ))}
+            <span className="w-6 shrink-0" aria-hidden />
           </div>
         </div>
       )}
