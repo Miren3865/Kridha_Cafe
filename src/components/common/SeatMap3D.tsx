@@ -10,7 +10,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { Eye, Map as MapIcon, RotateCcw } from 'lucide-react';
 import { Table, TableStatus } from '../../types';
-import { COUNTER, FLOOR, LAYOUT, QR_LABEL, QrMark, Rect } from './SeatMap';
+import { COUNTER, FLOOR, LAYOUT, QR_LABEL, QR_LIVE, QrMark, Rect } from './SeatMap';
 
 const STATUS: Record<TableStatus, { hex: string; label: string }> = {
   available: { hex: '#10b981', label: 'Available' },
@@ -609,7 +609,7 @@ class Engine {
       const m = p.qrBadge.material as THREE.SpriteMaterial;
       m.map = this.qrTextures.get(mark)!;
       m.needsUpdate = true;
-      if (mark === 'paying' || mark === 'new') this.pulsing = true;
+      if (QR_LIVE(mark)) this.pulsing = true;
       else {
         p.qrRing.scale.set(1, 1, 1);
         (p.qrRing.material as THREE.MeshBasicMaterial).opacity = 0.7;
@@ -664,6 +664,9 @@ class Engine {
     const w = this.el.clientWidth;
     const h = this.el.clientHeight;
     if (!w || !h) return;
+    // Drawn at least 1.75× the screen's pixels and shrunk to fit: sharp, clean edges even on a
+    // plain 1080p screen or TV; checked again on every resize (browser zoom changes it too)
+    this.renderer.setPixelRatio(Math.min(2, Math.max(1.75, window.devicePixelRatio)));
     this.renderer.setSize(w, h, false);
     this.renderer.domElement.style.width = '100%';
     this.renderer.domElement.style.height = '100%';
@@ -853,7 +856,7 @@ class Engine {
       const k = (performance.now() % 1400) / 1400;
       for (const p of this.parts.values()) {
         if (!p.qrRing.visible) continue;
-        const live = p.qr === 'paying' || p.qr === 'new';
+        const live = QR_LIVE(p.qr);
         const s = live ? 1 + k * 0.35 : 1;
         p.qrRing.scale.set(s, s, 1);
         (p.qrRing.material as THREE.MeshBasicMaterial).opacity = live ? 0.95 * (1 - k) + 0.15 : 0.7;
@@ -1028,7 +1031,13 @@ function qrBadgeTexture(text: string, live: boolean) {
   x.fillRect(qx + 6, qy + 6, q - 12, q - 12);
   x.fillStyle = ink;
   x.fillRect(qx + 14, qy + 14, q - 28, q - 28);
-  x.font = '800 46px Outfit, sans-serif';
+  // the text fits the pill: a smaller size for a longer word
+  let size = 46;
+  x.font = `800 ${size}px Outfit, sans-serif`;
+  while (size > 26 && x.measureText(text).width > 384 - 100 - 26) {
+    size -= 2;
+    x.font = `800 ${size}px Outfit, sans-serif`;
+  }
   x.textBaseline = 'middle';
   x.fillText(text, 100, 68);
   return finish(c);

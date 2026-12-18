@@ -17,6 +17,7 @@ import {
 import { MENU_CATEGORIES, MenuItem, Table } from '../../types';
 import { CustomerSession, PastOrder, addToHistory, clearSession, removeFromHistory, loadHistory, loadSession } from '../../services/customerSession';
 import { loadVisits } from '../../services/customerHistory';
+import { startPresence } from '../../services/tablePresence';
 import { menuMatcher } from '../../utils/menuSearch';
 import { PhoneGate, SHOWCASE_STILL } from './PhoneGate';
 import { MyOrders } from './MyOrders';
@@ -92,6 +93,9 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
   const [sentAt, setSentAt] = useState(0);
   /** The cart as it was sent, given back if the customer leaves the Pay screen without paying. */
   const sentCart = useRef<Record<string, number>>({});
+
+  // Tells the café this table's menu is open, so the staff see it on the seat map.
+  useEffect(() => (table ? startPresence(table.id, code) : undefined), [table, code]);
 
   // Online payment is on when the admin has turned it on with a valid UPI ID.
   useEffect(

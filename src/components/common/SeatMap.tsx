@@ -1,6 +1,7 @@
 import React, { Suspense, lazy, useMemo, useState } from 'react';
 import { Box, QrCode, Square } from 'lucide-react';
 import { useCafe } from '../../context/CafeContext';
+import { useBrowsingTables } from '../../services/tablePresence';
 
 const SeatMap3D = lazy(() => import('./SeatMap3D'));
 const VIEW_KEY = 'kridha_seatmap_view';
@@ -20,11 +21,13 @@ import { Order, Table, TableStatus } from '../../types';
 
 /**
  * A table where a customer is ordering from the table QR code:
- * 'paying' = paying by UPI right now; 'new' = order just placed (not started, or under 10 minutes);
+ * 'browsing' = the QR menu is open on a phone; 'paying' = paying by UPI right now; 'new' = order just placed (not started, or under 10 minutes);
  * 'active' = a QR order still being served.
  */
-export type QrMark = 'paying' | 'new' | 'active';
-export const QR_LABEL: Record<QrMark, string> = { paying: 'QR · Paying', new: 'QR order', active: 'QR order' };
+export type QrMark = 'browsing' | 'paying' | 'new' | 'active';
+export const QR_LABEL: Record<QrMark, string> = { browsing: 'QR · Browsing', paying: 'QR · Paying', new: 'QR order', active: 'QR order' };
+/** Marks that pulse: a customer is busy at the table right now. */
+export const QR_LIVE = (m?: QrMark) => m === 'browsing' || m === 'paying' || m === 'new';
 
 /** When the order was placed: from its id (ord-<time>-…). */
 const placedAt = (o: Order) => Number(/^ord-(\d{12,})/.exec(o.id)?.[1]) || 0;
@@ -32,6 +35,7 @@ const placedAt = (o: Order) => Number(/^ord-(\d{12,})/.exec(o.id)?.[1]) || 0;
 /** QR marks by table number, live. */
 export const useQrTables = (tables: Table[]): Map<string, QrMark> => {
   const { orders, awaitingPayments } = useCafe();
+  const browsing = useBrowsingTables();
   // a placed order counts as new for 10 minutes; check again each half minute
   const [now, setNow] = useState(() => Date.now());
   React.useEffect(() => {
@@ -41,7 +45,7 @@ export const useQrTables = (tables: Table[]): Map<string, QrMark> => {
   return useMemo(() => {
     const byId = new Map(tables.map((t) => [t.id, t.number]));
     const marks = new Map<string, QrMark>();
-    const rank: Record<QrMark, number> = { active: 0, new: 1, paying: 2 };
+    const rank: Record<QrMark, number> = { active: 0, browsing: 1, new: 2, paying: 3 };
     const put = (tableId: string, m: QrMark) => {
       const n = byId.get(tableId);
       if (!n) return;
@@ -54,8 +58,9 @@ export const useQrTables = (tables: Table[]): Map<string, QrMark> => {
       put(o.tableId, fresh ? 'new' : 'active');
     }
     for (const r of awaitingPayments) put(r.tableId, 'paying');
+    for (const tableId of browsing) put(tableId, 'browsing');
     return marks;
-  }, [orders, awaitingPayments, tables, now]);
+  }, [orders, awaitingPayments, tables, now, browsing]);
 };
 
 interface SeatMapProps {
@@ -169,7 +174,7 @@ const FlatMap: React.FC<SeatMapProps & { qr?: Map<string, QrMark> }> = ({ tables
             if (!table) return null;
             const c = statusColor[table.status] ?? statusColor.available;
             const mark = qr?.get(table.number);
-            const live = mark === 'paying' || mark === 'new';
+            const live = QR_LIVE(mark);
 
             return (
               <div

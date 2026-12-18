@@ -74,6 +74,19 @@ service cloud.firestore {
       allow list: if phone.matches('[6-9][0-9]{9}') && request.query.limit <= 100;
     }
 
+    // A phone with a table's QR menu open says so every 45 seconds, so the staff see the table
+    // as "browsing" on the seat map. Only with that table's secret QR code; only staff read or clear it.
+    match /tablePresence/{presenceId} {
+      allow create, update: if presenceId.matches('[A-Za-z0-9]{20}')
+        && request.resource.data.keys().hasOnly(['tableId', 'code', 'at'])
+        && request.resource.data.at == request.time
+        && request.resource.data.code is string
+        && request.resource.data.code.matches('[A-Za-z0-9]{10}')
+        && get(/databases/$(database)/documents/tableCodes/$(request.resource.data.code)).data.tableId
+             == request.resource.data.tableId;
+      allow read, delete: if isStaff();
+    }
+
     // What a customer's phone needs to pay by UPI (on/off, UPI ID). Anyone reads, only an admin changes.
     match /publicSettings/{settingId} {
       allow get: if true;
