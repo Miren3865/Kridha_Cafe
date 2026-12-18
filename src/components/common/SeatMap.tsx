@@ -1,5 +1,6 @@
-import React, { Suspense, lazy, useState } from 'react';
-import { Box, Square } from 'lucide-react';
+import React, { Suspense, lazy, useMemo, useState } from 'react';
+import { Box, QrCode, Square } from 'lucide-react';
+import { useCafe } from '../../context/CafeContext';
 
 const SeatMap3D = lazy(() => import('./SeatMap3D'));
 const VIEW_KEY = 'kridha_seatmap_view';
@@ -15,7 +16,47 @@ class Fallback extends React.Component<{ fallback: React.ReactNode; children: Re
     return this.state.failed ? this.props.fallback : this.props.children;
   }
 }
-import { Table, TableStatus } from '../../types';
+import { Order, Table, TableStatus } from '../../types';
+
+/**
+ * A table where a customer is ordering from the table QR code:
+ * 'paying' = paying by UPI right now; 'new' = order just placed (not started, or under 10 minutes);
+ * 'active' = a QR order still being served.
+ */
+export type QrMark = 'paying' | 'new' | 'active';
+export const QR_LABEL: Record<QrMark, string> = { paying: 'QR · Paying', new: 'QR order', active: 'QR order' };
+
+/** When the order was placed: from its id (ord-<time>-…). */
+const placedAt = (o: Order) => Number(/^ord-(\d{12,})/.exec(o.id)?.[1]) || 0;
+
+/** QR marks by table number, live. */
+export const useQrTables = (tables: Table[]): Map<string, QrMark> => {
+  const { orders, awaitingPayments } = useCafe();
+  // a placed order counts as new for 10 minutes; check again each half minute
+  const [now, setNow] = useState(() => Date.now());
+  React.useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 30_000);
+    return () => clearInterval(t);
+  }, []);
+  return useMemo(() => {
+    const byId = new Map(tables.map((t) => [t.id, t.number]));
+    const marks = new Map<string, QrMark>();
+    const rank: Record<QrMark, number> = { active: 0, new: 1, paying: 2 };
+    const put = (tableId: string, m: QrMark) => {
+      const n = byId.get(tableId);
+      if (!n) return;
+      const old = marks.get(n);
+      if (!old || rank[m] > rank[old]) marks.set(n, m);
+    };
+    for (const o of orders) {
+      if (!o.qrRequestId || o.status === 'completed' || o.status === 'cancelled') continue;
+      const fresh = o.status === 'new' || now - placedAt(o) < 10 * 60_000;
+      put(o.tableId, fresh ? 'new' : 'active');
+    }
+    for (const r of awaitingPayments) put(r.tableId, 'paying');
+    return marks;
+  }, [orders, awaitingPayments, tables, now]);
+};
 
 interface SeatMapProps {
   tables: Table[];
@@ -82,7 +123,8 @@ export const SeatMap: React.FC<SeatMapProps> = (props) => {
     setView(v);
     localStorage.setItem(VIEW_KEY, v);
   };
-  const flat = <FlatMap {...props} />;
+  const qr = useQrTables(props.tables);
+  const flat = <FlatMap {...props} qr={qr} />;
 
   return (
     <div className="w-full">
@@ -100,7 +142,7 @@ export const SeatMap: React.FC<SeatMapProps> = (props) => {
       {view === '3d' ? (
         <Fallback fallback={flat}>
           <Suspense fallback={<div className="flex items-center justify-center rounded-2xl bg-stone-100 text-sm font-semibold text-stone-400" style={{ height: 'min(72vh, max(380px, 54vw))' }}>Loading 3D floor…</div>}>
-            <SeatMap3D tables={props.tables} onTableClick={props.onTableClick} interactive={props.interactive ?? true} />
+            <SeatMap3D tables={props.tables} qr={qr} onTableClick={props.onTableClick} interactive={props.interactive ?? true} />
           </Suspense>
         </Fallback>
       ) : (
@@ -112,7 +154,7 @@ export const SeatMap: React.FC<SeatMapProps> = (props) => {
 };
 
 /** The flat seat map, as before. */
-const FlatMap: React.FC<SeatMapProps> = ({ tables, onTableClick, interactive = true }) => {
+const FlatMap: React.FC<SeatMapProps & { qr?: Map<string, QrMark> }> = ({ tables, onTableClick, interactive = true, qr }) => {
   const tableMap = new Map<string, Table>(tables.map((t) => [t.number, t]));
 
   return (
@@ -126,6 +168,8 @@ const FlatMap: React.FC<SeatMapProps> = ({ tables, onTableClick, interactive = t
             const table = tableMap.get(pos.number);
             if (!table) return null;
             const c = statusColor[table.status] ?? statusColor.available;
+            const mark = qr?.get(table.number);
+            const live = mark === 'paying' || mark === 'new';
 
             return (
               <div
@@ -137,6 +181,7 @@ const FlatMap: React.FC<SeatMapProps> = ({ tables, onTableClick, interactive = t
                   'seat-cell absolute flex items-center justify-center rounded-lg select-none transition-all shadow-xs',
                   c.bg,
                   c.border,
+                  live ? 'qr-live' : '',
                   interactive
                     ? 'cursor-pointer hover:brightness-95 hover:shadow-md hover:scale-[1.02] active:scale-95'
                     : 'cursor-default',
@@ -144,6 +189,11 @@ const FlatMap: React.FC<SeatMapProps> = ({ tables, onTableClick, interactive = t
               >
                 <span className={`absolute top-1 right-1 w-2 h-2 rounded-full ${c.dot}`} />
                 <span className={`font-black text-sm sm:text-lg leading-none ${c.text}`}>{table.number}</span>
+                {mark && (
+                  <span className={`absolute -top-2.5 left-1/2 -translate-x-1/2 flex items-center gap-0.5 whitespace-nowrap rounded-full px-1.5 py-0.5 text-[9px] font-black shadow-sm ${live ? 'kridha-gold' : 'bg-[#14231c] text-amber-300'}`}>
+                    <QrCode className="h-2.5 w-2.5" /> {QR_LABEL[mark]}
+                  </span>
+                )}
               </div>
             );
           })}

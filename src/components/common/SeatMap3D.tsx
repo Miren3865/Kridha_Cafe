@@ -10,7 +10,7 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { Eye, Map as MapIcon, RotateCcw } from 'lucide-react';
 import { Table, TableStatus } from '../../types';
-import { COUNTER, FLOOR, LAYOUT, Rect } from './SeatMap';
+import { COUNTER, FLOOR, LAYOUT, QR_LABEL, QrMark, Rect } from './SeatMap';
 
 const STATUS: Record<TableStatus, { hex: string; label: string }> = {
   available: { hex: '#10b981', label: 'Available' },
@@ -30,12 +30,14 @@ const BOX_D = FLOOR.h * S + 1.2;
 const WALL_H = 1.35;
 const TARGET = new THREE.Vector3(0, 0, 0);
 
-type Props = { tables: Table[]; onTableClick?: (t: Table) => void; interactive?: boolean };
+type Props = { tables: Table[]; qr?: Map<string, QrMark>; onTableClick?: (t: Table) => void; interactive?: boolean };
 
 /** The table whose screen was opened from here: when the map shows again, the camera flies back out of it. */
 let returnFrom: { number: string; at: number } | null = null;
 
-export default function SeatMap3D({ tables, onTableClick, interactive = true }: Props) {
+export default function SeatMap3D({ tables, qr, onTableClick, interactive = true }: Props) {
+  const qrRef = useRef(qr);
+  qrRef.current = qr;
   const mountRef = useRef<HTMLDivElement>(null);
   const engineRef = useRef<Engine | null>(null);
   const clickRef = useRef(onTableClick);
@@ -60,6 +62,7 @@ export default function SeatMap3D({ tables, onTableClick, interactive = true }: 
       );
       engineRef.current = engine;
       engine.setTables(tablesRef.current);
+      engine.setQr(qrRef.current);
       // back from a table's screen (within a few minutes): fly out of that table
       if (returnFrom && Date.now() - returnFrom.at < 10 * 60_000) engine.leaveTable(returnFrom.number);
       returnFrom = null;
@@ -76,6 +79,10 @@ export default function SeatMap3D({ tables, onTableClick, interactive = true }: 
   useEffect(() => {
     engineRef.current?.setTables(tables);
   }, [tables]);
+
+  useEffect(() => {
+    engineRef.current?.setQr(qr);
+  }, [qr]);
 
   if (failed) throw new Error('webgl'); // the 2D map takes over
 
@@ -120,7 +127,18 @@ export default function SeatMap3D({ tables, onTableClick, interactive = true }: 
 
 /* ─────────────────────────── the scene ─────────────────────────── */
 
-type TableParts = { group: THREE.Group; top: THREE.Object3D; halo: THREE.Mesh; label: THREE.Sprite; status?: TableStatus; seats?: number };
+type TableParts = {
+  group: THREE.Group;
+  top: THREE.Object3D;
+  halo: THREE.Mesh;
+  label: THREE.Sprite;
+  status?: TableStatus;
+  seats?: number;
+  /** QR order: a gold ring on the floor that pulses, and a badge over the table's label. */
+  qrRing: THREE.Mesh;
+  qrBadge: THREE.Sprite;
+  qr?: QrMark;
+};
 
 class Engine {
   private renderer: THREE.WebGLRenderer;
@@ -500,7 +518,22 @@ class Engine {
     g.add(label);
 
     this.scene.add(g);
-    this.parts.set(pos.number, { group: g, top, halo, label });
+    const ringMat = new THREE.MeshBasicMaterial({ color: '#f2b62c', transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide });
+    this.disposables.push(ringMat);
+    const r = Math.max(L, D) / 2 + 0.55;
+    const qrRing = new THREE.Mesh(this.geo(new THREE.RingGeometry(r, r + 0.12, 64)), ringMat);
+    qrRing.rotation.x = -Math.PI / 2;
+    qrRing.position.y = 0.012;
+    qrRing.visible = false;
+    g.add(qrRing);
+    // sits just above the label on screen
+    const qrBadge = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false, sizeAttenuation: false }));
+    qrBadge.position.set(0, 1.5, 0);
+    qrBadge.center.set(0.5, -0.78);
+    qrBadge.renderOrder = 11;
+    qrBadge.visible = false;
+    g.add(qrBadge);
+    this.parts.set(pos.number, { group: g, top, halo, label, qrRing, qrBadge });
   }
 
   /** Chairs follow the table's number of seats, half on each long side. */
@@ -560,6 +593,31 @@ class Engine {
     return g;
   }
 
+  private pulsing = false;
+  private qrTextures = new Map<QrMark, THREE.Texture>();
+
+  /** Shows which tables have a QR order. */
+  setQr(qr: Map<string, QrMark> | undefined) {
+    this.pulsing = false;
+    for (const [n, p] of this.parts) {
+      const mark = qr?.get(n);
+      p.qr = mark;
+      p.qrRing.visible = !!mark;
+      p.qrBadge.visible = !!mark;
+      if (!mark) continue;
+      if (!this.qrTextures.has(mark)) this.qrTextures.set(mark, qrBadgeTexture(QR_LABEL[mark], mark !== 'active'));
+      const m = p.qrBadge.material as THREE.SpriteMaterial;
+      m.map = this.qrTextures.get(mark)!;
+      m.needsUpdate = true;
+      if (mark === 'paying' || mark === 'new') this.pulsing = true;
+      else {
+        p.qrRing.scale.set(1, 1, 1);
+        (p.qrRing.material as THREE.MeshBasicMaterial).opacity = 0.7;
+      }
+    }
+    this.dirty = true;
+  }
+
   /** Status colours, labels and chairs from the live tables. */
   setTables(tables: Table[]) {
     const byNumber = new Map(tables.map((t) => [t.number, t]));
@@ -613,7 +671,10 @@ class Engine {
     this.camera.updateProjectionMatrix();
     // table badges about 40px tall on any screen
     const badge = (Math.min(44, Math.max(32, h / 16)) / h) * 2 * Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2);
-    for (const p of this.parts.values()) p.label.scale.set(badge * 3, badge, 1);
+    for (const p of this.parts.values()) {
+      p.label.scale.set(badge * 3, badge, 1);
+      p.qrBadge.scale.set(badge * 2.4, badge * 0.8, 1);
+    }
 
     const homeDir = new THREE.Vector3(0, 0.74, 0.67).normalize();
     this.home.copy(TARGET).addScaledVector(homeDir, this.fitDistance(homeDir));
@@ -787,6 +848,18 @@ class Engine {
       off.applyAxisAngle(new THREE.Vector3(0, 1, 0), step);
       this.camera.position.copy(this.controls.target).add(off);
     }
+    // QR tables: the gold ring pulses while the customer is ordering
+    if (this.pulsing) {
+      const k = (performance.now() % 1400) / 1400;
+      for (const p of this.parts.values()) {
+        if (!p.qrRing.visible) continue;
+        const live = p.qr === 'paying' || p.qr === 'new';
+        const s = live ? 1 + k * 0.35 : 1;
+        p.qrRing.scale.set(s, s, 1);
+        (p.qrRing.material as THREE.MeshBasicMaterial).opacity = live ? 0.95 * (1 - k) + 0.15 : 0.7;
+      }
+      moving = true;
+    }
     // the hovered table rises a little
     for (const [n, p] of this.parts) {
       const goal = n === this.hovered ? 0.06 : 0;
@@ -847,7 +920,9 @@ class Engine {
       const m = p.label.material as THREE.SpriteMaterial;
       m.map?.dispose();
       m.dispose();
+      (p.qrBadge.material as THREE.SpriteMaterial).dispose();
     }
+    this.qrTextures.forEach((t) => t.dispose());
     this.disposables.forEach((d) => d.dispose());
     this.renderer.dispose();
     c.remove();
@@ -929,6 +1004,33 @@ function textTexture(text: string, o: { bg: string; fg: string; w: number; h: nu
     x.fillText(l, left, o.h / 2 + 4);
     left += widths[i] + o.spacing;
   });
+  return finish(c);
+}
+
+/** The QR badge: a gold pill (dark when the order is only being served). */
+function qrBadgeTexture(text: string, live: boolean) {
+  const [c, x] = canvas(384, 128);
+  x.fillStyle = live ? '#f2b62c' : '#14231c';
+  x.beginPath();
+  x.roundRect(6, 6, 372, 116, 58);
+  x.fill();
+  x.strokeStyle = live ? '#946a1f' : '#e6bd5e';
+  x.lineWidth = 5;
+  x.stroke();
+  // a small QR square
+  const ink = live ? '#14231c' : '#e6bd5e';
+  x.fillStyle = ink;
+  const q = 44;
+  const qx = 40;
+  const qy = 64 - q / 2;
+  x.fillRect(qx, qy, q, q);
+  x.fillStyle = live ? '#f2b62c' : '#14231c';
+  x.fillRect(qx + 6, qy + 6, q - 12, q - 12);
+  x.fillStyle = ink;
+  x.fillRect(qx + 14, qy + 14, q - 28, q - 28);
+  x.font = '800 46px Outfit, sans-serif';
+  x.textBaseline = 'middle';
+  x.fillText(text, 100, 68);
   return finish(c);
 }
 
