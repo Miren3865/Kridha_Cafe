@@ -605,7 +605,7 @@ class Engine {
       p.qrRing.visible = !!mark;
       p.qrBadge.visible = !!mark;
       if (!mark) continue;
-      if (!this.qrTextures.has(mark)) this.qrTextures.set(mark, qrBadgeTexture(QR_LABEL[mark], mark !== 'active'));
+      if (!this.qrTextures.has(mark)) this.qrTextures.set(mark, qrBadgeTexture(QR_LABEL[mark], true));
       const m = p.qrBadge.material as THREE.SpriteMaterial;
       m.map = this.qrTextures.get(mark)!;
       m.needsUpdate = true;

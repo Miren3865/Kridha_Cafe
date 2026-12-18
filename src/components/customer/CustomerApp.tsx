@@ -94,8 +94,10 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
   /** The cart as it was sent, given back if the customer leaves the Pay screen without paying. */
   const sentCart = useRef<Record<string, number>>({});
 
-  // Tells the café this table's menu is open, so the staff see it on the seat map.
-  useEffect(() => (table ? startPresence(table.id, code) : undefined), [table, code]);
+  // From the moment the customer is on the menu (name and number given) until an order is sent,
+  // the café's seat map shows this table as "QR order". Paying by UPI keeps it there until paid.
+  const onMenu = !!table && !!session && !requestId;
+  useEffect(() => (onMenu && table ? startPresence(table.id, code) : undefined), [onMenu, table, code]);
 
   // Online payment is on when the admin has turned it on with a valid UPI ID.
   useEffect(

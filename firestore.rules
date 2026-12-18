@@ -84,7 +84,9 @@ service cloud.firestore {
         && request.resource.data.code.matches('[A-Za-z0-9]{10}')
         && get(/databases/$(database)/documents/tableCodes/$(request.resource.data.code)).data.tableId
              == request.resource.data.tableId;
-      allow read, delete: if isStaff();
+      allow read: if isStaff();
+      // the phone takes its own away when the customer leaves the menu or sends the order
+      allow delete: if true;
     }
 
     // What a customer's phone needs to pay by UPI (on/off, UPI ID). Anyone reads, only an admin changes.

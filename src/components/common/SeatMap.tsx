@@ -17,50 +17,35 @@ class Fallback extends React.Component<{ fallback: React.ReactNode; children: Re
     return this.state.failed ? this.props.fallback : this.props.children;
   }
 }
-import { Order, Table, TableStatus } from '../../types';
+import { Table, TableStatus } from '../../types';
 
 /**
- * A table where a customer is ordering from the table QR code:
- * 'browsing' = the QR menu is open on a phone; 'paying' = paying by UPI right now; 'new' = order just placed (not started, or under 10 minutes);
- * 'active' = a QR order still being served.
+ * A table where a customer is ordering from the table QR code, from the moment they are on the
+ * menu (name and number given) until the order is sent and, when paying by UPI, paid:
+ * 'browsing' = on the menu; 'paying' = paying by UPI. After that the table shows its usual status.
  */
-export type QrMark = 'browsing' | 'paying' | 'new' | 'active';
-export const QR_LABEL: Record<QrMark, string> = { browsing: 'QR · Browsing', paying: 'QR · Paying', new: 'QR order', active: 'QR order' };
-/** Marks that pulse: a customer is busy at the table right now. */
-export const QR_LIVE = (m?: QrMark) => m === 'browsing' || m === 'paying' || m === 'new';
-
-/** When the order was placed: from its id (ord-<time>-…). */
-const placedAt = (o: Order) => Number(/^ord-(\d{12,})/.exec(o.id)?.[1]) || 0;
+export type QrMark = 'browsing' | 'paying';
+export const QR_LABEL: Record<QrMark, string> = { browsing: 'QR order', paying: 'QR order' };
+/** Marks that pulse: every QR mark (a customer is busy at the table right now). */
+export const QR_LIVE = (m?: QrMark) => !!m;
 
 /** QR marks by table number, live. */
 export const useQrTables = (tables: Table[]): Map<string, QrMark> => {
-  const { orders, awaitingPayments } = useCafe();
+  const { awaitingPayments } = useCafe();
   const browsing = useBrowsingTables();
-  // a placed order counts as new for 10 minutes; check again each half minute
-  const [now, setNow] = useState(() => Date.now());
-  React.useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 30_000);
-    return () => clearInterval(t);
-  }, []);
   return useMemo(() => {
     const byId = new Map(tables.map((t) => [t.id, t.number]));
     const marks = new Map<string, QrMark>();
-    const rank: Record<QrMark, number> = { active: 0, browsing: 1, new: 2, paying: 3 };
-    const put = (tableId: string, m: QrMark) => {
+    for (const tableId of browsing) {
       const n = byId.get(tableId);
-      if (!n) return;
-      const old = marks.get(n);
-      if (!old || rank[m] > rank[old]) marks.set(n, m);
-    };
-    for (const o of orders) {
-      if (!o.qrRequestId || o.status === 'completed' || o.status === 'cancelled') continue;
-      const fresh = o.status === 'new' || now - placedAt(o) < 10 * 60_000;
-      put(o.tableId, fresh ? 'new' : 'active');
+      if (n) marks.set(n, 'browsing');
     }
-    for (const r of awaitingPayments) put(r.tableId, 'paying');
-    for (const tableId of browsing) put(tableId, 'browsing');
+    for (const r of awaitingPayments) {
+      const n = byId.get(r.tableId);
+      if (n) marks.set(n, 'paying');
+    }
     return marks;
-  }, [orders, awaitingPayments, tables, now, browsing]);
+  }, [awaitingPayments, tables, browsing]);
 };
 
 interface SeatMapProps {

@@ -37,7 +37,10 @@ const presenceId = () => {
   return id;
 };
 
-/** Customer side: says "this table's menu is open" until the returned function is called. */
+/**
+ * Customer side: says "this table's menu is open" until the returned function is called, which
+ * takes it away at once (also while the phone is locked or on another app).
+ */
 export const startPresence = (tableId: string, code: string): (() => void) => {
   const ref = doc(db, TABLE_PRESENCE, presenceId());
   let warned = false;
@@ -48,13 +51,17 @@ export const startPresence = (tableId: string, code: string): (() => void) => {
       warned = true;
     });
   };
+  const leave = () => deleteDoc(ref).catch(() => {}); // the staff see it go at once
   beat();
   const timer = setInterval(beat, BEAT_MS);
-  const onShow = () => document.visibilityState === 'visible' && beat();
+  const onShow = () => (document.visibilityState === 'visible' ? beat() : leave());
   document.addEventListener('visibilitychange', onShow);
+  window.addEventListener('pagehide', leave);
   return () => {
     clearInterval(timer);
     document.removeEventListener('visibilitychange', onShow);
+    window.removeEventListener('pagehide', leave);
+    leave();
   };
 };
 
