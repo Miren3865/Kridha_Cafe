@@ -109,7 +109,7 @@ export const KitchenBoard: React.FC<{ inAdmin?: boolean }> = ({ inAdmin }) => {
   // Columns with orders get the room; an empty column stays narrow, the done column a bit narrower.
   const template = STAGES.map((s) => {
     const n = columns[s.id].length;
-    if (!n) return 'minmax(0,0.62fr)';
+    if (!n) return 'minmax(0,0.78fr)';
     return s.id === 'completed' ? 'minmax(0,0.85fr)' : 'minmax(0,1fr)';
   }).join(' ');
 
@@ -168,12 +168,12 @@ export const KitchenBoard: React.FC<{ inAdmin?: boolean }> = ({ inAdmin }) => {
         >
           {STAGES.map((stage) => {
             const cards = columns[stage.id];
-            const count = cards.reduce((n, c) => n + c.lines.length, 0);
+            const count = cards.length; // orders in this stage
             return (
               <section key={stage.id} className="flex min-h-0 min-w-0 flex-col rounded-3xl bg-white/[0.035] ring-1 ring-white/[0.07]">
-                <div className="flex items-center gap-2.5 px-4 pb-3 pt-4">
+                <div className="@container flex items-center gap-2.5 px-4 pb-3 pt-4">
                   <span
-                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl"
+                    className="hidden @[210px]:flex h-8 w-8 shrink-0 items-center justify-center rounded-xl"
                     style={{ background: `${stage.color}22`, color: stage.color }}
                   >
                     {stage.icon}
@@ -182,7 +182,7 @@ export const KitchenBoard: React.FC<{ inAdmin?: boolean }> = ({ inAdmin }) => {
                   <span
                     className="ml-auto min-w-8 shrink-0 rounded-full px-2 py-0.5 text-center text-sm font-black text-[#0f1d17]"
                     style={{ background: stage.color }}
-                    title="Items"
+                    title="Orders"
                   >
                     {count}
                   </span>
@@ -364,16 +364,14 @@ export const KitchenView: React.FC = () => {
     return () => window.removeEventListener('resize', fit);
   }, []);
 
-  // items, like the column counts
+  // orders, like the column counts: one with something still to cook, one with something ready
   let inKitchen = 0;
   let ready = 0;
   for (const o of orders) {
     if (o.status === 'completed' || o.status === 'cancelled') continue;
-    for (const i of o.items) {
-      const st = itemStage(i, o);
-      if (st === 'new' || st === 'preparing') inKitchen += i.quantity;
-      if (st === 'ready') ready += i.quantity;
-    }
+    const stages = o.items.map((i) => itemStage(i, o));
+    if (stages.some((st) => st === 'new' || st === 'preparing')) inKitchen += 1;
+    if (stages.includes('ready')) ready += 1;
   }
 
   return (
