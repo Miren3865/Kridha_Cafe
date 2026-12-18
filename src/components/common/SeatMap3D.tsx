@@ -191,8 +191,9 @@ class Engine {
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     MAX_ANISO = this.renderer.capabilities.getMaxAnisotropy();
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.05;
+    // neutral: true colours and contrast (ACES washed the cream and wood out)
+    this.renderer.toneMapping = THREE.NeutralToneMapping;
+    this.renderer.toneMappingExposure = 1;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.shadowMap.autoUpdate = false; // the room stands still: shadows are drawn when tables change
@@ -268,8 +269,8 @@ class Engine {
 
   /* light, the floor platform */
   private buildRoom() {
-    this.scene.add(new THREE.HemisphereLight('#fff7e6', '#5b4a35', 1.15));
-    const sun = new THREE.DirectionalLight('#fff1d6', 2.2);
+    this.scene.add(new THREE.HemisphereLight('#fff7e6', '#4a3b2a', 0.95));
+    const sun = new THREE.DirectionalLight('#fff1d6', 2.6);
     sun.position.set(-8, 18, 10);
     sun.castShadow = true;
     sun.shadow.mapSize.set(1024, 1024);
@@ -673,7 +674,7 @@ class Engine {
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     // table badges about 40px tall on any screen
-    const badge = (Math.min(44, Math.max(32, h / 16)) / h) * 2 * Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2);
+    const badge = (Math.min(54, Math.max(38, h / 14)) / h) * 2 * Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2);
     for (const p of this.parts.values()) {
       p.label.scale.set(badge * 3, badge, 1);
       p.qrBadge.scale.set(badge * 2.4, badge * 0.8, 1);
@@ -701,7 +702,7 @@ class Engine {
     if (right.lengthSq() < 1e-6) right.set(1, 0, 0);
     right.normalize();
     const up = new THREE.Vector3().crossVectors(right, forward);
-    const tanV = Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2) * 0.9;
+    const tanV = Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2) * 0.96;
     const tanH = tanV * this.camera.aspect;
     let need = 0;
     for (const c of this.corners) {
@@ -941,10 +942,15 @@ const canvas = (w: number, h: number) => {
   return [c, c.getContext('2d')!] as const;
 };
 
-const finish = (c: HTMLCanvasElement) => {
+const finish = (c: HTMLCanvasElement, crisp = false) => {
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = MAX_ANISO;
+  if (crisp) {
+    // labels are shown about their own size: plain smoothing keeps letters sharp
+    t.generateMipmaps = false;
+    t.minFilter = THREE.LinearFilter;
+  }
   return t;
 };
 
@@ -1012,7 +1018,8 @@ function textTexture(text: string, o: { bg: string; fg: string; w: number; h: nu
 
 /** The QR badge: a gold pill (dark when the order is only being served). */
 function qrBadgeTexture(text: string, live: boolean) {
-  const [c, x] = canvas(384, 128);
+  const [c, x] = canvas(768, 256);
+  x.scale(2, 2); // drawn at twice the size for sharp letters
   x.fillStyle = live ? '#f2b62c' : '#14231c';
   x.beginPath();
   x.roundRect(6, 6, 372, 116, 58);
@@ -1040,7 +1047,7 @@ function qrBadgeTexture(text: string, live: boolean) {
   }
   x.textBaseline = 'middle';
   x.fillText(text, 100, 68);
-  return finish(c);
+  return finish(c, true);
 }
 
 /** Set by the engine before the first texture is drawn. */
@@ -1048,7 +1055,8 @@ let MAX_ANISO = 4;
 
 /** The badge above a table: its number and status. */
 function labelTexture(number: string, status: string, hex: string) {
-  const [c, x] = canvas(480, 160);
+  const [c, x] = canvas(960, 320);
+  x.scale(2, 2); // drawn at twice the size for sharp letters
   const r = 70;
   x.shadowColor = 'rgba(20,35,28,0.35)';
   x.shadowBlur = 16;
@@ -1075,7 +1083,7 @@ function labelTexture(number: string, status: string, hex: string) {
   x.fill();
   x.fillStyle = '#14231c';
   x.textAlign = 'left';
-  x.font = '700 38px Outfit, sans-serif';
+  x.font = '800 40px Outfit, sans-serif';
   x.fillText(status, 182, 78);
-  return finish(c);
+  return finish(c, true);
 }
