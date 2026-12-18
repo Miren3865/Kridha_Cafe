@@ -65,6 +65,8 @@ export interface OrderItem {
   prepared?: number;
   batch?: number;
   image?: string;
+  /** Kitchen screen stage of this item (see utils/kitchenStages). */
+  kitchenStage?: 'new' | 'preparing' | 'ready' | 'served' | 'completed';
 }
 
 export type OrderStatus = 'new' | 'preparing' | 'ready' | 'served' | 'completed' | 'cancelled';

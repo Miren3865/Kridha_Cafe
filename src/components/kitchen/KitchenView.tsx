@@ -1,30 +1,44 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowRight, CheckCircle2, ChefHat, Clock, Flame, Inbox, LogOut, StickyNote, Utensils, BellRing } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  ArrowRight, CheckCircle2, ChefHat, Clock, Flame, Inbox, Layers, LogOut, MousePointerClick, StickyNote, Utensils, BellRing,
+} from 'lucide-react';
 import { useCafe } from '../../context/CafeContext';
-import { Order, OrderStatus } from '../../types';
+import { Order, OrderItem } from '../../types';
 import { getCalendarDate } from '../../utils/dateUtils';
+import { getOrderItemImage } from '../../utils/menuImages';
+import { KITCHEN_STAGES, KitchenStage, itemStage } from '../../utils/kitchenStages';
 
 type Stage = {
-  status: OrderStatus;
+  id: KitchenStage;
   title: string;
   icon: React.ReactNode;
   /** Colour of the column's top line and count. */
   tone: string;
-  /** The button that moves an order on to the next stage. */
+  /** The card button that moves all its items on. */
   next?: string;
 };
 
 const STAGES: Stage[] = [
-  { status: 'new', title: 'Order received', icon: <Inbox className="h-4 w-4" />, tone: 'bg-sky-500', next: 'Start preparing' },
-  { status: 'preparing', title: 'Preparing', icon: <Flame className="h-4 w-4" />, tone: 'bg-orange-500', next: 'Ready to serve' },
-  { status: 'ready', title: 'Ready to serve', icon: <BellRing className="h-4 w-4" />, tone: 'bg-amber-500', next: 'Served' },
-  { status: 'served', title: 'Served', icon: <Utensils className="h-4 w-4" />, tone: 'bg-emerald-500', next: 'Complete' },
-  { status: 'completed', title: 'Complete', icon: <CheckCircle2 className="h-4 w-4" />, tone: 'bg-stone-400' },
+  { id: 'new', title: 'Order received', icon: <Inbox className="h-4 w-4" />, tone: 'bg-sky-500', next: 'Start preparing' },
+  { id: 'preparing', title: 'Preparing', icon: <Flame className="h-4 w-4" />, tone: 'bg-orange-500', next: 'Ready to serve' },
+  { id: 'ready', title: 'Ready to serve', icon: <BellRing className="h-4 w-4" />, tone: 'bg-amber-500', next: 'Served' },
+  { id: 'served', title: 'Served', icon: <Utensils className="h-4 w-4" />, tone: 'bg-emerald-500', next: 'Complete' },
+  { id: 'completed', title: 'Complete', icon: <CheckCircle2 className="h-4 w-4" />, tone: 'bg-stone-400' },
 ];
 
-/** The kitchen screen: every order moves through the stages, one step at a time. */
+/** One order's items that are in one stage: shown as one card in that stage's column. */
+type Card = { order: Order; lines: { item: OrderItem; index: number }[] };
+
+/** Same item waiting in more than one order (received or preparing). */
+type Shared = { name: string; image: string; qty: number; tokens: string[] };
+
+const token = (o: Order) => String(o.tokenNumber ?? o.orderNumber);
+const billNo = (o: Order) => o.billNumber ?? (Number(o.orderNumber) || 0);
+const shift = (s: KitchenStage, by: 1 | -1) => KITCHEN_STAGES[KITCHEN_STAGES.indexOf(s) + by] as KitchenStage | undefined;
+
+/** The kitchen screen: every item moves through the stages, one step at a time. */
 export const KitchenView: React.FC = () => {
-  const { currentUser, logout, orders, recentOrders, startPreparingOrder, markOrderReady, markOrderServed, serveOrder } = useCafe();
+  const { currentUser, logout, orders, recentOrders, menuItems, setItemsStage } = useCafe();
 
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
@@ -32,37 +46,77 @@ export const KitchenView: React.FC = () => {
     return () => clearInterval(t);
   }, []);
 
-  const byStage = useMemo(() => {
+  const { columns, shared } = useMemo(() => {
     const today = getCalendarDate();
     const all = new Map<string, Order>();
     for (const o of recentOrders) all.set(o.id, o);
     for (const o of orders) all.set(o.id, o); // the live list wins
-    const list = [...all.values()];
-    const groups: Record<string, Order[]> = {};
-    for (const s of STAGES) groups[s.status] = [];
-    for (const o of list) {
-      if (!groups[o.status]) continue;
-      if (o.status === 'completed' && (o.tokenDate ?? o.date) !== today) continue;
-      groups[o.status].push(o);
-    }
-    // Oldest first, so the order waiting longest is on top. Complete: newest first.
-    const num = (o: Order) => o.billNumber ?? (Number(o.orderNumber) || 0);
-    for (const s of STAGES) {
-      groups[s.status].sort((a, b) => (s.status === 'completed' ? num(b) - num(a) : num(a) - num(b)));
-    }
-    groups.completed = groups.completed.slice(0, 30);
-    return groups;
-  }, [orders, recentOrders]);
 
-  const moveOn = (order: Order) => {
-    if (order.status === 'new') startPreparingOrder(order.id);
-    else if (order.status === 'preparing') markOrderReady(order.id);
-    else if (order.status === 'ready') markOrderServed(order.id);
-    else if (order.status === 'served') serveOrder(order.id); // completes it; asks Cash / UPI if not paid yet
+    const columns: Record<KitchenStage, Card[]> = { new: [], preparing: [], ready: [], served: [], completed: [] };
+    const sharedMap = new Map<string, Shared>();
+
+    for (const order of all.values()) {
+      if (order.status === 'cancelled') continue;
+      if (order.status === 'completed' && (order.tokenDate ?? order.date) !== today) continue;
+      const byStage = new Map<KitchenStage, Card>();
+      order.items.forEach((item, index) => {
+        const stage = itemStage(item, order);
+        if (!byStage.has(stage)) byStage.set(stage, { order, lines: [] });
+        byStage.get(stage)!.lines.push({ item, index });
+
+        if (stage === 'new' || stage === 'preparing') {
+          const key = item.name.trim().toLowerCase();
+          const s = sharedMap.get(key) ?? { name: item.name, image: getOrderItemImage(item, menuItems), qty: 0, tokens: [] };
+          s.qty += item.quantity;
+          if (!s.tokens.includes(token(order))) s.tokens.push(token(order));
+          sharedMap.set(key, s);
+        }
+      });
+      for (const [stage, card] of byStage) columns[stage].push(card);
+    }
+
+    // Oldest first, so the order waiting longest is on top. Complete: newest first.
+    for (const s of KITCHEN_STAGES) {
+      columns[s].sort((a, b) => (s === 'completed' ? billNo(b.order) - billNo(a.order) : billNo(a.order) - billNo(b.order)));
+    }
+    columns.completed = columns.completed.slice(0, 30);
+
+    const shared = [...sharedMap.values()].filter((s) => s.tokens.length > 1).sort((a, b) => b.qty - a.qty);
+    return { columns, shared };
+  }, [orders, recentOrders, menuItems]);
+
+  // One click moves an item on; a double click moves it back. The single click waits a moment
+  // so a double click is not taken as two moves forward.
+  const clickTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
+  const cancelClick = (key: string) => {
+    const pending = clickTimers.current.get(key);
+    if (pending) clearTimeout(pending);
+    clickTimers.current.delete(key);
   };
+  const onItemClick = (e: React.MouseEvent, order: Order, index: number, stage: KitchenStage) => {
+    const key = `${order.id}:${index}`;
+    cancelClick(key);
+    if (e.detail >= 2) {
+      // second click of a double click: the double click itself moves it back
+      if (e.type === 'dblclick') {
+        const back = shift(stage, -1);
+        if (back) setItemsStage(order.id, [index], back);
+      }
+      return;
+    }
+    clickTimers.current.set(
+      key,
+      setTimeout(() => {
+        clickTimers.current.delete(key);
+        const next = shift(stage, 1);
+        if (next) setItemsStage(order.id, [index], next);
+      }, 300)
+    );
+  };
+  useEffect(() => () => clickTimers.current.forEach(clearTimeout), []);
 
   return (
-    <div className="kridha-page flex-1 flex flex-col min-h-screen">
+    <div className="kridha-page flex-1 flex flex-col h-screen min-h-0">
       <header className="kridha-night flex items-center gap-3 px-4 py-3 sm:px-6 text-white shadow-lg">
         <img src="/logo-round.png" alt="Kridha" className="h-10 w-10 rounded-full ring-2 ring-amber-400/50" />
         <div className="min-w-0">
@@ -71,6 +125,10 @@ export const KitchenView: React.FC = () => {
             <ChefHat className="h-3.5 w-3.5" /> Kitchen
           </p>
         </div>
+        <span className="ml-4 hidden lg:flex items-center gap-1.5 text-xs text-white/60">
+          <MousePointerClick className="h-4 w-4 text-amber-300/80" />
+          Click an item: next stage · Double click: back
+        </span>
         <div className="ml-auto flex items-center gap-3">
           <span className="hidden sm:flex items-center gap-1.5 rounded-full bg-white/[0.07] px-3 py-1.5 text-sm font-semibold ring-1 ring-white/10">
             <Clock className="h-4 w-4 text-amber-300" />
@@ -87,26 +145,55 @@ export const KitchenView: React.FC = () => {
         </div>
       </header>
 
+      {shared.length > 0 && (
+        <div className="flex items-center gap-3 border-b border-stone-200 bg-white/70 px-3 py-2.5 sm:px-5">
+          <span className="flex shrink-0 items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-stone-500">
+            <Layers className="h-4 w-4 text-amber-600" /> Same item, many orders
+          </span>
+          <div className="flex min-w-0 gap-2.5 overflow-x-auto pb-0.5">
+            {shared.map((s) => (
+              <div key={s.name} className="flex shrink-0 items-center gap-2.5 rounded-2xl bg-white py-1.5 pl-1.5 pr-3 shadow-sm ring-1 ring-amber-200">
+                <img src={s.image} alt="" className="h-10 w-10 rounded-xl object-cover" />
+                <div className="leading-tight">
+                  <p className="text-sm font-bold text-stone-900">{s.name}</p>
+                  <p className="text-[11px] font-semibold text-stone-500">{s.tokens.map((t) => `#${t}`).join(' · ')}</p>
+                </div>
+                <span className="rounded-xl bg-stone-900 px-2.5 py-1 text-lg font-black leading-none text-amber-300">×{s.qty}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
       <main className="flex-1 min-h-0 overflow-x-auto p-3 sm:p-5">
         <div className="grid h-full min-w-[1200px] grid-cols-5 gap-3 sm:gap-4">
           {STAGES.map((stage) => {
-            const list = byStage[stage.status];
+            const cards = columns[stage.id];
+            const count = cards.reduce((n, c) => n + c.lines.length, 0);
             return (
-              <section key={stage.status} className="flex min-h-0 flex-col rounded-2xl bg-[#ebe2cf]/70 ring-1 ring-stone-200">
+              <section key={stage.id} className="flex min-h-0 flex-col rounded-2xl bg-[#ebe2cf]/70 ring-1 ring-stone-200">
                 <div className={`h-1.5 rounded-t-2xl ${stage.tone}`} />
                 <div className="flex items-center gap-2 px-4 py-3">
                   <span className="text-stone-600">{stage.icon}</span>
                   <h2 className="text-base font-bold text-stone-900">{stage.title}</h2>
-                  <span className={`ml-auto min-w-7 rounded-full px-2 py-0.5 text-center text-xs font-bold text-white ${stage.tone}`}>
-                    {list.length}
+                  <span className={`ml-auto min-w-7 rounded-full px-2 py-0.5 text-center text-xs font-bold text-white ${stage.tone}`} title="Items">
+                    {count}
                   </span>
                 </div>
-                <div className="flex-1 min-h-0 space-y-3 overflow-y-auto px-3 pb-3" style={{ maxHeight: 'calc(100vh - 170px)' }}>
-                  {list.length === 0 && (
-                    <p className="py-10 text-center text-sm text-stone-400">No orders</p>
-                  )}
-                  {list.map((order) => (
-                    <OrderCard key={order.id} order={order} stage={stage} onNext={() => moveOn(order)} />
+                <div className="flex-1 min-h-0 space-y-3 overflow-y-auto px-3 pb-3">
+                  {cards.length === 0 && <p className="py-10 text-center text-sm text-stone-400">No orders</p>}
+                  {cards.map((card) => (
+                    <OrderCard
+                      key={card.order.id}
+                      card={card}
+                      stage={stage}
+                      menuItems={menuItems}
+                      onItemClick={onItemClick}
+                      onAll={() => {
+                        const next = shift(stage.id, 1);
+                        if (next) setItemsStage(card.order.id, card.lines.map((l) => l.index), next);
+                      }}
+                    />
                   ))}
                 </div>
               </section>
@@ -118,57 +205,78 @@ export const KitchenView: React.FC = () => {
   );
 };
 
-const OrderCard: React.FC<{ order: Order; stage: Stage; onNext: () => void }> = ({ order, stage, onNext }) => {
-  const done = order.status === 'completed';
+const OrderCard: React.FC<{
+  card: Card;
+  stage: Stage;
+  menuItems: ReturnType<typeof useCafe>['menuItems'];
+  onItemClick: (e: React.MouseEvent, order: Order, index: number, stage: KitchenStage) => void;
+  onAll: () => void;
+}> = ({ card, stage, menuItems, onItemClick, onAll }) => {
+  const { order, lines } = card;
+  const closed = order.status === 'completed';
   const stamp =
-    order.status === 'preparing' ? order.preparingAt
-    : order.status === 'ready' ? order.readyAt
-    : order.status === 'served' ? order.servedAt
-    : order.status === 'completed' ? order.completedAt
+    stage.id === 'preparing' ? order.preparingAt
+    : stage.id === 'ready' ? order.readyAt
+    : stage.id === 'served' ? order.servedAt
+    : stage.id === 'completed' ? order.completedAt
     : order.createdAt;
+  const partOf = lines.length < order.items.length;
 
   return (
-    <article className={`rounded-2xl bg-white p-3.5 shadow-sm ring-1 ring-stone-200 ${done ? 'opacity-70' : ''}`}>
+    <article className={`rounded-2xl bg-white p-3 shadow-sm ring-1 ring-stone-200 ${closed ? 'opacity-70' : ''}`}>
       <div className="flex items-start gap-2">
-        <span className="rounded-xl bg-stone-900 px-2.5 py-1 text-lg font-black leading-none text-amber-300">
-          #{order.tokenNumber ?? order.orderNumber}
-        </span>
+        <span className="rounded-xl bg-stone-900 px-2.5 py-1 text-lg font-black leading-none text-amber-300">#{token(order)}</span>
         <div className="min-w-0">
           <p className="truncate text-sm font-bold text-stone-900">{order.tableNumber}</p>
           <p className="truncate text-xs text-stone-500">
             {order.customerName || order.waiterName}
+            {partOf && <span className="ml-1 font-semibold text-amber-700">· {lines.length} of {order.items.length} items</span>}
           </p>
         </div>
-        <span className="ml-auto flex shrink-0 items-center gap-1 text-xs font-semibold text-stone-500">
-          <Clock className="h-3.5 w-3.5" /> {stamp}
-        </span>
+        {stamp && (
+          <span className="ml-auto flex shrink-0 items-center gap-1 text-xs font-semibold text-stone-500">
+            <Clock className="h-3.5 w-3.5" /> {stamp}
+          </span>
+        )}
       </div>
 
-      <ul className="mt-3 space-y-1.5 border-t border-dashed border-stone-200 pt-3">
-        {order.items.map((item, i) => (
-          <li key={i} className="text-sm">
-            <div className="flex gap-2">
-              <span className="min-w-7 rounded-md bg-amber-100 px-1.5 text-center font-black text-amber-900">{item.quantity}×</span>
-              <span className="font-semibold text-stone-800">{item.name}</span>
-            </div>
-            {item.notes && <p className="ml-9 text-xs font-semibold text-orange-700">{item.notes}</p>}
+      <ul className="mt-2.5 space-y-1.5 border-t border-dashed border-stone-200 pt-2.5">
+        {lines.map(({ item, index }) => (
+          <li key={index}>
+            <button
+              type="button"
+              disabled={closed}
+              onClick={(e) => onItemClick(e, order, index, stage.id)}
+              onDoubleClick={(e) => onItemClick(e, order, index, stage.id)}
+              title={closed ? undefined : 'Click: next stage · Double click: back'}
+              className="flex w-full select-none items-center gap-2.5 rounded-xl p-1.5 text-left ring-1 ring-transparent transition hover:bg-amber-50 hover:ring-amber-200 active:scale-[0.98] disabled:cursor-default disabled:hover:bg-transparent disabled:hover:ring-transparent"
+            >
+              <img src={getOrderItemImage(item, menuItems)} alt="" className="h-11 w-11 shrink-0 rounded-lg object-cover" draggable={false} />
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-semibold leading-snug text-stone-800">{item.name}</span>
+                {item.notes && <span className="block text-xs font-semibold text-orange-700">{item.notes}</span>}
+              </span>
+              <span className="shrink-0 rounded-lg bg-amber-100 px-2 py-0.5 text-sm font-black text-amber-900">×{item.quantity}</span>
+            </button>
           </li>
         ))}
       </ul>
 
       {order.notes && (
-        <p className="mt-2.5 flex gap-1.5 rounded-lg bg-orange-50 px-2.5 py-1.5 text-xs font-semibold text-orange-800">
-          <StickyNote className="h-3.5 w-3.5 shrink-0 mt-0.5" /> {order.notes}
+        <p className="mt-2 flex gap-1.5 rounded-lg bg-orange-50 px-2.5 py-1.5 text-xs font-semibold text-orange-800">
+          <StickyNote className="mt-0.5 h-3.5 w-3.5 shrink-0" /> {order.notes}
         </p>
       )}
 
-      {stage.next && (
+      {stage.next && !closed && (
         <button
           type="button"
-          onClick={onNext}
-          className="kridha-gold mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-sm font-bold"
+          onClick={onAll}
+          className="kridha-gold mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-sm font-bold"
         >
-          {stage.next} <ArrowRight className="h-4 w-4" />
+          {stage.next}
+          {lines.length > 1 && <span className="font-semibold opacity-70">· all {lines.length}</span>}
+          <ArrowRight className="h-4 w-4" />
         </button>
       )}
     </article>

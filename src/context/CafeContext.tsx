@@ -28,6 +28,7 @@ import { useCustomerOrderStation } from '../hooks/useCustomerOrderStation';
 import { CUSTOMER_ORDERS, CustomerOrder } from '../services/customerOrders';
 import { saveNewOrder } from '../services/orderNumbers';
 import { saveVisit } from '../services/customerHistory';
+import { KitchenStage, itemStage, orderStatusFromItems, withStage } from '../utils/kitchenStages';
 
 
 interface CafeContextType {
@@ -59,8 +60,8 @@ interface CafeContextType {
   startPreparingOrder: (orderId: string) => void;
   markOrderReady: (orderId: string) => void;
   serveOrder: (orderId: string) => void;
-  /** Kitchen: the whole order has gone to the table. Nothing is paid or completed here. */
-  markOrderServed: (orderId: string) => void;
+  /** Kitchen: moves some items of an order to a stage; the order's status follows its items. */
+  setItemsStage: (orderId: string, itemIndexes: number[], stage: KitchenStage) => void;
   incrementItemPrepared: (orderId: string, itemIndex: number, amount?: number) => void;
   servePreparedItems: (orderId: string) => void;
   toggleItemServed: (orderId: string, itemIndex: number | number[]) => void;
@@ -788,21 +789,36 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
     else setCollectPaymentFor(orderId);
   };
 
-  const markOrderServed = (orderId: string) => {
+  const setItemsStage = (orderId: string, itemIndexes: number[], stage: KitchenStage) => {
     const existingOrder = orders.find(o => o.id === orderId);
-    if (!existingOrder) return;
+    if (!existingOrder || existingOrder.status === 'completed' || existingOrder.status === 'cancelled') return;
 
-    updateDoc(doc(db, 'orders', orderId), {
-      status: 'served',
-      servedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      items: existingOrder.items.map((item) => ({ ...item, served: true, servedCount: item.quantity })),
-    }).catch(console.error);
+    const items = existingOrder.items.map((item, i) => (itemIndexes.includes(i) ? withStage(item, stage) : item));
 
-    if (existingOrder.tableId) {
-      updateDoc(doc(db, 'tables', existingOrder.tableId), { status: 'served' }).catch(console.error);
+    // Every item complete: the order is completed (Cash / UPI is asked if it is not paid yet)
+    if (items.every((i) => itemStage(i, { ...existingOrder, items }) === 'completed')) {
+      updateDoc(doc(db, 'orders', orderId), { items }).catch(console.error);
+      if (existingOrder.paymentMethod) completeOrder(orderId, existingOrder.paymentMethod);
+      else setCollectPaymentFor(orderId);
+      return;
     }
 
-    addToast('Order marked as served', 'success');
+    const status = orderStatusFromItems(items, existingOrder);
+    const updates: Partial<Order> = { items };
+    if (status !== existingOrder.status) {
+      const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      updates.status = status;
+      if (status === 'preparing') updates.preparingAt = timeStr;
+      if (status === 'ready') updates.readyAt = timeStr;
+      if (status === 'served') updates.servedAt = timeStr;
+      if (existingOrder.tableId) {
+        updateDoc(doc(db, 'tables', existingOrder.tableId), { status: status === 'new' ? 'occupied' : status }).catch(console.error);
+      }
+      if (status === 'ready') {
+        addNotification(`${existingOrder.tableNumber} — Order ${existingOrder.orderNumber} is READY!`, 'waiter');
+      }
+    }
+    updateDoc(doc(db, 'orders', orderId), updates).catch(console.error);
   };
 
   const incrementItemPrepared = (orderId: string, itemIndex: number, amount: number = 1) => {
@@ -1270,7 +1286,7 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
         startPreparingOrder,
         markOrderReady,
         serveOrder,
-        markOrderServed,
+        setItemsStage,
         incrementItemPrepared,
         servePreparedItems,
         toggleItemServed,
