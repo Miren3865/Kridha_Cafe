@@ -138,6 +138,9 @@ type TableParts = {
   qrRing: THREE.Mesh;
   qrBadge: THREE.Sprite;
   qr?: QrMark;
+  /** The badge with the status written, and the small one (number and status dot) for a far view. */
+  labelFull?: THREE.Texture;
+  labelSmall?: THREE.Texture;
 };
 
 class Engine {
@@ -619,6 +622,38 @@ class Engine {
     this.dirty = true;
   }
 
+  private badge = 0.05;
+  /** Far view (zoomed out, or a small screen): badges show only the number and a status dot. */
+  private small = false;
+
+  private showLabel(p: TableParts) {
+    const m = p.label.material as THREE.SpriteMaterial;
+    const tex = (this.small ? p.labelSmall : p.labelFull) ?? p.labelFull ?? null;
+    if (m.map !== tex) {
+      m.map = tex;
+      m.needsUpdate = true;
+    }
+    p.label.scale.set(this.small ? this.badge : this.badge * 3, this.badge, 1);
+  }
+
+  /** Switches to the small badges when the café is drawn small, back when it is big again. */
+  private updateLabelSize() {
+    // how big the café is on screen: the box width in pixels, from the camera distance
+    const dist = this.camera.position.distanceTo(this.controls.target);
+    const h = this.el.clientHeight || 1;
+    const pxPerMetre = h / (2 * dist * Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2));
+    const boxPx = BOX_W * pxPerMetre;
+    // the closest tables (5 and 6) are about 13% of the box apart; the full badge is 3 badges wide.
+    // Small badges once full ones would touch (a little gap between the two so it does not flicker)
+    const badgePx = Math.min(54, Math.max(38, h / 14));
+    const need = badgePx * 22;
+    const small = this.small ? boxPx < need * 1.05 : boxPx < need * 0.95;
+    if (small === this.small) return;
+    this.small = small;
+    for (const p of this.parts.values()) this.showLabel(p);
+    this.dirty = true;
+  }
+
   /** Status colours, labels and chairs from the live tables. */
   setTables(tables: Table[]) {
     const byNumber = new Map(tables.map((t) => [t.number, t]));
@@ -638,11 +673,11 @@ class Engine {
       if (p.status !== status) {
         p.status = status;
         (p.halo.material as THREE.MeshBasicMaterial).color.set(STATUS[status].hex);
-        const old = (p.label.material as THREE.SpriteMaterial).map;
-        const tex = labelTexture(t.number, STATUS[status].label, STATUS[status].hex);
-        (p.label.material as THREE.SpriteMaterial).map = tex;
-        (p.label.material as THREE.SpriteMaterial).needsUpdate = true;
-        old?.dispose();
+        p.labelFull?.dispose();
+        p.labelSmall?.dispose();
+        p.labelFull = labelTexture(t.number, STATUS[status].label, STATUS[status].hex);
+        p.labelSmall = smallLabelTexture(t.number, STATUS[status].hex);
+        this.showLabel(p);
       }
     }
   }
@@ -675,8 +710,9 @@ class Engine {
     this.camera.updateProjectionMatrix();
     // table badges about 40px tall on any screen
     const badge = (Math.min(54, Math.max(38, h / 14)) / h) * 2 * Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2);
+    this.badge = badge;
     for (const p of this.parts.values()) {
-      p.label.scale.set(badge * 3, badge, 1);
+      this.showLabel(p);
       p.qrBadge.scale.set(badge * 2.4, badge * 0.8, 1);
     }
 
@@ -790,6 +826,7 @@ class Engine {
 
   private stepDive() {
     const d = this.dive!;
+    this.updateLabelSize();
     const t = THREE.MathUtils.clamp((performance.now() - d.t0) / d.ms, 0, 1);
     const e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; // ease in and out
     this.camera.position.lerpVectors(d.fromPos, d.toPos, e);
@@ -874,7 +911,10 @@ class Engine {
       } else p.top.position.y = goal;
     }
     const changed = this.controls.update();
-    if (changed || moving || this.dirty) this.keepInFrame();
+    if (changed || moving || this.dirty) {
+      this.keepInFrame();
+      this.updateLabelSize();
+    }
     if (!changed && !moving && !this.dirty) return;
     this.dirty = false;
     this.renderer.render(this.scene, this.camera);
@@ -922,7 +962,8 @@ class Engine {
     this.controls.dispose();
     for (const p of this.parts.values()) {
       const m = p.label.material as THREE.SpriteMaterial;
-      m.map?.dispose();
+      p.labelFull?.dispose();
+      p.labelSmall?.dispose();
       m.dispose();
       (p.qrBadge.material as THREE.SpriteMaterial).dispose();
     }
@@ -1052,6 +1093,38 @@ function qrBadgeTexture(text: string, live: boolean) {
 
 /** Set by the engine before the first texture is drawn. */
 let MAX_ANISO = 4;
+
+/** The small badge for a far view: the number in its dark disc, the status as a coloured dot. */
+function smallLabelTexture(number: string, hex: string) {
+  const [c, x] = canvas(320, 320);
+  x.scale(2, 2); // drawn at twice the size for sharp letters
+  x.shadowColor = 'rgba(20,35,28,0.35)';
+  x.shadowBlur = 10;
+  x.shadowOffsetY = 4;
+  x.fillStyle = '#14231c';
+  x.beginPath();
+  x.arc(80, 82, 62, 0, Math.PI * 2);
+  x.fill();
+  x.shadowColor = 'transparent';
+  x.strokeStyle = '#e6bd5e';
+  x.lineWidth = 4;
+  x.stroke();
+  x.fillStyle = '#e6bd5e';
+  x.font = `800 ${number.length > 1 ? 58 : 66}px Outfit, sans-serif`;
+  x.textAlign = 'center';
+  x.textBaseline = 'middle';
+  x.fillText(number, 80, 86);
+  // status dot, top right, with a white ring
+  x.fillStyle = '#ffffff';
+  x.beginPath();
+  x.arc(128, 34, 22, 0, Math.PI * 2);
+  x.fill();
+  x.fillStyle = hex;
+  x.beginPath();
+  x.arc(128, 34, 15, 0, Math.PI * 2);
+  x.fill();
+  return finish(c, true);
+}
 
 /** The badge above a table: its number and status. */
 function labelTexture(number: string, status: string, hex: string) {
