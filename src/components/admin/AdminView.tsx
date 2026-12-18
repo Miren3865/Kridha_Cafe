@@ -31,9 +31,11 @@ import {
   Menu as MenuIcon,
   X,
   LogOut,
+  ChefHat,
 } from 'lucide-react';
+import { KitchenBoard } from '../kitchen/KitchenView';
 
-const ADMIN_TABS = ['dashboard', 'pos', 'orders', 'sales', 'item-sales', 'expenses', 'menu', 'tables', 'users', 'reports', 'settings'] as const;
+const ADMIN_TABS = ['dashboard', 'pos', 'orders', 'kitchen', 'sales', 'item-sales', 'expenses', 'menu', 'tables', 'users', 'reports', 'settings'] as const;
 type AdminTab = (typeof ADMIN_TABS)[number];
 
 export const AdminView: React.FC = () => {
@@ -59,6 +61,7 @@ export const AdminView: React.FC = () => {
     { id: 'dashboard', label: 'Dashboard', icon: <LayoutDashboard className="w-[18px] h-[18px]" />, group: 'Service' },
     { id: 'pos', label: 'Counter POS', icon: <Monitor className="w-[18px] h-[18px]" />, group: 'Service', badge: counterActiveOrdersCount > 0 ? counterActiveOrdersCount : undefined },
     { id: 'orders', label: 'Orders', icon: <ClipboardList className="w-[18px] h-[18px]" />, group: 'Service', badge: activeOrdersCount > 0 ? activeOrdersCount : undefined },
+    { id: 'kitchen', label: 'Kitchen', icon: <ChefHat className="w-[18px] h-[18px]" />, group: 'Service' },
     { id: 'sales', label: 'Sales', icon: <TrendingUp className="w-[18px] h-[18px]" />, group: 'Money' },
     { id: 'item-sales', label: 'Item Sales', icon: <ShoppingBag className="w-[18px] h-[18px]" />, group: 'Money' },
     { id: 'expenses', label: 'Expenses', icon: <Receipt className="w-[18px] h-[18px]" />, group: 'Money' },
@@ -191,7 +194,7 @@ export const AdminView: React.FC = () => {
       {/* Main Content Area */}
       <main
         className={`flex-1 min-w-0 ${
-          activeTab === 'pos'
+          activeTab === 'pos' || activeTab === 'kitchen'
             ? 'p-0 flex flex-col h-[calc(100dvh-65px)] md:h-screen overflow-hidden bg-[#f6f1e6]'
             : 'px-3 py-4 sm:p-8 overflow-y-auto'
         }`}
@@ -270,6 +273,7 @@ export const AdminView: React.FC = () => {
           </div>
         )}
         {activeTab === 'orders' && <AdminOrders />}
+        {activeTab === 'kitchen' && <KitchenBoard inAdmin />}
         {activeTab === 'sales' && <AdminSales />}
         {activeTab === 'item-sales' && <AdminItemSales />}
         {activeTab === 'expenses' && <AdminExpenses />}

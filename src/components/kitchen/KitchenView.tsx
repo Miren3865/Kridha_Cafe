@@ -36,15 +36,9 @@ const token = (o: Order) => String(o.tokenNumber ?? o.orderNumber);
 const billNo = (o: Order) => o.billNumber ?? (Number(o.orderNumber) || 0);
 const shift = (s: KitchenStage, by: 1 | -1) => KITCHEN_STAGES[KITCHEN_STAGES.indexOf(s) + by] as KitchenStage | undefined;
 
-/** The kitchen screen: every item moves through the stages, one step at a time. */
-export const KitchenView: React.FC = () => {
-  const { currentUser, logout, orders, recentOrders, menuItems, setItemsStage } = useCafe();
-
-  const [now, setNow] = useState(() => new Date());
-  useEffect(() => {
-    const t = setInterval(() => setNow(new Date()), 30_000);
-    return () => clearInterval(t);
-  }, []);
+/** The board: every item moves through the stages, one step at a time. Also shown in admin. */
+export const KitchenBoard: React.FC<{ inAdmin?: boolean }> = ({ inAdmin }) => {
+  const { orders, recentOrders, menuItems, setItemsStage } = useCafe();
 
   const { columns, shared } = useMemo(() => {
     const today = getCalendarDate();
@@ -116,37 +110,32 @@ export const KitchenView: React.FC = () => {
   useEffect(() => () => clickTimers.current.forEach(clearTimeout), []);
 
   return (
-    <div className="kridha-page flex-1 flex flex-col h-screen min-h-0">
-      <header className="kridha-night flex items-center gap-3 px-4 py-3 sm:px-6 text-white shadow-lg">
-        <img src="/logo-round.png" alt="Kridha" className="h-10 w-10 rounded-full ring-2 ring-amber-400/50" />
-        <div className="min-w-0">
-          <h1 className="kridha-wordmark text-xl sm:text-2xl leading-none">Kridha</h1>
-          <p className="mt-1 flex items-center gap-1 text-[11px] font-bold tracking-[0.2em] text-amber-300/90 uppercase">
-            <ChefHat className="h-3.5 w-3.5" /> Kitchen
-          </p>
-        </div>
-        <span className="ml-4 hidden lg:flex items-center gap-1.5 text-xs text-white/60">
-          <MousePointerClick className="h-4 w-4 text-amber-300/80" />
-          Click an item: next stage · Double click: back
-        </span>
-        <div className="ml-auto flex items-center gap-3">
-          <span className="hidden sm:flex items-center gap-1.5 rounded-full bg-white/[0.07] px-3 py-1.5 text-sm font-semibold ring-1 ring-white/10">
-            <Clock className="h-4 w-4 text-amber-300" />
-            {now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+    <div className="flex-1 flex flex-col min-h-0">
+      {inAdmin && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 pt-4 sm:px-6 sm:pt-6">
+          <div className="flex items-center gap-3">
+            <span className="kridha-gold flex h-11 w-11 items-center justify-center rounded-2xl">
+              <ChefHat className="h-5 w-5" />
+            </span>
+            <div>
+              <h2 className="font-display text-2xl font-semibold leading-none text-stone-900">Kitchen display</h2>
+              <p className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
+                <span className="relative flex h-2 w-2">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-60" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+                </span>
+                Live · same screen as the kitchen
+              </p>
+            </div>
+          </div>
+          <span className="ml-auto flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-stone-500 ring-1 ring-stone-200">
+            <MousePointerClick className="h-4 w-4 text-amber-600" /> Click an item: next stage · Double click: back
           </span>
-          <span className="hidden md:block text-sm font-semibold text-white/80">{currentUser?.name}</span>
-          <button
-            type="button"
-            onClick={logout}
-            className="flex items-center gap-1.5 rounded-xl bg-white/[0.07] px-3 py-2 text-sm font-semibold ring-1 ring-white/10 hover:bg-white/15"
-          >
-            <LogOut className="h-4 w-4" /> <span className="hidden sm:inline">Logout</span>
-          </button>
         </div>
-      </header>
+      )}
 
       {shared.length > 0 && (
-        <div className="flex items-center gap-3 border-b border-stone-200 bg-white/70 px-3 py-2.5 sm:px-5">
+        <div className={`flex items-center gap-3 px-3 py-2.5 sm:px-5 ${inAdmin ? 'mx-4 mt-4 rounded-2xl bg-white/80 ring-1 ring-stone-200 sm:mx-6' : 'border-b border-stone-200 bg-white/70'}`}>
           <span className="flex shrink-0 items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-stone-500">
             <Layers className="h-4 w-4 text-amber-600" /> Same item, many orders
           </span>
@@ -156,7 +145,7 @@ export const KitchenView: React.FC = () => {
                 <img src={s.image} alt="" className="h-10 w-10 rounded-xl object-cover" />
                 <div className="leading-tight">
                   <p className="text-sm font-bold text-stone-900">{s.name}</p>
-                  <p className="text-[11px] font-semibold text-stone-500">{s.tokens.map((t) => `#${t}`).join(' · ')}</p>
+                  <p className="text-[11px] font-semibold text-stone-500">Token {s.tokens.join(', ')}</p>
                 </div>
                 <span className="rounded-xl bg-stone-900 px-2.5 py-1 text-lg font-black leading-none text-amber-300">×{s.qty}</span>
               </div>
@@ -165,8 +154,8 @@ export const KitchenView: React.FC = () => {
         </div>
       )}
 
-      <main className="flex-1 min-h-0 overflow-x-auto p-3 sm:p-5">
-        <div className="grid h-full min-w-[1200px] grid-cols-5 gap-3 sm:gap-4">
+      <div className={`flex-1 min-h-0 overflow-x-auto overflow-y-hidden p-3 ${inAdmin ? 'sm:px-6 sm:pb-6 sm:pt-4' : 'sm:p-5'}`}>
+        <div className="grid h-full min-w-[1200px] grid-cols-5 grid-rows-[minmax(0,1fr)] gap-3 sm:gap-4">
           {STAGES.map((stage) => {
             const cards = columns[stage.id];
             const count = cards.reduce((n, c) => n + c.lines.length, 0);
@@ -200,7 +189,7 @@ export const KitchenView: React.FC = () => {
             );
           })}
         </div>
-      </main>
+      </div>
     </div>
   );
 };
@@ -224,20 +213,24 @@ const OrderCard: React.FC<{
 
   return (
     <article className={`rounded-2xl bg-white p-3 shadow-sm ring-1 ring-stone-200 ${closed ? 'opacity-70' : ''}`}>
-      <div className="flex items-start gap-2">
-        <span className="rounded-xl bg-stone-900 px-2.5 py-1 text-lg font-black leading-none text-amber-300">#{token(order)}</span>
-        <div className="min-w-0">
-          <p className="truncate text-sm font-bold text-stone-900">{order.tableNumber}</p>
-          <p className="truncate text-xs text-stone-500">
-            {order.customerName || order.waiterName}
-            {partOf && <span className="ml-1 font-semibold text-amber-700">· {lines.length} of {order.items.length} items</span>}
-          </p>
-        </div>
+      {/* two rows, so it stays readable in a narrow column too */}
+      <div className="flex items-center gap-2">
+        <span className="flex shrink-0 items-baseline gap-1 rounded-xl bg-stone-900 px-2.5 py-1.5 leading-none text-amber-300">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-amber-200/70">Token</span>
+          <span className="text-lg font-black">{token(order)}</span>
+        </span>
         {stamp && (
           <span className="ml-auto flex shrink-0 items-center gap-1 text-xs font-semibold text-stone-500">
             <Clock className="h-3.5 w-3.5" /> {stamp}
           </span>
         )}
+      </div>
+      <div className="mt-2 min-w-0">
+        <p className="truncate text-sm font-bold text-stone-900">{order.tableNumber}</p>
+        <p className="truncate text-xs text-stone-500">
+          {order.customerName || order.waiterName}
+          {partOf && <span className="ml-1 font-semibold text-amber-700">· {lines.length} of {order.items.length} items</span>}
+        </p>
       </div>
 
       <ul className="mt-2.5 space-y-1.5 border-t border-dashed border-stone-200 pt-2.5">
@@ -272,13 +265,58 @@ const OrderCard: React.FC<{
         <button
           type="button"
           onClick={onAll}
-          className="kridha-gold mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-sm font-bold"
+          className="kridha-gold mt-2.5 flex w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-sm font-bold"
         >
           {stage.next}
-          {lines.length > 1 && <span className="font-semibold opacity-70">· all {lines.length}</span>}
+          {lines.length > 1 && <span className="rounded-md bg-stone-900/10 px-1.5 text-xs font-bold">{lines.length}</span>}
           <ArrowRight className="h-4 w-4" />
         </button>
       )}
     </article>
+  );
+};
+
+/** The kitchen user's screen. */
+export const KitchenView: React.FC = () => {
+  const { currentUser, logout } = useCafe();
+
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const t = setInterval(() => setNow(new Date()), 30_000);
+    return () => clearInterval(t);
+  }, []);
+
+  return (
+    // exactly one screen tall: the stage headers stay, only the cards scroll
+    <div className="kridha-page flex-none flex flex-col h-dvh min-h-0 overflow-hidden">
+      <header className="kridha-night flex items-center gap-3 px-4 py-3 sm:px-6 text-white shadow-lg">
+        <img src="/logo-round.png" alt="Kridha" className="h-10 w-10 rounded-full ring-2 ring-amber-400/50" />
+        <div className="min-w-0">
+          <h1 className="kridha-wordmark text-xl sm:text-2xl leading-none">Kridha</h1>
+          <p className="mt-1 flex items-center gap-1 text-[11px] font-bold tracking-[0.2em] text-amber-300/90 uppercase">
+            <ChefHat className="h-3.5 w-3.5" /> Kitchen
+          </p>
+        </div>
+        <span className="ml-4 hidden lg:flex items-center gap-1.5 text-xs text-white/60">
+          <MousePointerClick className="h-4 w-4 text-amber-300/80" />
+          Click an item: next stage · Double click: back
+        </span>
+        <div className="ml-auto flex items-center gap-3">
+          <span className="hidden sm:flex items-center gap-1.5 rounded-full bg-white/[0.07] px-3 py-1.5 text-sm font-semibold ring-1 ring-white/10">
+            <Clock className="h-4 w-4 text-amber-300" />
+            {now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+          </span>
+          <span className="hidden md:block text-sm font-semibold text-white/80">{currentUser?.name}</span>
+          <button
+            type="button"
+            onClick={logout}
+            className="flex items-center gap-1.5 rounded-xl bg-white/[0.07] px-3 py-2 text-sm font-semibold ring-1 ring-white/10 hover:bg-white/15"
+          >
+            <LogOut className="h-4 w-4" /> <span className="hidden sm:inline">Logout</span>
+          </button>
+        </div>
+      </header>
+      <KitchenBoard />
+    </div>
   );
 };
