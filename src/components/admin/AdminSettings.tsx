@@ -18,6 +18,7 @@ import { INITIAL_MENU } from '../../data/initialData';
 import { sendTestPrintBoth, checkLocalDualPrinterService } from '../../utils/printerService';
 import { OnlinePaymentSettings } from './OnlinePaymentSettings';
 import { ImageUploadButton } from '../common/ImageUploadButton';
+import { SoundToggle } from '../common/SoundToggle';
 
 export const AdminSettings: React.FC = () => {
   const { resetDemoData, showConfirm, settings, updateSettings, isAutoPrintStation, toggleAutoPrintStation, addToast } = useCafe();
@@ -119,6 +120,8 @@ export const AdminSettings: React.FC = () => {
         <h2 className="text-xl font-extrabold text-stone-900 tracking-tight">SETTINGS & PREFERENCES</h2>
         <p className="text-xs text-stone-500 mt-0.5">Café profile, localized currency, and TVS kitchen receipt printer configuration</p>
       </div>
+
+      <SoundToggle />
 
       {/* Café Profile Card */}
       <div className="bg-white border border-stone-200/90 rounded-2xl p-5 shadow-xs space-y-4">

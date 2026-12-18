@@ -4,6 +4,8 @@ import { auth } from '../firebase';
 import { ConfirmModal } from '../components/common/ConfirmModal';
 import { CollectPaymentModal } from '../components/common/CollectPaymentModal';
 import { ToastContainer } from '../components/common/ToastContainer';
+import { ToastKind, toastStore } from '../utils/toastStore';
+import { playSound } from '../utils/uiSounds';
 import {
   UserRole,
   User,
@@ -90,7 +92,8 @@ interface CafeContextType {
   // Notification
   dismissNotification: (id: string) => void;
   clearAllNotifications: () => void;
-  addToast: (message: string, type?: 'success' | 'error' | 'info') => void;
+  /** A message with its sound. 'delete' for anything removed or cancelled. */
+  addToast: (message: string, type?: ToastKind) => void;
   showConfirm: (
     title: string,
     message: string,
@@ -154,7 +157,14 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const [orders, setOrders] = useState<Order[]>([]);
   const [expenses, setExpenses] = useState<Expense[]>([]);
-  const [notifications, setNotifications] = useState<CafeNotification[]>([]);
+  // Not shown on any screen: kept in a ref so adding one does not redraw the whole app
+  const notificationsRef = useRef<CafeNotification[]>([]);
+  const notifications = notificationsRef.current;
+  /** A save to the database failed: say so instead of failing silently. */
+  const saveFailed = (err: unknown) => {
+    console.error(err);
+    toastStore.push('Could not save. Check the internet and try again.', 'error');
+  };
   const [settings, setSettings] = useState<CafeSettings>({
     cafeName: 'KRIDHA EMPIRE LLP',
     cafeAddress: '51/54, Dharmanandan Farm, Dabholi Char Rasta, Ved Road, Surat',
@@ -181,7 +191,6 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
     onConfirm: () => void;
   } | null>(null);
 
-  const [toasts, setToasts] = useState<{ id: string; message: string; type: 'success' | 'error' | 'info' }[]>([]);
 
   const isRemoteUpdate = useRef(false);
   const recentShiftOrdersRef = useRef<Order[]>([]);
@@ -247,7 +256,7 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (!order.qrRequestId || change.type === 'added') return;
       updateDoc(doc(db, CUSTOMER_ORDERS, order.qrRequestId), {
         orderStatus: change.type === 'removed' ? 'cancelled' : order.status,
-      }).catch(console.error);
+      }).catch(saveFailed);
     });
   };
 
@@ -288,7 +297,7 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setTables(INITIAL_TABLES.map((t) => remote.get(t.id) ?? t));
       if (!snap.metadata.fromCache) {
         INITIAL_TABLES.filter((t) => !remote.has(t.id)).forEach((t) => {
-          setDoc(doc(db, 'tables', t.id), t).catch(console.error);
+          setDoc(doc(db, 'tables', t.id), t).catch(saveFailed);
         });
       }
       setIsSyncing(false);
@@ -351,7 +360,7 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
         });
       } else {
         // Create initial settings document if it doesn't exist
-        setDoc(doc(db, 'settings', 'cafeProfile'), settings).catch(console.error);
+        setDoc(doc(db, 'settings', 'cafeProfile'), settings).catch(saveFailed);
       }
     });
     unsubs.push(unsubSettings);
@@ -408,9 +417,9 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 currentOrderId: null,
                 activeWaiterId: null,
                 activeWaiterName: null
-              }).catch(console.error);
+              }).catch(saveFailed);
             }
-          }).catch(console.error);
+          }).catch(saveFailed);
         }
       });
     }, 5000);
@@ -429,16 +438,10 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
       read: false,
     };
     // Kept in local memory only (not stored in Firestore)
-    setNotifications((prev) => [newNotif, ...prev].slice(0, 50));
+    notificationsRef.current = [newNotif, ...notificationsRef.current].slice(0, 50);
   };
 
-  const addToast = (message: string, type: 'success' | 'error' | 'info' = 'success') => {
-    const id = `toast-${Date.now()}-${Math.random()}`;
-    setToasts((prev) => [...prev, { id, message, type }]);
-    setTimeout(() => {
-      setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, 4000);
-  };
+  const addToast = (message: string, type: ToastKind = 'success') => toastStore.push(message, type);
 
   // Kitchen Auto-Print Station Mode
   const [isAutoPrintStation, setIsAutoPrintStation] = useState<boolean>(() => {
@@ -564,7 +567,7 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setIsLoggedIn(false);
         setCurrentUser(null);
         addToast('You have successfully logged out', 'info');
-      }).catch(console.error);
+      }).catch(saveFailed);
     });
   };
 
@@ -642,7 +645,7 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
       currentOrderId: newOrder.id,
       activeWaiterId: newOrder.waiterId,
       activeWaiterName: newOrder.waiterName,
-    }).catch(console.error);
+    }).catch(saveFailed);
 
     // Notify Waiter / Staff
     addNotification(`New order ${newOrder.orderNumber} placed for ${tableNumStr}`, 'waiter');
@@ -717,11 +720,11 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
       updates.paymentMethod = paymentMethod;
     }
 
-    updateDoc(doc(db, 'orders', orderId), updates).catch(console.error);
+    updateDoc(doc(db, 'orders', orderId), updates).catch(saveFailed);
 
     if (updatedTableId) {
       const tableStatus = nextStatus === 'new' ? 'occupied' : nextStatus;
-      updateDoc(doc(db, 'tables', updatedTableId), { status: tableStatus }).catch(console.error);
+      updateDoc(doc(db, 'tables', updatedTableId), { status: tableStatus }).catch(saveFailed);
     }
 
     // Notify Waiter / Staff
@@ -739,11 +742,11 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
     updateDoc(doc(db, 'orders', orderId), {
       status: 'preparing',
       preparingAt: timeStr,
-    }).catch(console.error);
+    }).catch(saveFailed);
 
     if (updatedTableId) {
       // Write to Firebase so all clients (waiter) see the updated table status
-      updateDoc(doc(db, 'tables', updatedTableId), { status: 'preparing' }).catch(console.error);
+      updateDoc(doc(db, 'tables', updatedTableId), { status: 'preparing' }).catch(saveFailed);
     }
 
     addToast('Started preparing order', 'info');
@@ -764,10 +767,10 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
       status: 'ready',
       readyAt: timeStr,
       items: updatedItems,
-    }).catch(console.error);
+    }).catch(saveFailed);
 
     if (updatedTableId) {
-      updateDoc(doc(db, 'tables', updatedTableId), { status: 'ready' }).catch(console.error);
+      updateDoc(doc(db, 'tables', updatedTableId), { status: 'ready' }).catch(saveFailed);
     }
 
     // High priority notification to Waiter
@@ -794,10 +797,12 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (!existingOrder || existingOrder.status === 'completed' || existingOrder.status === 'cancelled') return;
 
     const items = existingOrder.items.map((item, i) => (itemIndexes.includes(i) ? withStage(item, stage) : item));
+    playSound('tick');
+    const tokenName = `Token ${existingOrder.tokenNumber ?? existingOrder.orderNumber}`;
 
     // Every item complete: the order is completed (Cash / UPI is asked if it is not paid yet)
     if (items.every((i) => itemStage(i, { ...existingOrder, items }) === 'completed')) {
-      updateDoc(doc(db, 'orders', orderId), { items }).catch(console.error);
+      updateDoc(doc(db, 'orders', orderId), { items }).catch(saveFailed);
       if (existingOrder.paymentMethod) completeOrder(orderId, existingOrder.paymentMethod);
       else setCollectPaymentFor(orderId);
       return;
@@ -812,13 +817,15 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (status === 'ready') updates.readyAt = timeStr;
       if (status === 'served') updates.servedAt = timeStr;
       if (existingOrder.tableId) {
-        updateDoc(doc(db, 'tables', existingOrder.tableId), { status: status === 'new' ? 'occupied' : status }).catch(console.error);
+        updateDoc(doc(db, 'tables', existingOrder.tableId), { status: status === 'new' ? 'occupied' : status }).catch(saveFailed);
       }
       if (status === 'ready') {
         addNotification(`${existingOrder.tableNumber} — Order ${existingOrder.orderNumber} is READY!`, 'waiter');
+        addToast(`${tokenName} (${existingOrder.tableNumber}) is ready to serve`, 'success');
       }
+      if (status === 'served') addToast(`${tokenName} (${existingOrder.tableNumber}) served`, 'success');
     }
-    updateDoc(doc(db, 'orders', orderId), updates).catch(console.error);
+    updateDoc(doc(db, 'orders', orderId), updates).catch(saveFailed);
   };
 
   const incrementItemPrepared = (orderId: string, itemIndex: number, amount: number = 1) => {
@@ -849,16 +856,16 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
         items: updatedItems,
         status: 'ready',
         readyAt: timeStr,
-      }).catch(console.error);
+      }).catch(saveFailed);
 
       if (updatedTableId) {
-        updateDoc(doc(db, 'tables', updatedTableId), { status: 'ready' }).catch(console.error);
+        updateDoc(doc(db, 'tables', updatedTableId), { status: 'ready' }).catch(saveFailed);
       }
 
       addNotification(`${tableNum} — Order ${ordNum} is READY!`, 'waiter');
       addToast('All items prepared! Order marked as ready.', 'success');
     } else {
-      updateDoc(doc(db, 'orders', orderId), { items: updatedItems }).catch(console.error);
+      updateDoc(doc(db, 'orders', orderId), { items: updatedItems }).catch(saveFailed);
     }
   };
 
@@ -882,7 +889,7 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } else {
       updateDoc(doc(db, 'orders', orderId), {
         items: updatedItems,
-      }).catch(console.error);
+      }).catch(saveFailed);
     }
   };
 
@@ -915,7 +922,7 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
         nextStatus = 'served';
         servedAt = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
         if (existingOrder.tableId) {
-          updateDoc(doc(db, 'tables', existingOrder.tableId), { status: 'served' }).catch(console.error);
+          updateDoc(doc(db, 'tables', existingOrder.tableId), { status: 'served' }).catch(saveFailed);
         }
         addToast('All items served! Order marked as served.', 'success');
       } else {
@@ -926,7 +933,7 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
         items: updatedItems,
         status: nextStatus,
         ...(servedAt ? { servedAt } : {})
-      }).catch(console.error);
+      }).catch(saveFailed);
     }
   };
 
@@ -961,9 +968,9 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
           items: updatedItems,
           subtotal: newSubtotal,
           total: newSubtotal + (existingOrder.tax || 0),
-        }).catch(console.error);
+        }).catch(saveFailed);
 
-        addToast(`Removed ${quantityToRemove} × ${targetItem.name}`, 'info');
+        addToast(`Removed ${quantityToRemove} × ${targetItem.name}`, 'delete');
         return;
       }
     }
@@ -989,8 +996,8 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
       items: updatedItems,
       subtotal: newSubtotal,
       total: newSubtotal + existingOrder.tax
-    }).catch(console.error);
-    addToast('Item removed from order', 'info');
+    }).catch(saveFailed);
+    addToast('Item removed from order', 'delete');
   };
 
   const completeOrder = (orderId: string, paymentMethod: PaymentMethod) => {
@@ -1004,7 +1011,7 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
       paymentMethod,
       completedAt: timeStr,
       items: completedOrder.items.map(item => ({ ...item, served: true })),
-    }).catch(console.error);
+    }).catch(saveFailed);
 
     // Free Table (only if no other active orders remain)
     getDocs(query(
@@ -1019,16 +1026,16 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
           currentOrderId: null,
           activeWaiterId: null,
           activeWaiterName: null,
-        }).catch(console.error);
+        }).catch(saveFailed);
       } else {
         const nextActive = activeDocs[0].data();
         updateDoc(doc(db, 'tables', completedOrder.tableId), {
           currentOrderId: activeDocs[0].id,
           activeWaiterId: nextActive.waiterId,
           activeWaiterName: nextActive.waiterName,
-        }).catch(console.error);
+        }).catch(saveFailed);
       }
-    }).catch(console.error);
+    }).catch(saveFailed);
 
     addNotification(
       `Order ${completedOrder.orderNumber} completed (₹${completedOrder.total} via ${paymentMethod.toUpperCase()})`,
@@ -1044,7 +1051,7 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
     updateDoc(doc(db, 'orders', orderId), {
       status: 'cancelled',
       cancelledAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-    }).catch(console.error);
+    }).catch(saveFailed);
 
     if (ord.tableId) {
       getDocs(query(
@@ -1059,19 +1066,19 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
             currentOrderId: null,
             activeWaiterId: null,
             activeWaiterName: null
-          }).catch(console.error);
+          }).catch(saveFailed);
         } else {
           const nextActive = activeDocs[0].data();
           updateDoc(doc(db, 'tables', ord.tableId), {
             currentOrderId: activeDocs[0].id,
             activeWaiterId: nextActive.waiterId,
             activeWaiterName: nextActive.waiterName,
-          }).catch(console.error);
+          }).catch(saveFailed);
         }
-      }).catch(console.error);
+      }).catch(saveFailed);
     }
     addNotification(`Order ${ord.orderNumber} was cancelled`, 'all');
-    addToast('Order cancelled successfully', 'error');
+    addToast('Order cancelled', 'delete');
   };
 
   // Expenses
@@ -1080,7 +1087,7 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
       ...exp,
       id: `exp-${Date.now()}`,
     };
-    setDoc(doc(db, 'expenses', newExp.id), newExp).catch(console.error);
+    setDoc(doc(db, 'expenses', newExp.id), newExp).catch(saveFailed);
     addNotification(`New expense added: ${newExp.name} (₹${newExp.amount})`, 'admin');
     addToast(`Expense added successfully`);
   };
@@ -1092,7 +1099,7 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
       id: `m-${Date.now()}`,
       image: item.image || getCategoryImageUrl(item.category),
     };
-    setDoc(doc(db, 'menuItems', newItem.id), newItem).catch(console.error);
+    setDoc(doc(db, 'menuItems', newItem.id), newItem).catch(saveFailed);
     addNotification(`Menu item added: ${newItem.name} (₹${newItem.price})`, 'admin');
     addToast('Menu item added successfully!');
   };
@@ -1102,16 +1109,16 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (updates.category && !updates.image) {
       enrichedUpdates.image = getCategoryImageUrl(updates.category);
     }
-    updateDoc(doc(db, 'menuItems', id), enrichedUpdates).catch(console.error);
-    addToast('Menu item updated');
+    updateDoc(doc(db, 'menuItems', id), enrichedUpdates).catch(saveFailed);
+    const name = updates.name || menuItems.find((m) => m.id === id)?.name;
+    addToast(name ? `${name} updated` : 'Menu item updated');
   };
 
   const toggleMenuItemAvailability = (id: string) => {
     const target = menuItems.find(m => m.id === id);
-    if (target) {
-      updateDoc(doc(db, 'menuItems', id), { available: !target.available }).catch(console.error);
-    }
-    addToast('Availability toggled', 'info');
+    if (!target) return;
+    updateDoc(doc(db, 'menuItems', id), { available: !target.available }).catch(saveFailed);
+    addToast(`${target.name} is ${target.available ? 'switched off' : 'available again'}`, target.available ? 'info' : 'success');
   };
 
   // Table Management
@@ -1120,7 +1127,7 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
       ...tbl,
       id: `tbl-${Date.now()}`,
     };
-    setDoc(doc(db, 'tables', newTable.id), newTable).catch(console.error);
+    setDoc(doc(db, 'tables', newTable.id), newTable).catch(saveFailed);
     addToast('Table added successfully!');
   };
 
@@ -1178,7 +1185,7 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const target = users.find(u => u.id === id);
     if (target) {
       const newStatus = target.status === 'active' ? 'inactive' : 'active';
-      updateDoc(doc(db, 'users', id), { status: newStatus }).catch(console.error);
+      updateDoc(doc(db, 'users', id), { status: newStatus }).catch(saveFailed);
       addToast(`${target.name} marked as ${newStatus}`, newStatus === 'active' ? 'success' : 'info');
     }
   };
@@ -1203,7 +1210,7 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const deleteUser = async (id: string) => {
     try {
       await deleteDoc(doc(db, 'users', id));
-      addToast(`User deleted successfully!`, 'success');
+      addToast('User deleted', 'delete');
     } catch (err: any) {
       console.error(err);
       addToast(`Failed to delete user: ${err.message}`, 'error');
@@ -1212,11 +1219,11 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Notifications
   const dismissNotification = (id: string) => {
-    setNotifications((prev) => prev.filter((n) => n.id !== id));
+    notificationsRef.current = notificationsRef.current.filter((n) => n.id !== id);
   };
 
   const clearAllNotifications = () => {
-    setNotifications([]);
+    notificationsRef.current = [];
   };
 
   const showConfirm = (
@@ -1246,7 +1253,7 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
         await Promise.all(deletePromises);
       }
 
-      addToast('Orders and expenses have been cleared!', 'success');
+      addToast('Orders and expenses have been cleared', 'delete');
     } catch (err) {
       console.error('Error clearing data:', err);
       addToast('Failed to clear data.', 'error');
@@ -1254,7 +1261,7 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const updateSettings = (updates: Partial<CafeSettings>) => {
-    updateDoc(doc(db, 'settings', 'cafeProfile'), updates).catch(console.error);
+    updateDoc(doc(db, 'settings', 'cafeProfile'), updates).catch(saveFailed);
     addToast('Settings saved successfully!', 'success');
   };
 
@@ -1339,7 +1346,7 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
           onCancel={() => setCollectPaymentFor(null)}
         />
       )}
-      <ToastContainer toasts={toasts} removeToast={(id) => setToasts(prev => prev.filter(t => t.id !== id))} />
+      <ToastContainer />
     </CafeContext.Provider>
   );
 };

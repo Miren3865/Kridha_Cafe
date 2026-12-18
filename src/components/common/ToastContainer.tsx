@@ -1,51 +1,48 @@
-import React from 'react';
-import { CheckCircle2, AlertCircle, Info, X } from 'lucide-react';
+import React, { useSyncExternalStore } from 'react';
+import { AlertCircle, CheckCircle2, Info, Trash2, X } from 'lucide-react';
+import { TOAST_MS, ToastKind, toastStore } from '../../utils/toastStore';
 
-interface ToastMessage {
-  id: string;
-  message: string;
-  type: 'success' | 'error' | 'info';
-}
+const LOOK: Record<ToastKind, { title: string; icon: React.ElementType; chip: string; bar: string }> = {
+  success: { title: 'Done', icon: CheckCircle2, chip: 'bg-emerald-100 text-emerald-700', bar: 'bg-emerald-500' },
+  delete: { title: 'Removed', icon: Trash2, chip: 'bg-rose-100 text-rose-700', bar: 'bg-rose-500' },
+  error: { title: 'Something went wrong', icon: AlertCircle, chip: 'bg-rose-100 text-rose-700', bar: 'bg-rose-500' },
+  info: { title: 'Note', icon: Info, chip: 'bg-amber-100 text-amber-800', bar: 'bg-amber-500' },
+};
 
-interface ToastContainerProps {
-  toasts: ToastMessage[];
-  removeToast: (id: string) => void;
-}
+/** The toast list, top right. It follows the toast store on its own. */
+export const ToastContainer: React.FC = () => {
+  const toasts = useSyncExternalStore(toastStore.subscribe, toastStore.get, toastStore.get);
 
-export const ToastContainer: React.FC<ToastContainerProps> = ({ toasts, removeToast }) => {
   return (
-    <div className="fixed top-4 right-4 z-[200] flex flex-col space-y-2 pointer-events-none">
+    <div className="pointer-events-none fixed right-4 top-4 z-[200] flex w-[min(380px,calc(100vw-2rem))] flex-col gap-2">
       {toasts.map((toast) => {
-        let bgColor = 'bg-amber-50/95 border border-amber-200/80 shadow-lg shadow-amber-500/10';
-        let textColor = 'text-amber-950';
-        let Icon = Info;
-        let iconColor = 'text-amber-600';
-
-        if (toast.type === 'success') {
-          bgColor = 'bg-emerald-50/95 border border-emerald-200/80 shadow-lg shadow-emerald-500/10';
-          textColor = 'text-emerald-900';
-          Icon = CheckCircle2;
-          iconColor = 'text-emerald-600';
-        } else if (toast.type === 'error') {
-          bgColor = 'bg-rose-50/95 border border-rose-200/80 shadow-lg shadow-rose-500/10';
-          textColor = 'text-rose-900';
-          Icon = AlertCircle;
-          iconColor = 'text-rose-600';
-        }
-
+        const look = LOOK[toast.type] ?? LOOK.info;
+        const Icon = look.icon;
         return (
           <div
             key={toast.id}
-            className={`pointer-events-auto relative flex items-center space-x-3 px-4 py-3 rounded-2xl backdrop-blur-md animate-slide-in-right card-interactive ${bgColor} ${textColor}`}
+            role={toast.type === 'error' ? 'alert' : 'status'}
+            className="toast-in pointer-events-auto relative overflow-hidden rounded-2xl bg-white py-3 pl-3 pr-10 shadow-[0_18px_40px_-18px_rgba(20,35,28,0.45)] ring-1 ring-stone-200"
           >
-            <Icon className={`w-5 h-5 flex-shrink-0 ${iconColor} animate-float-subtle`} />
-            <p className="text-sm font-black tracking-wide pr-6">{toast.message}</p>
+            <div className="flex items-start gap-3">
+              <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${look.chip}`}>
+                <Icon className="h-[18px] w-[18px]" />
+              </span>
+              <div className="min-w-0 pt-0.5">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-stone-400">{look.title}</p>
+                <p className="text-sm font-bold leading-snug text-stone-900">{toast.message}</p>
+              </div>
+            </div>
             <button
-              onClick={() => removeToast(toast.id)}
-              className="p-1.5 hover:bg-black/5 active:scale-90 rounded-xl transition-all absolute right-2 text-stone-400 hover:text-stone-700"
+              type="button"
+              onClick={() => toastStore.remove(toast.id)}
+              aria-label="Close"
+              className="absolute right-2 top-2 rounded-lg p-1.5 text-stone-400 transition-colors hover:bg-stone-100 hover:text-stone-700"
             >
-              <X className="w-4 h-4" />
+              <X className="h-4 w-4" />
             </button>
+            {/* time left */}
+            <span className={`toast-bar absolute bottom-0 left-0 h-[3px] w-full origin-left ${look.bar}`} style={{ animationDuration: `${TOAST_MS}ms` }} />
           </div>
         );
       })}

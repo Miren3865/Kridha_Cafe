@@ -3,6 +3,7 @@ import { CafeLogo } from '../common/CafeLogo';
 import { useCafe } from '../../context/CafeContext';
 import { LogOut, Home, ClipboardList, Grid, User } from 'lucide-react';
 import { useModalClose } from '../../hooks/useModalClose';
+import { SoundToggle } from '../common/SoundToggle';
 
 export type CounterTab = 'home' | 'orders' | 'tables' | 'profile';
 
@@ -132,6 +133,7 @@ export const WaiterHeader: React.FC<WaiterHeaderProps> = ({
               <p className="text-[10px] text-stone-500 truncate">{currentUser?.email || 'waiter@brewandbite.com'}</p>
             </div>
             <div className="p-1.5">
+              <SoundToggle compact />
               <button
                 onClick={() => {
                   setIsAvatarMenuOpen(false);
