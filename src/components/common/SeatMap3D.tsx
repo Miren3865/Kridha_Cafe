@@ -20,13 +20,15 @@ const STATUS: Record<TableStatus, { hex: string; label: string }> = {
   served: { hex: '#a855f7', label: 'Served' },
 };
 
-/** Floor-plan units to metres. */
-const S = 0.016;
+/** Floor-plan units to metres: wide enough that chairs of tables side by side never touch. */
+const S = 0.02;
 const centre = (r: Rect) => ({ x: (r.x + r.w / 2 - FLOOR.w / 2) * S, z: (r.y + r.h / 2 - FLOOR.h / 2) * S });
 
-const HOME = new THREE.Vector3(0, 13.5, 14.5);
-const TOP = new THREE.Vector3(0, 21, 0.01);
-const TARGET = new THREE.Vector3(0, 0, -0.3);
+/** The glass box: the café floor and the walls round it. */
+const BOX_W = FLOOR.w * S + 1.2;
+const BOX_D = FLOOR.h * S + 1.2;
+const WALL_H = 1.35;
+const TARGET = new THREE.Vector3(0, 0, 0);
 
 type Props = { tables: Table[]; onTableClick?: (t: Table) => void; interactive?: boolean };
 
@@ -76,14 +78,14 @@ export default function SeatMap3D({ tables, onTableClick, interactive = true }: 
         <div className="pointer-events-auto flex gap-1.5">
           <button
             type="button"
-            onClick={() => engineRef.current?.fly(TOP)}
+            onClick={() => engineRef.current?.fly('top')}
             className="flex items-center gap-1.5 rounded-full bg-white/85 px-3 py-1.5 text-[11px] font-bold text-stone-700 shadow-sm ring-1 ring-stone-200 backdrop-blur hover:bg-white"
           >
             <MapIcon className="h-3.5 w-3.5 text-amber-700" /> Top
           </button>
           <button
             type="button"
-            onClick={() => engineRef.current?.fly(HOME)}
+            onClick={() => engineRef.current?.fly('home')}
             className="flex items-center gap-1.5 rounded-full bg-white/85 px-3 py-1.5 text-[11px] font-bold text-stone-700 shadow-sm ring-1 ring-stone-200 backdrop-blur hover:bg-white"
           >
             <Eye className="h-3.5 w-3.5 text-amber-700" /> 3D
@@ -122,36 +124,47 @@ class Engine {
   private down: { x: number; y: number } | null = null;
   private ray = new THREE.Raycaster();
   private mats: Record<string, THREE.Material> = {};
+  /** Where the camera sits for the 3D and the top view: set from the screen size, so the box always fits. */
+  private home = new THREE.Vector3(0, 20, 20);
+  private top = new THREE.Vector3(0, 30, 0.01);
+  /** Something changed: draw the next frame. Nothing is drawn while the picture stands still. */
+  private dirty = true;
+  private visible = true;
+  private io: IntersectionObserver;
+  private lastMove: PointerEvent | null = null;
+  /** How far the user zoomed: 1 = the whole box just fits. Kept while the view turns round. */
+  private zoom = 1;
+  private lastDist = 0;
 
   constructor(private el: HTMLElement, private onPick: (number: string) => void) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    MAX_ANISO = this.renderer.capabilities.getMaxAnisotropy();
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.05;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
+    this.renderer.shadowMap.autoUpdate = false; // the room stands still: shadows are drawn when tables change
     el.appendChild(this.renderer.domElement);
 
-    this.camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
-    this.camera.position.copy(HOME);
+    this.camera = new THREE.PerspectiveCamera(34, 1, 0.1, 200);
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
     this.controls.target.copy(TARGET);
     this.controls.enableDamping = true;
     this.controls.dampingFactor = 0.08;
     this.controls.enablePan = false;
-    this.controls.minDistance = 6;
-    this.controls.maxDistance = 26;
-    this.controls.maxPolarAngle = Math.PI * 0.46;
+    this.controls.maxPolarAngle = Math.PI * 0.42;
     this.controls.addEventListener('start', () => {
       this.flyTo = null;
       this.spinLeft = 0;
     });
+    this.controls.addEventListener('change', () => (this.dirty = true));
 
     this.buildMaterials();
     this.buildRoom();
     this.buildCounter();
-    this.buildPlants();
+    this.buildGlass();
     for (const pos of LAYOUT) this.buildTable(pos);
 
     const c = this.renderer.domElement;
@@ -162,7 +175,15 @@ class Engine {
 
     this.ro = new ResizeObserver(() => this.resize());
     this.ro.observe(el);
+    // nothing is drawn while the map is scrolled out of sight
+    this.io = new IntersectionObserver(([e]) => {
+      this.visible = e.isIntersecting;
+      this.dirty = true;
+    });
+    this.io.observe(el);
     this.resize();
+    this.camera.position.copy(this.home);
+    this.controls.update();
     this.loop();
   }
 
@@ -179,8 +200,7 @@ class Engine {
     this.mats.seat = keep(new THREE.MeshStandardMaterial({ color: '#1f4a35', roughness: 0.85 }));
     this.mats.metal = keep(new THREE.MeshStandardMaterial({ color: '#c9a24a', metalness: 0.85, roughness: 0.3 }));
     this.mats.marble = keep(new THREE.MeshStandardMaterial({ color: '#f4efe6', roughness: 0.25 }));
-    this.mats.pot = keep(new THREE.MeshStandardMaterial({ color: '#e8dcc4', roughness: 0.7 }));
-    this.mats.leaf = keep(new THREE.MeshStandardMaterial({ color: '#2f6b45', roughness: 0.8, flatShading: true }));
+    this.mats.glass = keep(new THREE.MeshStandardMaterial({ color: '#e8f6ff', transparent: true, opacity: 0.16, roughness: 0.05, metalness: 0.2, side: THREE.DoubleSide, depthWrite: false }));
     this.mats.hit = keep(new THREE.MeshBasicMaterial({ visible: false }));
   }
 
@@ -200,13 +220,14 @@ class Engine {
   private buildRoom() {
     this.scene.add(new THREE.HemisphereLight('#fff7e6', '#5b4a35', 1.15));
     const sun = new THREE.DirectionalLight('#fff1d6', 2.2);
-    sun.position.set(-6, 14, 8);
+    sun.position.set(-8, 18, 10);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(2048, 2048);
-    sun.shadow.camera.left = -13;
-    sun.shadow.camera.right = 13;
-    sun.shadow.camera.top = 9;
-    sun.shadow.camera.bottom = -9;
+    sun.shadow.mapSize.set(1024, 1024);
+    sun.shadow.camera.left = -BOX_W / 2 - 1;
+    sun.shadow.camera.right = BOX_W / 2 + 1;
+    sun.shadow.camera.top = BOX_D / 2 + 1;
+    sun.shadow.camera.bottom = -BOX_D / 2 - 1;
+    sun.shadow.camera.far = 60;
     sun.shadow.bias = -0.0004;
     sun.shadow.radius = 4;
     this.scene.add(sun);
@@ -214,8 +235,8 @@ class Engine {
     fill.position.set(8, 6, -6);
     this.scene.add(fill);
 
-    const W = FLOOR.w * S + 1.4;
-    const D = FLOOR.h * S + 1.4;
+    const W = BOX_W;
+    const D = BOX_D;
     const floor = this.mesh(this.geo(new RoundedBoxGeometry(W, 0.3, D, 4, 0.12)), this.mats.floor, false);
     floor.position.y = -0.15;
     this.scene.add(floor);
@@ -249,31 +270,143 @@ class Engine {
     sign2.position.z = d / 2 + 0.004;
     sign2.rotation.y = 0;
     g.add(body, top, rail, sign, sign2);
-    // a coffee machine and a cake stand on top
-    const machine = this.mesh(this.geo(new RoundedBoxGeometry(0.7, 0.5, 0.45, 2, 0.05)), this.mats.metal);
-    machine.position.set(w / 2 - 1.2, 1.33, 0);
-    const dome = this.mesh(this.geo(new THREE.SphereGeometry(0.28, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2)), this.mats.marble);
-    dome.position.set(-w / 2 + 1.2, 1.08, 0);
-    g.add(machine, dome);
     this.scene.add(g);
   }
 
-  private buildPlants() {
-    const W = (FLOOR.w * S) / 2 + 0.25;
-    const D = (FLOOR.h * S) / 2 + 0.25;
-    const pot = this.geo(new THREE.CylinderGeometry(0.26, 0.2, 0.5, 18));
-    const bush = this.geo(new THREE.IcosahedronGeometry(0.48, 1));
-    for (const [x, z] of [[-W, -D], [W, -D], [-W, D - 1.2], [W, D - 1.2]]) {
-      const g = new THREE.Group();
-      const p = this.mesh(pot, this.mats.pot);
-      p.position.y = 0.25;
-      const b = this.mesh(bush, this.mats.leaf);
-      b.position.y = 0.85;
-      b.scale.set(1, 1.25, 1);
-      g.add(p, b);
-      g.position.set(x, 0, z);
-      this.scene.add(g);
+  /** Glass walls round the floor, open at the top, in a thin gold frame, with the café's name on the front. */
+  private buildGlass() {
+    const W = BOX_W;
+    const D = BOX_D;
+    const t = 0.03;
+    // the gate sits halfway between tables 2 and 11
+    const t2 = LAYOUT.find((p) => p.number === '2')!;
+    const t11 = LAYOUT.find((p) => p.number === '11')!;
+    const gx = (centre(t2).x + centre(t11).x) / 2;
+    const G = 2.6; // gate width
+    const gL = gx - G / 2;
+    const gR = gx + G / 2;
+    const glass = (w: number, x: number, z: number, rotY: number) => {
+      const m = new THREE.Mesh(this.geo(new THREE.PlaneGeometry(w, WALL_H)), this.mats.glass);
+      m.position.set(x, WALL_H / 2, z);
+      m.rotation.y = rotY;
+      m.renderOrder = 2;
+      this.scene.add(m);
+    };
+    // back wall in two parts with the gate between
+    glass(gL + W / 2, (-W / 2 + gL) / 2, -D / 2, 0);
+    glass(W / 2 - gR, (gR + W / 2) / 2, -D / 2, 0);
+    glass(W, 0, D / 2, 0);
+    glass(D, -W / 2, 0, Math.PI / 2);
+    glass(D, W / 2, 0, Math.PI / 2);
+
+    const bar = (sx: number, sy: number, sz: number, x: number, y: number, z: number) => {
+      const b = this.mesh(this.geo(new THREE.BoxGeometry(sx, sy, sz)), this.mats.metal, false);
+      b.position.set(x, y, z);
+      this.scene.add(b);
+    };
+    // top and bottom rails
+    for (const y of [WALL_H, 0.02]) {
+      bar(gL + W / 2, t, t, (-W / 2 + gL) / 2, y, -D / 2);
+      bar(W / 2 - gR, t, t, (gR + W / 2) / 2, y, -D / 2);
+      bar(W + t, t, t, 0, y, D / 2);
+      bar(t, t, D + t, -W / 2, y, 0);
+      bar(t, t, D + t, W / 2, y, 0);
     }
+    // posts: the corners and every few metres
+    const posts = (len: number, n: number) => Array.from({ length: n + 1 }, (_, i) => -len / 2 + (i * len) / n);
+    for (const x of posts(W, 6)) {
+      if (x < gL - 0.2 || x > gR + 0.2) bar(t, WALL_H, t, x, WALL_H / 2, -D / 2);
+      bar(t, WALL_H, t, x, WALL_H / 2, D / 2);
+    }
+    this.buildGate(gx, G, -D / 2);
+    for (const z of posts(D, 3)) {
+      bar(t, WALL_H, t, -W / 2, WALL_H / 2, z);
+      bar(t, WALL_H, t, W / 2, WALL_H / 2, z);
+    }
+
+    // the name plate on the front glass
+    const tex = textTexture('KRIDHA CAFE', { bg: '#14231c', fg: '#e6bd5e', w: 1024, h: 160, font: '800 84px Outfit, sans-serif', spacing: 22 });
+    this.disposables.push(tex);
+    const mat = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false });
+    this.disposables.push(mat);
+    const plate = new THREE.Mesh(this.geo(new THREE.PlaneGeometry(4.2, 0.66)), mat);
+    plate.position.set(0, WALL_H - 0.4, D / 2 + 0.01);
+    // the same plate facing in, so it reads the right way round from the far side too
+    const inner = plate.clone();
+    inner.position.z = D / 2 - 0.01;
+    inner.rotation.y = Math.PI;
+    this.scene.add(plate, inner);
+  }
+
+  /** A tall gold door frame with two glass doors standing open inwards, an ENTRANCE sign and a mat. */
+  private buildGate(gx: number, G: number, z: number) {
+    const H = 2.2;
+    const f = 0.07;
+    const g = new THREE.Group();
+    g.position.set(gx, 0, z);
+    const bar = (sx: number, sy: number, sz: number, x: number, y: number, zz: number) => {
+      const b = this.mesh(this.geo(new THREE.BoxGeometry(sx, sy, sz)), this.mats.metal);
+      b.position.set(x, y, zz);
+      g.add(b);
+    };
+    // frame: two posts and the header
+    bar(f, H, f, -G / 2, H / 2, 0);
+    bar(f, H, f, G / 2, H / 2, 0);
+    bar(G + f, f, f * 1.4, 0, H, 0);
+
+    // the sign above the doors, readable from outside and inside
+    const tex = textTexture('ENTRANCE', { bg: '#14231c', fg: '#e6bd5e', w: 1024, h: 160, font: '800 84px Outfit, sans-serif', spacing: 26 });
+    this.disposables.push(tex);
+    const signMat = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false });
+    this.disposables.push(signMat);
+    const sign = new THREE.Mesh(this.geo(new THREE.PlaneGeometry(G * 0.92, G * 0.92 * 0.156)), signMat);
+    sign.position.set(0, H + 0.3, -0.04);
+    sign.rotation.y = Math.PI;
+    const signIn = sign.clone();
+    signIn.position.z = 0.04;
+    signIn.rotation.y = 0;
+    const board = this.mesh(this.geo(new THREE.BoxGeometry(G * 0.96, G * 0.96 * 0.17, 0.06)), this.mats.base);
+    board.position.set(0, H + 0.3, 0);
+    g.add(board, sign, signIn);
+
+    // two doors, hinged on the posts, standing open into the café
+    const leafW = G / 2 - 0.05;
+    const leafH = H - 0.1;
+    const leafGlass = this.geo(new THREE.PlaneGeometry(leafW - 0.08, leafH - 0.1));
+    for (const side of [-1, 1]) {
+      const hinge = new THREE.Group();
+      hinge.position.set(side * (G / 2 - 0.04), 0, 0);
+      hinge.rotation.y = side * 0.75; // swing inwards
+      const dir = -side; // the leaf reaches towards the middle
+      const leaf = new THREE.Group();
+      leaf.position.x = (dir * leafW) / 2;
+      const pane = new THREE.Mesh(leafGlass, this.mats.glass);
+      pane.position.y = leafH / 2 + 0.05;
+      pane.renderOrder = 2;
+      leaf.add(pane);
+      const edge = (sx: number, sy: number, x: number, y: number) => {
+        const b = this.mesh(this.geo(new THREE.BoxGeometry(sx, sy, 0.04)), this.mats.metal);
+        b.position.set(x, y, 0);
+        leaf.add(b);
+      };
+      edge(leafW, 0.05, 0, 0.05);
+      edge(leafW, 0.05, 0, leafH);
+      edge(0.05, leafH, -leafW / 2, leafH / 2 + 0.025);
+      edge(0.05, leafH, leafW / 2, leafH / 2 + 0.025);
+      // a long pull handle near the meeting edge
+      const handle = this.mesh(this.geo(new THREE.CylinderGeometry(0.018, 0.018, 0.7, 10)), this.mats.metal);
+      handle.position.set((dir * leafW) / 2 - dir * 0.14, 1.05, 0.06);
+      leaf.add(handle);
+      hinge.add(leaf);
+      g.add(hinge);
+    }
+
+    // a welcome mat just inside
+    const mat = this.mesh(this.geo(new RoundedBoxGeometry(G * 0.85, 0.02, 0.95, 2, 0.01)), this.mats.seat, false);
+    mat.position.set(0, 0.012, 0.75);
+    g.add(mat);
+
+    this.scene.add(g);
   }
 
   /* one table with its chairs, glow and label */
@@ -286,8 +419,8 @@ class Engine {
     const long = Math.max(pos.w, pos.h) * S;
     const short = Math.min(pos.w, pos.h) * S;
     const round = Math.abs(pos.w - pos.h) < 1;
-    const L = round ? 0.84 : long * 0.82;
-    const D = round ? 0.84 : short * 0.7;
+    const L = round ? 0.84 : long * 0.54;
+    const D = round ? 0.84 : short * 0.56;
 
     const top = new THREE.Group();
     if (round) {
@@ -328,9 +461,9 @@ class Engine {
     g.add(hit);
     this.hits.push(hit);
 
-    const label = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false }));
-    label.position.set(0, 1.7, 0);
-    label.scale.set(2.1, 0.84, 1);
+    // the same size on screen however far away, so it always reads clearly (sized in resize())
+    const label = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false, sizeAttenuation: false }));
+    label.position.set(0, 1.5, 0);
     label.renderOrder = 10;
     g.add(label);
 
@@ -344,8 +477,8 @@ class Engine {
     const round = Math.abs(pos.w - pos.h) < 1;
     const long = Math.max(pos.w, pos.h) * S;
     const short = Math.min(pos.w, pos.h) * S;
-    const L = round ? 0.84 : long * 0.82;
-    const D = round ? 0.84 : short * 0.7;
+    const L = round ? 0.84 : long * 0.54;
+    const D = round ? 0.84 : short * 0.56;
     const n = Math.max(1, Math.min(10, seats || 4));
     const spots: { x: number; z: number; face: number }[] = [];
     if (round) {
@@ -398,6 +531,8 @@ class Engine {
   /** Status colours, labels and chairs from the live tables. */
   setTables(tables: Table[]) {
     const byNumber = new Map(tables.map((t) => [t.number, t]));
+    this.dirty = true;
+    this.renderer.shadowMap.needsUpdate = true; // chairs may have changed
     for (const pos of LAYOUT) {
       const p = this.parts.get(pos.number);
       if (!p) continue;
@@ -422,15 +557,16 @@ class Engine {
   }
 
   /** Moves the camera smoothly to a place. */
-  fly(to: THREE.Vector3) {
+  fly(view: 'home' | 'top') {
     this.spinLeft = 0;
-    this.flyTo = to.clone();
+    this.zoom = 1;
+    this.flyTo = (view === 'top' ? this.top : this.home).clone();
   }
 
   /** One full turn round the café. */
   spin() {
     this.flyTo = null;
-    if (this.camera.position.y > 18) this.camera.position.copy(HOME);
+    if (this.camera.position.distanceTo(this.top) < 1) this.camera.position.copy(this.home);
     this.spinLeft = Math.PI * 2;
   }
 
@@ -442,18 +578,89 @@ class Engine {
     this.renderer.domElement.style.width = '100%';
     this.renderer.domElement.style.height = '100%';
     this.camera.aspect = w / h;
-    // narrow screens: step back so the whole floor fits
-    this.camera.fov = w / h < 1.1 ? 52 : 38;
     this.camera.updateProjectionMatrix();
+    // table badges about 40px tall on any screen
+    const badge = (Math.min(44, Math.max(32, h / 16)) / h) * 2 * Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2);
+    for (const p of this.parts.values()) p.label.scale.set(badge * 3, badge, 1);
+
+    const homeDir = new THREE.Vector3(0, 0.74, 0.67).normalize();
+    this.home.copy(TARGET).addScaledVector(homeDir, this.fitDistance(homeDir));
+    const topDir = new THREE.Vector3(0, 1, 0.0005).normalize();
+    this.top.copy(TARGET).addScaledVector(topDir, this.fitDistance(topDir));
+    this.controls.minDistance = 0.1;
+    this.controls.maxDistance = 500;
+    this.lastDist = 0; // fit again at the new size
+    this.dirty = true;
+  }
+
+  /** The box corners: floor and wall tops. */
+  private corners = [-1, 1].flatMap((sx) =>
+    [0, 2.75].flatMap((y) => [-1, 1].map((sz) => new THREE.Vector3((sx * BOX_W) / 2, y, (sz * BOX_D) / 2)))
+  );
+
+  /** The nearest distance, looking from this side, at which every corner of the box is on screen. */
+  private fitDistance(dir: THREE.Vector3) {
+    const forward = dir.clone().negate();
+    const right = new THREE.Vector3().crossVectors(forward, new THREE.Vector3(0, 1, 0));
+    if (right.lengthSq() < 1e-6) right.set(1, 0, 0);
+    right.normalize();
+    const up = new THREE.Vector3().crossVectors(right, forward);
+    const tanV = Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2) * 0.9;
+    const tanH = tanV * this.camera.aspect;
+    let need = 0;
+    for (const c of this.corners) {
+      const q = c.clone().sub(TARGET);
+      const depthOff = q.dot(forward);
+      need = Math.max(need, Math.abs(q.dot(right)) / tanH - depthOff, Math.abs(q.dot(up)) / tanV - depthOff);
+    }
+    return need;
+  }
+
+  /**
+   * Keeps the box on screen while the view turns: the distance follows what this side needs,
+   * times the user's own zoom (pinch or wheel), which may go in to half and out a little.
+   */
+  private keepInFrame() {
+    const off = this.camera.position.clone().sub(this.controls.target);
+    const dist = off.length();
+    const dir = off.clone().normalize();
+    const need = this.fitDistance(dir);
+    if (this.lastDist && !this.flyTo && Math.abs(dist - this.lastDist) > 1e-3) {
+      // the distance changed without a turn: that was the user zooming
+      this.zoom = THREE.MathUtils.clamp(dist / need, 0.42, 1.3);
+    }
+    if (this.flyTo) {
+      this.lastDist = dist;
+      return;
+    }
+    const want = need * this.zoom;
+    if (Math.abs(want - dist) > 1e-3) {
+      this.camera.position.copy(this.controls.target).addScaledVector(dir, want);
+      this.camera.lookAt(this.controls.target);
+    }
+    this.lastDist = want;
   }
 
   private loop = () => {
     this.raf = requestAnimationFrame(this.loop);
+    if (!this.visible) return;
+    let moving = false;
+    if (this.lastMove) {
+      const e = this.lastMove;
+      this.lastMove = null;
+      const n = this.pick(e);
+      if (n !== this.hovered) {
+        this.hovered = n;
+        this.renderer.domElement.style.cursor = n ? 'pointer' : 'grab';
+      }
+    }
     if (this.flyTo) {
-      this.camera.position.lerp(this.flyTo, 0.08);
-      if (this.camera.position.distanceTo(this.flyTo) < 0.02) this.flyTo = null;
+      moving = true;
+      this.camera.position.lerp(this.flyTo, 0.1);
+      if (this.camera.position.distanceTo(this.flyTo) < 0.03) this.flyTo = null;
     }
     if (this.spinLeft > 0) {
+      moving = true;
       const step = Math.min(this.spinLeft, 0.022);
       this.spinLeft -= step;
       const off = this.camera.position.clone().sub(this.controls.target);
@@ -463,9 +670,16 @@ class Engine {
     // the hovered table rises a little
     for (const [n, p] of this.parts) {
       const goal = n === this.hovered ? 0.06 : 0;
-      p.top.position.y += (goal - p.top.position.y) * 0.2;
+      const gap = goal - p.top.position.y;
+      if (Math.abs(gap) > 0.001) {
+        p.top.position.y += gap * 0.25;
+        moving = true;
+      } else p.top.position.y = goal;
     }
-    this.controls.update();
+    const changed = this.controls.update();
+    if (changed || moving || this.dirty) this.keepInFrame();
+    if (!changed && !moving && !this.dirty) return;
+    this.dirty = false;
     this.renderer.render(this.scene, this.camera);
   };
 
@@ -488,18 +702,19 @@ class Engine {
     const n = this.pick(e);
     if (n) this.onPick(n);
   };
+  // the table under the mouse is looked up once a frame, not on every move
   private onMove = (e: PointerEvent) => {
-    if (e.buttons) return;
-    this.hovered = this.pick(e);
-    this.renderer.domElement.style.cursor = this.hovered ? 'pointer' : 'grab';
+    if (!e.buttons) this.lastMove = e;
   };
   private onLeave = () => {
     this.hovered = null;
+    this.dirty = true;
   };
 
   dispose() {
     cancelAnimationFrame(this.raf);
     this.ro.disconnect();
+    this.io.disconnect();
     const c = this.renderer.domElement;
     c.removeEventListener('pointerdown', this.onDown);
     c.removeEventListener('pointerup', this.onUp);
@@ -529,7 +744,7 @@ const canvas = (w: number, h: number) => {
 const finish = (c: HTMLCanvasElement) => {
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 4;
+  t.anisotropy = MAX_ANISO;
   return t;
 };
 
@@ -595,16 +810,19 @@ function textTexture(text: string, o: { bg: string; fg: string; w: number; h: nu
   return finish(c);
 }
 
+/** Set by the engine before the first texture is drawn. */
+let MAX_ANISO = 4;
+
 /** The badge above a table: its number and status. */
 function labelTexture(number: string, status: string, hex: string) {
-  const [c, x] = canvas(400, 160);
+  const [c, x] = canvas(480, 160);
   const r = 70;
   x.shadowColor = 'rgba(20,35,28,0.35)';
   x.shadowBlur = 16;
   x.shadowOffsetY = 6;
   x.fillStyle = '#ffffff';
   x.beginPath();
-  x.roundRect(14, 12, 372, 124, r);
+  x.roundRect(14, 12, 452, 124, r);
   x.fill();
   x.shadowColor = 'transparent';
   // number disc
@@ -624,7 +842,7 @@ function labelTexture(number: string, status: string, hex: string) {
   x.fill();
   x.fillStyle = '#14231c';
   x.textAlign = 'left';
-  x.font = '700 34px Outfit, sans-serif';
+  x.font = '700 38px Outfit, sans-serif';
   x.fillText(status, 182, 78);
   return finish(c);
 }

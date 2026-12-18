@@ -22,7 +22,8 @@ export const WaiterHeader: React.FC<WaiterHeaderProps> = ({
 
   useModalClose(() => setIsAvatarMenuOpen(false), isAvatarMenuOpen);
 
-  const cafeName = settings?.cafeName || 'KRIDHA CAFE';
+  // The screens always say the café's name; the bill name (Settings) may be the company's
+  const cafeName = 'KRIDHA CAFE';
 
   const initials = (currentUser?.name || 'Rahul')
     .split(' ')
