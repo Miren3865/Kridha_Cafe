@@ -3,11 +3,12 @@ import { createPortal } from 'react-dom';
 import { useCafe } from '../../context/CafeContext';
 import { ItemSubtitle } from '../common/ItemSubtitle';
 import { MenuItem, MenuItemCategory, MENU_CATEGORIES } from '../../types';
-import { Plus, Check, X, Edit, ToggleLeft, ToggleRight, Coffee, Image as ImageIcon } from 'lucide-react';
+import { Plus, Check, X, Edit, Trash2, ToggleLeft, ToggleRight, Coffee, Image as ImageIcon } from 'lucide-react';
 import { CustomSelect } from '../common/CustomSelect';
 import { useModalClose } from '../../hooks/useModalClose';
 import { getMenuItemImage, getCategoryImageUrl, CATEGORY_IMAGE_MAP, DEFAULT_MENU_IMAGE } from '../../utils/menuImages';
-import { saveCategory, watchAddedCategories } from '../../services/menuCategories';
+import { ConfirmModal } from '../common/ConfirmModal';
+import { deleteCategory, saveCategory, watchCategories } from '../../services/menuCategories';
 import { ImageUploadButton } from '../common/ImageUploadButton';
 
 /** True when the photo is one of our built-in category photos, not one uploaded for this item. */
@@ -24,12 +25,17 @@ export const AdminMenu: React.FC = () => {
   const [showAddModal, setShowAddModal] = useState(false);
   const [editingItem, setEditingItem] = useState<MenuItem | null>(null);
 
-  // the built-in categories, those added here, and any an item already has
-  const [addedCategories, setAddedCategories] = useState<string[]>([]);
-  useEffect(() => watchAddedCategories(setAddedCategories), []);
+  // the built-in categories and those added here, less the deleted ones, and any an item has
+  const [changes, setChanges] = useState<{ names: string[]; removed: string[] }>({ names: [], removed: [] });
+  useEffect(() => watchCategories(setChanges), []);
   const displayedCategories = useMemo(
-    () => [...new Set<string>([...MENU_CATEGORIES, ...addedCategories, ...menuItems.map((i) => i.category)])].filter(Boolean) as Category[],
-    [addedCategories, menuItems]
+    () => {
+      const used = new Set<string>(menuItems.map((i) => i.category));
+      return [...new Set<string>([...MENU_CATEGORIES, ...changes.names, ...used])].filter(
+        (c) => c && (used.has(c) || !changes.removed.includes(c))
+      ) as Category[];
+    },
+    [changes, menuItems]
   );
 
   // Add Category form
@@ -75,6 +81,23 @@ export const AdminMenu: React.FC = () => {
 
   const modalCategories = displayedCategories;
 
+  // a category without items can be deleted (not while the menu is still loading)
+  const canDeleteCategory =
+    activeCategory !== 'All' && menuItems.length > 0 && !menuItems.some((i) => i.category === activeCategory);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const handleDeleteCategory = async () => {
+    setConfirmDelete(false);
+    if (!canDeleteCategory) return;
+    try {
+      await deleteCategory(activeCategory);
+      setActiveCategory('All');
+      addToast('Category deleted');
+    } catch (err) {
+      console.error(err);
+      addToast('Category could not be deleted. Please try again.', 'error');
+    }
+  };
+
   const handleCloseModal = () => setShowAddModal(false);
   useModalClose(handleCloseModal, showAddModal);
 
@@ -93,7 +116,7 @@ export const AdminMenu: React.FC = () => {
 
   const handleOpenAdd = () => {
     // the category being looked at
-    const defaultCat = displayedCategories.find((c) => c === activeCategory) ?? MENU_CATEGORIES[0];
+    const defaultCat = displayedCategories.find((c) => c === activeCategory) ?? displayedCategories[0] ?? MENU_CATEGORIES[0];
     setName('');
     setCategory(defaultCat);
     setImage('');
@@ -155,7 +178,7 @@ export const AdminMenu: React.FC = () => {
         <button
           id="add-category-btn"
           onClick={openCategoryModal}
-          className="btn-interactive w-full sm:w-auto px-4 py-2.5 bg-white hover:bg-[#FAF7F2] border border-amber-300 text-amber-900 font-black text-xs rounded-xl flex items-center justify-center space-x-1.5 transition-all whitespace-nowrap"
+          className="btn-interactive w-full sm:w-auto px-4 py-2.5 bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-700 hover:to-amber-800 text-white font-black text-xs rounded-xl shadow-md shadow-amber-600/15 flex items-center justify-center space-x-1.5 transition-all whitespace-nowrap"
         >
           <Plus className="w-4 h-4" />
           <span>Add Category</span>
@@ -227,7 +250,19 @@ export const AdminMenu: React.FC = () => {
       </div>
 
       {filteredItems.length === 0 && (
-        <p className="text-center text-sm text-stone-400 py-12">No items found.</p>
+        <div className="flex flex-col items-center gap-4 py-12">
+          <p className="text-center text-sm text-stone-400">No items found.</p>
+          {canDeleteCategory && (
+            <button
+              type="button"
+              onClick={() => setConfirmDelete(true)}
+              className="btn-interactive px-4 py-2.5 bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 font-bold text-xs rounded-xl flex items-center gap-1.5"
+            >
+              <Trash2 className="w-4 h-4" />
+              <span>Delete Category</span>
+            </button>
+          )}
+        </div>
       )}
 
       {/* Menu Cards Grid */}
@@ -342,6 +377,19 @@ export const AdminMenu: React.FC = () => {
           </div>,
           document.body
         )}
+
+      {createPortal(
+        <ConfirmModal
+          isOpen={confirmDelete}
+          title="Delete Category?"
+          message={`${activeCategory} will be removed from the category list. You can add it again later.`}
+          confirmText="Delete Category"
+          isDestructive
+          onConfirm={handleDeleteCategory}
+          onCancel={() => setConfirmDelete(false)}
+        />,
+        document.body
+      )}
 
       {/* Add/Edit Modal */}
       {showAddModal &&

@@ -126,6 +126,11 @@ Configure catalog prices and categories | ભાવ અને કેટેગર
 Add Category | કેટેગરી ઉમેરો | कैटेगरी जोड़ें
 Category Name * | કેટેગરીનું નામ * | कैटेगरी का नाम *
 e.g. PIZZA | દા.ત. PIZZA | जैसे PIZZA
+Delete Category | કેટેગરી ડિલીટ કરો | कैटेगरी हटाएं
+Delete Category? | કેટેગરી ડિલીટ કરવી છે? | कैटेगरी हटानी है?
+~ will be removed from the category list. You can add it again later. | ~ કેટેગરીની યાદીમાંથી નીકળી જશે. પછી ફરી ઉમેરી શકાશે. | ~ कैटेगरी की सूची से हट जाएगी। बाद में फिर जोड़ सकते हैं।
+Category deleted | કેટેગરી ડિલીટ થઈ | कैटेगरी हटाई गई
+Category could not be deleted. Please try again. | કેટેગરી ડિલીટ થઈ શકી નથી. ફરી પ્રયાસ કરો. | कैटेगरी हट नहीं सकी। फिर कोशिश करें।
 Category added | કેટેગરી ઉમેરાઈ | कैटेगरी जोड़ी गई
 This category already exists. | આ કેટેગરી પહેલેથી છે. | यह कैटेगरी पहले से है।
 Category could not be saved. Please try again. | કેટેગરી સેવ થઈ શકી નથી. ફરી પ્રયાસ કરો. | कैटेगरी सेव नहीं हो सकी। फिर कोशिश करें।
