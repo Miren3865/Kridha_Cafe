@@ -74,6 +74,13 @@ const OrderCard: React.FC<{ order: PastOrder; index: number }> = ({ order, index
   const stage = customerStage(live);
   const tracking = stage !== null && stage !== 'completed';
 
+  // prices only on the current order: until it is served and paid. Past orders show just their items.
+  const current =
+    tracking ||
+    (live?.status === 'accepted'
+      ? live.orderStatus !== 'completed' && live.orderStatus !== 'cancelled'
+      : checked && !stale && (!live || live.status === 'pending' || live.status === 'awaiting_payment'));
+
   return (
     <div ref={box} className="c3d-roll">
       <article
@@ -116,14 +123,14 @@ const OrderCard: React.FC<{ order: PastOrder; index: number }> = ({ order, index
                 <span className="text-[#b8862b] font-black">{i.quantity}×</span> {i.name}
                 {i.note && <span translate="no" className="block text-xs font-semibold text-[#9a5b12]">{i.note}</span>}
               </span>
-              <span className="font-bold">{rupees(i.price * i.quantity)}</span>
+              {current && <span className="font-bold">{rupees(i.price * i.quantity)}</span>}
             </div>
           ))}
         </div>
-        <div className="flex justify-between text-base font-black border-t-2 border-dashed border-[#efe6d0] pt-2.5">
+        {current && <div className="flex justify-between text-base font-black border-t-2 border-dashed border-[#efe6d0] pt-2.5">
           <span>Total</span>
           <span>{rupees(order.total)}</span>
-        </div>
+        </div>}
         {/* a bill exists once the counter has placed the order */}
         {live?.status === 'accepted' && live.orderNumber && live.orderStatus !== 'cancelled' && (
           <DownloadBillButton order={order} live={live} />
