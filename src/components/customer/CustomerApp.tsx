@@ -15,7 +15,7 @@ import {
   UPI_ID_PATTERN,
 } from '../../services/customerOrders';
 import { MENU_CATEGORIES, MenuItem, Table } from '../../types';
-import { CustomerSession, PastOrder, addToHistory, clearSession, removeFromHistory, loadHistory, loadSession } from '../../services/customerSession';
+import { CustomerSession, HISTORY_MS, PastOrder, isRecent, addToHistory, clearSession, removeFromHistory, loadHistory, loadSession } from '../../services/customerSession';
 import { loadVisits } from '../../services/customerHistory';
 import { startPresence } from '../../services/tablePresence';
 import { menuMatcher } from '../../utils/menuSearch';
@@ -51,7 +51,7 @@ const LAYOUT_KEY = 'kridha_menu_layout';
 export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
   const [session, setSession] = useState<CustomerSession | null>(loadSession);
   const [history, setHistory] = useState(loadHistory);
-  /** Every order of this mobile number, kept by the café (also those placed from other phones). */
+  /** This mobile number's orders of the last 24 hours, kept by the café (also those placed from other phones). */
   const [saved, setSaved] = useState<PastOrder[]>([]);
   const [showOrders, setShowOrders] = useState(false);
   // undefined while the code is being checked, null if it is not a valid table code
@@ -134,7 +134,7 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
   useEffect(() => {
     if (!phone) return;
     let gone = false;
-    loadVisits(phone).then((list) => !gone && setSaved(list));
+    loadVisits(phone, undefined, Date.now() - HISTORY_MS).then((list) => !gone && setSaved(list));
     return () => {
       gone = true;
     };
@@ -157,20 +157,20 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
     });
   }, [requestId]);
 
+  /** Back to the name and number screen. The cart and My orders stay as they were for after it. */
   const endSession = () => {
     clearSession();
     setSession(null);
-    setCart({});
-    setShowCart(false);
-    setShowOrders(false);
     setRequestId(null);
     setRequest(null);
     setPayAmount(null);
   };
 
-  // Ask for the number again after one hour, also when the page was left in the background.
+  // Ask for the number again after 10 minutes, also when the page was left in the background.
+  // Never while an order is being sent, paid or shown: only once the customer leaves that screen.
+  const busyOrdering = sending || !!requestId;
   useEffect(() => {
-    if (!session) return;
+    if (!session || busyOrdering) return;
     const check = () => {
       if (Date.now() >= session.expiresAt) endSession();
     };
@@ -180,7 +180,7 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
       clearTimeout(timer);
       document.removeEventListener('visibilitychange', check);
     };
-  }, [session]);
+  }, [session, busyOrdering]);
 
   const items = useMemo(() => (menu ?? []).filter((i) => i.available && i.price > 0), [menu]);
 
@@ -285,7 +285,7 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
       setShowCart(false);
     } catch (err) {
       console.error(err);
-      // the server refuses a session older than one hour even if this phone's clock disagrees
+      // the server refuses a session that is too old even if this phone's clock disagrees
       if ((err as { code?: string }).code === 'permission-denied') endSession();
       else setSendError('Order could not be sent. Please order at the counter.');
     } finally {
@@ -350,8 +350,8 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
 
   // this phone's own list (also orders the counter has not placed yet) joined with the café's list
   const byId = new Map<string, PastOrder>();
-  history.filter((o) => o.phone === session.phone).forEach((o) => byId.set(o.id, o));
-  saved.forEach((o) => byId.set(o.id, { ...byId.get(o.id), ...o }));
+  history.filter((o) => o.phone === session.phone && isRecent(o)).forEach((o) => byId.set(o.id, o));
+  saved.filter((o) => o.phone === session.phone && isRecent(o)).forEach((o) => byId.set(o.id, { ...byId.get(o.id), ...o }));
   const myOrders = [...byId.values()].sort((a, b) => b.placedAt - a.placedAt);
 
   if (showOrders) {

@@ -5,7 +5,7 @@
  *
  * Anyone who types a number can read its orders and name: the café chose this over an OTP.
  */
-import { collection, doc, getDocs, limit, orderBy, query, setDoc } from 'firebase/firestore';
+import { collection, doc, getDocs, limit, orderBy, query, setDoc, where } from 'firebase/firestore';
 import { db } from '../firebase';
 import { Order } from '../types';
 import { PHONE_PATTERN, PastOrder } from './customerSession';
@@ -47,10 +47,10 @@ export const saveVisit = (order: Order, at = placedAt(order)): Promise<boolean> 
   );
 };
 
-/** The orders of a mobile number, newest first. Empty when they cannot be read. */
-export const loadVisits = async (phone: string, count = HISTORY_PAGE): Promise<PastOrder[]> => {
+/** The orders of a mobile number placed after `since`, newest first. Empty when they cannot be read. */
+export const loadVisits = async (phone: string, count = HISTORY_PAGE, since = 0): Promise<PastOrder[]> => {
   try {
-    const snap = await getDocs(query(visits(phone), orderBy('placedAt', 'desc'), limit(count)));
+    const snap = await getDocs(query(visits(phone), where('placedAt', '>', since), orderBy('placedAt', 'desc'), limit(count)));
     return snap.docs.map((d) => ({ ...(d.data() as PastOrder), id: d.id, phone }));
   } catch (err) {
     console.warn('Past orders could not be read:', err);

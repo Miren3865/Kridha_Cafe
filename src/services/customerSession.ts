@@ -1,12 +1,15 @@
 /**
- * The customer's visit on their own phone: mobile number for one hour, and every order placed
- * from this phone (kept on the phone; the same orders are also kept by number, see customerHistory.ts).
+ * The customer's visit on their own phone: mobile number for 10 minutes, and the orders placed from
+ * this phone in the last 24 hours (the café keeps every order by number, see customerHistory.ts).
  */
 import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
 import { db } from '../firebase';
 
 export const CUSTOMER_SESSIONS = 'customerSessions';
-export const SESSION_MS = 60 * 60 * 1000;
+/** After this the customer confirms name and number again. The database rules allow up to one hour. */
+export const SESSION_MS = 10 * 60 * 1000;
+/** How far back "My orders" goes. */
+export const HISTORY_MS = 24 * 60 * 60 * 1000;
 /** The newest orders kept on the phone. */
 const HISTORY_MAX = 300;
 export const PHONE_PATTERN = /^[6-9][0-9]{9}$/;
@@ -69,7 +72,6 @@ export const loadLastVisit = (): { name: string; phone: string } => {
 };
 
 export const startSession = async (phone: string, name: string): Promise<CustomerSession> => {
-  // the time is taken before saving, so the phone never outlives the server's one hour
   const expiresAt = Date.now() + SESSION_MS;
   const ref = await addDoc(collection(db, CUSTOMER_SESSIONS), { phone, createdAt: serverTimestamp() });
   const session = { id: ref.id, phone, name: cleanName(name), expiresAt };
@@ -80,8 +82,10 @@ export const startSession = async (phone: string, name: string): Promise<Custome
 
 export const clearSession = () => write(SESSION_KEY, null);
 
+export const isRecent = (order: PastOrder) => Date.now() - order.placedAt < HISTORY_MS;
+
 export const loadHistory = (): PastOrder[] =>
-  read<PastOrder[]>(HISTORY_KEY) || [];
+  (read<PastOrder[]>(HISTORY_KEY) || []).filter(isRecent);
 
 /** Takes an order off this phone's list: one the customer backed out of before paying. */
 export const removeFromHistory = (id: string): PastOrder[] => {

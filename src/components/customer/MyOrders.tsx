@@ -125,7 +125,7 @@ const OrderCard: React.FC<{ order: PastOrder; index: number }> = ({ order, index
   );
 };
 
-/** Every order of this mobile number, newest first. */
+/** This mobile number's orders of the last 24 hours, newest first. */
 export const MyOrders: React.FC<{ orders: PastOrder[]; onBack: () => void }> = ({ orders, onBack }) => {
   const [shown, setShown] = useState(PAGE);
   return (
@@ -147,7 +147,7 @@ export const MyOrders: React.FC<{ orders: PastOrder[]; onBack: () => void }> = (
               My orders
             </h1>
             <p className="text-xs text-[#a9beb2]">
-              {orders.length > 0 ? `${orders.length} order${orders.length === 1 ? '' : 's'} · ` : ''}updates live
+              {orders.length > 0 ? `${orders.length} order${orders.length === 1 ? '' : 's'} · ` : ''}last 24 hours · updates live
             </p>
           </div>
         </div>
@@ -156,7 +156,7 @@ export const MyOrders: React.FC<{ orders: PastOrder[]; onBack: () => void }> = (
         {orders.length === 0 ? (
           <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="text-center py-16 space-y-4">
             <Stage3D view="cup" className="relative w-64 h-48 mx-auto" fallback={<span className="c3d-float text-7xl">☕</span>} />
-            <p className="text-sm font-bold text-[#6f7d75]">No orders yet.</p>
+            <p className="text-sm font-bold text-[#6f7d75]">No orders in the last 24 hours.</p>
             <div className="max-w-[14rem] mx-auto">
               <ActionButton tone="dark" onClick={onBack}>
                 Browse the menu
