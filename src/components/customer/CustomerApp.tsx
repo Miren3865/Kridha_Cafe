@@ -53,6 +53,25 @@ const FOLLOW_MAX = 5;
 /** List or box view of the menu, kept on this phone. */
 const LAYOUT_KEY = 'kridha_menu_layout';
 
+/** The cart of this visit, by table code: still there after the page is refreshed, gone when the tab is closed. */
+const CART_KEY = 'kridha_cart_';
+type SavedCart = { cart: Record<string, number>; notes: Record<string, string>; service: ServiceType | null };
+const loadCart = (code: string): SavedCart => {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(CART_KEY + code) || 'null') as Partial<SavedCart> | null;
+    return { cart: saved?.cart ?? {}, notes: saved?.notes ?? {}, service: saved?.service ?? null };
+  } catch {
+    return { cart: {}, notes: {}, service: null };
+  }
+};
+const saveCart = (code: string, saved: SavedCart) => {
+  try {
+    sessionStorage.setItem(CART_KEY + code, JSON.stringify(saved));
+  } catch {
+    // storage blocked: the cart holds until a refresh
+  }
+};
+
 /** The menu a customer sees after scanning the QR code on a table. No login. */
 export const CustomerApp: React.FC<{ code: string }> = ({ code }) => (
   <>
@@ -110,12 +129,13 @@ const CustomerScreens: React.FC<{ code: string }> = ({ code }) => {
       /* private mode: just for this visit */
     }
   };
-  const [cart, setCart] = useState<Record<string, number>>({});
+  const [cart, setCart] = useState(() => loadCart(code).cart);
   /** The customer's note for an item in the cart, by item id. */
-  const [itemNotes, setItemNotes] = useState<Record<string, string>>({});
+  const [itemNotes, setItemNotes] = useState(() => loadCart(code).notes);
   const [showCart, setShowCart] = useState(false);
   /** Dine-in or Takeaway: asked again for every order. */
-  const [service, setService] = useState<ServiceType | null>(null);
+  const [service, setService] = useState(() => loadCart(code).service);
+  useEffect(() => saveCart(code, { cart, notes: itemNotes, service }), [code, cart, itemNotes, service]);
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState('');
   const [requestId, setRequestId] = useState<string | null>(null);
