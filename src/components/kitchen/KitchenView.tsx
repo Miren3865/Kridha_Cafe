@@ -23,17 +23,19 @@ type Stage = {
   /** The column's own Gujarati name, where the word list's (used on other screens too) is not wanted. */
   titleGu?: string;
   icon: React.ReactNode;
-  /** The stage colour: column line, dot, count and the card's side line. */
+  /** The stage colour: the column's heading band and the card's side line. */
   color: string;
+  /** The column behind the cards: a light tone of the colour, so it stands out from the dark screen across a room. */
+  tint: string;
   /** The card button that moves all its items on. */
   next?: string;
 };
 
 const STAGES: Stage[] = [
-  { id: 'new', title: 'Order received', titleGu: 'તમારો ઓર્ડર અમને મળી ગયો છે', icon: <Inbox className="h-[18px] w-[18px]" />, color: '#38bdf8', next: 'Start preparing' },
-  { id: 'preparing', title: 'Preparing', titleGu: 'આપનો ઓર્ડર તૈયાર થઈ રહ્યો છે', icon: <Flame className="h-[18px] w-[18px]" />, color: '#fb923c', next: 'Ready to serve' },
-  { id: 'ready', title: 'Ready to serve', titleGu: 'આપનો ઓર્ડર પીરસવા માટે તૈયાર છે', icon: <BellRing className="h-[18px] w-[18px]" />, color: '#facc15', next: 'Complete' },
-  { id: 'completed', title: 'Complete', icon: <CheckCircle2 className="h-[18px] w-[18px]" />, color: '#a8b5ad' },
+  { id: 'new', title: 'Order received', titleGu: 'તમારો ઓર્ડર અમને મળી ગયો છે', icon: <Inbox className="h-6 w-6" />, color: '#38bdf8', tint: '#d3ecfa', next: 'Start preparing' },
+  { id: 'preparing', title: 'Preparing', titleGu: 'આપનો ઓર્ડર તૈયાર થઈ રહ્યો છે', icon: <Flame className="h-6 w-6" />, color: '#fb923c', tint: '#fde2cb', next: 'Ready to serve' },
+  { id: 'ready', title: 'Ready to serve', titleGu: 'આપનો ઓર્ડર પીરસવા માટે તૈયાર છે', icon: <BellRing className="h-6 w-6" />, color: '#facc15', tint: '#fcf0bd', next: 'Complete' },
+  { id: 'completed', title: 'Complete', icon: <CheckCircle2 className="h-6 w-6" />, color: '#34d399', tint: '#cff1e0' },
 ];
 
 /** One order's items that are in one stage: shown as one card in that stage's column. */
@@ -181,36 +183,35 @@ export const KitchenBoard: React.FC<{ inAdmin?: boolean }> = ({ inAdmin }) => {
             const cards = columns[stage.id];
             const count = cards.length; // orders in this stage
             return (
-              <section key={stage.id} className="flex min-h-0 min-w-0 flex-col rounded-3xl bg-white/[0.035] ring-1 ring-white/[0.07]">
-                <div className="@container flex items-center gap-2.5 px-4 pb-3 pt-4">
+              <section key={stage.id} className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-3xl text-[#14231c] shadow-[0_18px_40px_-18px_rgba(0,0,0,0.9)]"
+                style={{ background: stage.tint }}>
+                <div className="@container flex min-h-[76px] shrink-0 items-center gap-3 px-4 py-2.5" style={{ background: stage.color }}>
                   <span
-                    className="hidden @[210px]:flex h-8 w-8 shrink-0 items-center justify-center rounded-xl"
-                    style={{ background: `${stage.color}22`, color: stage.color }}
+                    className="hidden @[210px]:flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#14231c]"
+                    style={{ color: stage.color }}
                   >
                     {stage.icon}
                   </span>
                   <h2
                     key={lang}
                     translate={lang === 'gu' && stage.titleGu ? 'no' : undefined}
-                    className="flex min-h-10 min-w-0 items-center text-[15px] font-bold leading-5 tracking-wide text-[#f8efd9]"
+                    className="flex min-w-0 items-center text-[21px] font-extrabold leading-7 text-[#14231c]"
                   >
                     {(lang === 'gu' && stage.titleGu) || stage.title}
                   </h2>
                   <span
-                    className="ml-auto min-w-8 shrink-0 rounded-full px-2 py-0.5 text-center text-sm font-black text-[#0f1d17]"
-                    style={{ background: stage.color }}
+                    className="ml-auto min-w-11 shrink-0 rounded-full bg-[#14231c] px-3 py-1 text-center text-2xl font-black leading-8 text-white"
                     title="Orders"
                   >
                     {count}
                   </span>
                 </div>
-                <div className="mx-4 h-px shrink-0" style={{ background: `linear-gradient(to right, ${stage.color}, transparent)` }} />
 
                 <div className="kds-scroll flex-1 min-h-0 space-y-3 overflow-y-auto px-3 py-3">
                   {cards.length === 0 && (
-                    <div className="flex flex-col items-center gap-2 pt-10 text-center text-white/25">
-                      <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white/[0.04]">{stage.icon}</span>
-                      <span className="text-xs font-semibold">No orders</span>
+                    <div className="flex flex-col items-center gap-2 pt-10 text-center text-[#14231c]/60">
+                      <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/60">{stage.icon}</span>
+                      <span className="text-base font-bold">No orders</span>
                     </div>
                   )}
                   {cards.map((card) =>
@@ -247,14 +248,10 @@ const LiveDot: React.FC = () => (
   </span>
 );
 
-const TokenChip: React.FC<{ order: Order; dim?: boolean }> = ({ order, dim }) => (
-  <span
-    className={`flex shrink-0 items-baseline gap-1 rounded-xl px-2.5 py-1.5 leading-none ${
-      dim ? 'bg-white/10 text-white/70' : 'bg-[#14231c] text-amber-300'
-    }`}
-  >
-    <span className={`text-[10px] font-bold uppercase tracking-wider ${dim ? 'text-white/40' : 'text-amber-200/60'}`}>Token</span>
-    <span className="text-xl font-black">{token(order)}</span>
+const TokenChip: React.FC<{ order: Order }> = ({ order }) => (
+  <span className="flex shrink-0 items-center gap-2 rounded-xl bg-[#14231c] px-3 py-2 leading-none">
+    <span className="text-[13px] font-bold uppercase text-[#f8efd9]">Token</span>
+    <span className="text-[34px] font-black leading-8 text-[#ffd34d]">{token(order)}</span>
   </span>
 );
 
@@ -274,17 +271,17 @@ const OrderCard: React.FC<{
 
   return (
     <article
-      className="kds-card @container relative overflow-hidden rounded-2xl bg-[#fbf7ee] p-3 text-stone-900 shadow-[0_12px_28px_-14px_rgba(0,0,0,0.8)]"
-      style={{ boxShadow: `inset 4px 0 0 ${stage.color}` }}
+      className="kds-card @container relative overflow-hidden rounded-2xl bg-white p-3 text-stone-900 shadow-[0_12px_28px_-14px_rgba(0,0,0,0.8)]"
+      style={{ boxShadow: `inset 6px 0 0 ${stage.color}` }}
     >
       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 pl-1">
         <TokenChip order={order} />
         <div className="order-last min-w-0 basis-full @[290px]:order-none @[290px]:basis-0 @[290px]:flex-1">
-          <p className="truncate text-[15px] font-extrabold leading-tight text-stone-900">{order.tableNumber}</p>
-          <p className="truncate text-xs text-stone-500">{order.customerName || order.waiterName}</p>
+          <p className="truncate text-lg font-extrabold leading-tight text-stone-900">{order.tableNumber}</p>
+          <p className="truncate text-sm font-medium text-stone-600">{order.customerName || order.waiterName}</p>
         </div>
         {stamp && (
-          <span className="ml-auto flex shrink-0 items-center gap-1 rounded-full bg-stone-900/[0.06] px-2 py-1 text-[11px] font-bold text-stone-600">
+          <span className="ml-auto flex shrink-0 items-center gap-1 rounded-full bg-stone-900/[0.06] px-2.5 py-1 text-[13px] font-bold text-stone-700">
             <Clock className="h-3.5 w-3.5" /> {stamp}
           </span>
         )}
@@ -303,14 +300,14 @@ const OrderCard: React.FC<{
               onClick={(e) => onItemClick(e, order, index, stage.id)}
               onDoubleClick={(e) => onItemClick(e, order, index, stage.id)}
               title="Click: next stage · Double click: back"
-              className="flex w-full select-none items-center gap-2.5 rounded-xl bg-white p-1.5 pr-2 text-left ring-1 ring-stone-200/70 transition hover:-translate-y-px hover:ring-amber-400 hover:shadow-md active:scale-[0.98]"
+              className="flex w-full select-none items-center gap-2.5 rounded-xl bg-[#f8f4ea] p-1.5 pr-2 text-left ring-1 ring-stone-300/70 transition hover:-translate-y-px hover:ring-amber-400 hover:shadow-md active:scale-[0.98]"
             >
               <img src={getOrderItemImage(item, menuItems)} alt="" className="h-10 w-10 shrink-0 rounded-lg object-cover" draggable={false} />
               <span className="min-w-0 flex-1">
-                <span className="line-clamp-2 text-[13px] font-bold leading-snug text-stone-800">{item.name}</span>
-                {item.notes && <span className="block truncate text-[11px] font-bold text-orange-700">{item.notes}</span>}
+                <span className="line-clamp-2 text-base font-bold leading-snug text-stone-900">{item.name}</span>
+                {item.notes && <span className="block truncate text-[13px] font-bold text-orange-700">{item.notes}</span>}
               </span>
-              <span className="shrink-0 rounded-lg bg-[#14231c] px-2 py-1 text-sm font-black leading-none text-amber-300">×{item.quantity}</span>
+              <span className="shrink-0 rounded-lg bg-[#14231c] px-2.5 py-1.5 text-lg font-black leading-none text-[#ffd34d]">×{item.quantity}</span>
             </button>
           </li>
         ))}
@@ -326,7 +323,7 @@ const OrderCard: React.FC<{
         <button
           type="button"
           onClick={onAll}
-          className="kridha-gold mt-2.5 flex w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2 text-[13px] font-extrabold"
+          className="kridha-gold mt-2.5 flex w-full items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-2.5 text-base font-extrabold"
         >
           <span className="truncate">{stage.next}</span>
           {lines.length > 1 && <span className="rounded-md bg-stone-900/10 px-1.5 text-xs font-bold">{lines.length}</span>}
@@ -342,16 +339,16 @@ const DoneCard: React.FC<{ card: Card }> = ({ card }) => {
   const { order, lines } = card;
   const qty = lines.reduce((n, l) => n + l.item.quantity, 0);
   return (
-    <article className="@container flex items-center gap-2.5 rounded-2xl bg-white/[0.05] p-2.5 ring-1 ring-white/[0.08]">
-      <TokenChip order={order} dim />
+    <article className="@container flex items-center gap-2.5 rounded-2xl bg-white p-2.5 shadow-[0_8px_18px_-12px_rgba(0,0,0,0.6)]">
+      <TokenChip order={order} />
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-bold text-[#f3ead6]">{order.tableNumber}</p>
-        <p className="truncate text-[11px] text-white/45">
+        <p className="truncate text-lg font-extrabold text-stone-900">{order.tableNumber}</p>
+        <p className="truncate text-sm font-medium text-stone-600">
           {qty} {qty === 1 ? 'item' : 'items'}
           {order.completedAt ? ` · ${order.completedAt}` : ''}
         </p>
       </div>
-      <span className="hidden @[250px]:flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-400/15 text-emerald-300">
+      <span className="hidden @[250px]:flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white">
         <Check className="h-4 w-4" strokeWidth={3} />
       </span>
     </article>
@@ -395,7 +392,7 @@ export const KitchenView: React.FC = () => {
     <div className="kds flex-none h-dvh overflow-hidden">
       <div
         className="flex flex-col origin-top-left"
-        style={{ width: `${100 / scale}vw`, height: `${100 / scale}dvh`, transform: `scale(${scale})` }}
+        style={{ width: `${100 / scale}%`, height: `${100 / scale}%`, transform: `scale(${scale})` }}
       >
         <header className="flex shrink-0 items-center gap-4 border-b border-white/[0.07] px-5 py-3.5 text-white">
           <img src="/logo-round.png" alt="Kridha" className="h-11 w-11 rounded-full ring-2 ring-amber-400/50" />

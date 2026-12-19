@@ -456,10 +456,10 @@ div:has(> table) {
 }
 .kds-scroll {
   scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
+  scrollbar-color: rgba(20, 35, 28, 0.35) transparent;
 }
 .kds-scroll::-webkit-scrollbar { width: 6px; }
-.kds-scroll::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 999px; }
+.kds-scroll::-webkit-scrollbar-thumb { background: rgba(20, 35, 28, 0.35); border-radius: 999px; }
 
 /* Entering a table: the 3D floor turns into the menu page's green wall as the camera arrives */
 .table-enter-fade {
