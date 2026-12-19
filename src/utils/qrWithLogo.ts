@@ -48,7 +48,7 @@ export const qrWithLogo = async (text: string): Promise<string> => {
   return canvas.toDataURL();
 };
 
-/** Saves one code as a picture, with the table's name under it so the files are not mixed up when printing. */
+/** Saves one code as a picture with the same words as the "Print All" cards: Kridha, the code, the table, what to do. */
 export const downloadQr = async (qr: string, name: string) => {
   const img = new Image();
   img.src = qr;
@@ -56,16 +56,22 @@ export const downloadQr = async (qr: string, name: string) => {
   const size = img.naturalWidth;
   const canvas = document.createElement('canvas');
   canvas.width = size;
-  canvas.height = Math.round(size * 1.14);
+  canvas.height = Math.round(size * 1.48);
   const ctx = canvas.getContext('2d')!;
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.drawImage(img, 0, 0);
-  ctx.fillStyle = '#14231c';
-  ctx.font = `bold ${Math.round(size * 0.085)}px Arial, sans-serif`;
+  ctx.drawImage(img, 0, Math.round(size * 0.2));
+  ctx.fillStyle = '#000000';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(name, size / 2, size * 1.05, size * 0.9);
+  // sizes and places are parts of the code's width
+  const write = (text: string, font: string, height: number, y: number) => {
+    ctx.font = `${font} ${Math.round(size * height)}px Arial, sans-serif`;
+    ctx.fillText(text, size / 2, size * y, size * 0.92);
+  };
+  write('Kridha', 'bold', 0.14, 0.13);
+  write(name, 'bold', 0.115, 1.265);
+  write('Scan to order from your table', 'normal', 0.064, 1.39);
   const link = document.createElement('a');
   link.href = canvas.toDataURL('image/png');
   link.download = `kridha-${name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-')}-qr.png`;
