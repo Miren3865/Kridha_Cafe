@@ -1,18 +1,25 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { LogOut, Maximize } from 'lucide-react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Check, Clock, LogOut, Maximize, StickyNote } from 'lucide-react';
 import { useCafe } from '../../context/CafeContext';
 import { useLang } from '../../i18n';
 import { Order } from '../../types';
 import { getCalendarDate, getYesterdayDate } from '../../utils/dateUtils';
+import { getOrderItemImage } from '../../utils/menuImages';
 import { LanguageSwitch } from '../common/LanguageSwitch';
 import { BoardStage, STAGES, Stage, billNo, boardStage, token } from '../kitchen/KitchenView';
 
 /** The screen is drawn 1920 wide and then scaled, so it looks the same on every TV. */
 const WIDTH = 1920;
-/** Heights in that drawing: what is above and below the tokens in a column. */
-const AROUND_TILES = 140 + 72 + 48 + 116 + 36;
-const TILE = 144;
+/** Heights in that drawing: what is above and below the orders in a column, and the parts of an order. */
+const AROUND_CARDS = 140 + 72 + 48 + 92 + 32;
+const CARD_HEAD = 92;
+const CARD_FOOT = 50;
+const CARD_PAD = 16;
+const NOTE = 38;
 const GAP = 16;
+/** An item's row: with its photo, or short when many orders are waiting. */
+const ROW = 66;
+const SHORT_ROW = 42;
 const PAGE_MS = 8000;
 const CONTROLS_MS = 6000;
 
@@ -24,8 +31,31 @@ const orderStage = (order: Order): BoardStage => {
   return stages.every((s) => s === 'new') ? 'new' : 'preparing';
 };
 
+type Part = { order: Order; from: number; to: number; last: boolean; height: number };
+
+/** Puts the orders on pages of the column's height. An order too long for one page goes on over the next. */
+const toPages = (orders: Order[], room: number, row: number): Part[][] => {
+  const pages: Part[][] = [];
+  let left = 0;
+  for (const order of orders) {
+    const fixed = CARD_HEAD + CARD_PAD + CARD_FOOT + (order.notes ? NOTE : 0);
+    const most = Math.max(1, Math.floor((room - fixed) / row));
+    for (let from = 0; from < order.items.length; from += most) {
+      const to = Math.min(order.items.length, from + most);
+      const height = fixed + (to - from) * row;
+      if (pages.length === 0 || height > left) {
+        pages.push([]);
+        left = room;
+      }
+      pages[pages.length - 1].push({ order, from, to, last: to === order.items.length, height });
+      left -= height + GAP;
+    }
+  }
+  return pages;
+};
+
 /**
- * The customers' TV: token numbers and how far each order is. Only to look at: nothing on it changes
+ * The customers' TV: every order with its token, table, items and total, and how far it is. Only to look at: nothing on it changes
  * an order, and no messages or sounds appear. Language, full screen and logout show when the
  * remote or the mouse is used.
  */
@@ -94,7 +124,7 @@ export const TvDisplay: React.FC = () => {
     return columns;
   }, [orders, recentOrders, today]);
 
-  const rows = Math.max(1, Math.floor((size.height - AROUND_TILES + GAP) / (TILE + GAP)));
+  const room = size.height - AROUND_CARDS;
 
   const fullScreen = () => {
     if (document.fullscreenElement) document.exitFullscreen();
@@ -112,7 +142,7 @@ export const TvDisplay: React.FC = () => {
             <img src="/logo-round.png" alt="" className="h-[100px] w-[100px] rounded-full ring-4 ring-[#e6bd5e]" />
             <p className="kridha-wordmark text-[68px] leading-none">Kridha</p>
           </div>
-          <h1 className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-[46px] font-extrabold leading-tight text-white">
+          <h1 className={`absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-[46px] font-extrabold leading-tight text-white ${controls ? 'invisible' : ''}`}>
             Your order status
           </h1>
           <div className="text-right" translate="no">
@@ -138,7 +168,7 @@ export const TvDisplay: React.FC = () => {
 
         <main className="grid min-h-0 flex-1 grid-cols-4 grid-rows-[minmax(0,1fr)] gap-5 px-6 py-6">
           {STAGES.map((stage) => (
-            <Column key={stage.id} stage={stage} orders={columns[stage.id]} rows={rows} lang={lang} />
+            <Column key={stage.id} stage={stage} orders={columns[stage.id]} room={room} lang={lang} />
           ))}
         </main>
 
@@ -150,19 +180,49 @@ export const TvDisplay: React.FC = () => {
   );
 };
 
-const Column: React.FC<{ stage: Stage; orders: Order[]; rows: number; lang: string }> = ({ stage, orders, rows, lang }) => {
-  const two = orders.length > rows;
-  const perPage = two ? rows * 2 : rows;
-  // finished orders: the newest are enough. The others take turns when they do not all fit.
-  const pages = stage.id === 'completed' ? 1 : Math.max(1, Math.ceil(orders.length / perPage));
+/** One line always: the letters get smaller until the words fit, whatever font the TV has. */
+const Heading: React.FC<{ stage: Stage; lang: string }> = ({ stage, lang }) => {
+  const ref = useRef<HTMLHeadingElement>(null);
+  const gu = lang === 'gu' && stage.titleGu;
+  useLayoutEffect(() => {
+    const fit = () => {
+      const el = ref.current;
+      if (!el) return;
+      let px = 32;
+      el.style.fontSize = `${px}px`;
+      while (px > 16 && el.scrollWidth > el.clientWidth) el.style.fontSize = `${--px}px`;
+    };
+    fit();
+    document.fonts?.ready.then(fit);
+  }, [lang, stage]);
+  return (
+    <h2
+      ref={ref}
+      key={lang}
+      translate={gu ? 'no' : undefined}
+      className="min-w-0 flex-1 overflow-hidden whitespace-nowrap font-extrabold leading-[48px] text-[#14231c]"
+    >
+      {gu || stage.title}
+    </h2>
+  );
+};
+
+const Column: React.FC<{ stage: Stage; orders: Order[]; room: number; lang: string }> = ({ stage, orders, room, lang }) => {
+  const done = stage.id === 'completed';
+  const { pages, short } = useMemo(() => {
+    const full = toPages(orders, room, ROW);
+    const short = full.length > (done ? 1 : 2);
+    const pages = short ? toPages(orders, room, SHORT_ROW) : full;
+    // finished orders: the newest are enough. The others take turns when they do not all fit.
+    return { pages: done ? pages.slice(0, 1) : pages, short };
+  }, [orders, room, done]);
   const [turn, setTurn] = useState(0);
   useEffect(() => {
-    if (pages === 1) return;
+    if (pages.length < 2) return;
     const t = setInterval(() => setTurn((n) => n + 1), PAGE_MS);
     return () => clearInterval(t);
-  }, [pages]);
-  const page = turn % pages;
-  const shown = orders.slice(page * perPage, (page + 1) * perPage);
+  }, [pages.length]);
+  const page = pages.length ? turn % pages.length : 0;
 
   // Orders that were here when the screen opened do not jump in; the ones that arrive later do.
   const opened = useRef(false);
@@ -173,38 +233,82 @@ const Column: React.FC<{ stage: Stage; orders: Order[]; rows: number; lang: stri
 
   return (
     <section className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-[32px] shadow-[0_14px_28px_-14px_rgba(60,45,15,0.45)]" style={{ background: stage.tint }}>
-      <div className="flex h-[116px] shrink-0 items-center gap-4 px-5" style={{ background: stage.color }}>
-        <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-[#14231c] [&>svg]:h-9 [&>svg]:w-9" style={{ color: stage.color }}>
+      <div className="relative flex h-[92px] shrink-0 items-center gap-3 px-4" style={{ background: stage.color }}>
+        <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#14231c] [&>svg]:h-8 [&>svg]:w-8" style={{ color: stage.color }}>
           {stage.icon}
         </span>
-        <h2
-          key={lang}
-          translate={lang === 'gu' && stage.titleGu ? 'no' : undefined}
-          className="min-w-0 flex-1 text-[31px] font-extrabold leading-[40px] text-[#14231c]"
-        >
-          {(lang === 'gu' && stage.titleGu) || stage.title}
-        </h2>
-        {pages > 1 && <span className="shrink-0 text-2xl font-black text-[#14231c]">{page + 1}/{pages}</span>}
+        <Heading stage={stage} lang={lang} />
+        {pages.length > 1 && (
+          <span className="absolute bottom-1 right-4 text-[18px] font-black leading-5 text-[#14231c]">{page + 1}/{pages.length}</span>
+        )}
       </div>
-      <div className={`grid content-start gap-4 p-[18px] ${two ? 'grid-cols-2' : 'grid-cols-1'}`}>
-        {shown.map((order) => (
-          <article
-            key={order.id}
-            className={`flex overflow-hidden rounded-3xl bg-white text-[#14231c] shadow-lg ${opened.current ? 'tv-arrive' : ''} ${
-              stage.id === 'ready' ? 'tv-ready' : ''
-            } ${two ? 'flex-col' : 'items-stretch'}`}
-            style={{ height: TILE }}
-          >
-            <div className={`flex items-center justify-center bg-[#14231c] ${two ? 'h-[96px] w-full' : 'w-[218px] shrink-0 flex-col'}`}>
-              {!two && <span className="text-[22px] font-bold leading-7 text-[#f8efd9]">Token</span>}
-              <span className="text-[80px] font-black leading-[84px] text-[#ffd34d]">{token(order)}</span>
-            </div>
-            <p className={`flex min-w-0 flex-1 items-center justify-center px-2 text-center font-extrabold ${two ? 'text-[26px] leading-8' : 'text-[38px] leading-[46px]'}`}>
-              {order.tableNumber}
-            </p>
-          </article>
+      <div className="flex flex-col gap-4 p-4">
+        {(pages[page] ?? []).map((part) => (
+          <OrderCard key={`${part.order.id}-${part.from}`} part={part} stage={stage} short={short} arrives={opened.current} />
         ))}
       </div>
     </section>
+  );
+};
+
+const OrderCard: React.FC<{ part: Part; stage: Stage; short: boolean; arrives: boolean }> = ({ part, stage, short, arrives }) => {
+  const { menuItems } = useCafe();
+  const { order, from, to, last, height } = part;
+  const quantity = order.items.reduce((n, item) => n + item.quantity, 0);
+  return (
+    <article
+      className={`shrink-0 overflow-hidden rounded-3xl bg-white text-[#14231c] shadow-lg ${arrives ? 'tv-arrive' : ''} ${stage.id === 'ready' ? 'tv-ready' : ''}`}
+      style={{ height }}
+    >
+      <div className="flex" style={{ height: CARD_HEAD }}>
+        <div className="flex shrink-0 items-center justify-center gap-3 rounded-br-3xl bg-[#14231c] px-5">
+          <span className="text-[22px] font-bold text-[#f8efd9]">Token</span>
+          <span className="text-[64px] font-black leading-[70px] text-[#ffd34d]">{token(order)}</span>
+        </div>
+        <div className="flex min-w-0 flex-1 flex-col justify-center px-4">
+          <p className="truncate text-[32px] font-extrabold leading-[40px]">{order.tableNumber}</p>
+          <p className="flex items-center gap-1.5 text-[20px] font-bold leading-7 text-stone-600">
+            <Clock className="h-5 w-5" /> <span>{order.createdAt}</span>
+          </p>
+        </div>
+      </div>
+
+      <ul className="px-4" style={{ paddingTop: CARD_PAD / 2, paddingBottom: CARD_PAD / 2 }}>
+        {order.items.slice(from, to).map((item, i) => {
+          const at = boardStage(item, order);
+          return (
+            <li key={from + i} className="flex items-center gap-3" style={{ height: short ? SHORT_ROW : ROW }}>
+              {!short && <img src={getOrderItemImage(item, menuItems)} alt="" className="h-[54px] w-[54px] shrink-0 rounded-xl object-cover" />}
+              <span className="min-w-0 flex-1">
+                <span className={`text-[23px] font-bold leading-7 ${short || item.notes ? 'block truncate' : 'line-clamp-2'}`}>{item.name}</span>
+                {!short && item.notes && <span className="block truncate text-[18px] font-bold leading-6 text-orange-700">{item.notes}</span>}
+              </span>
+              {/* this item is ready while the kitchen still works on the others */}
+              {stage.id === 'preparing' && (at === 'ready' || at === 'completed') && (
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white">
+                  <Check className="h-5 w-5" strokeWidth={3.5} />
+                </span>
+              )}
+              <span className="shrink-0 rounded-xl bg-[#14231c] px-3 text-[24px] font-black leading-[38px] text-[#ffd34d]">×{item.quantity}</span>
+            </li>
+          );
+        })}
+      </ul>
+
+      {order.notes && (
+        <p className="flex items-center gap-2 px-4 text-[19px] font-bold text-orange-800" style={{ height: NOTE }}>
+          <StickyNote className="h-5 w-5 shrink-0" /> <span className="min-w-0 truncate">{order.notes}</span>
+        </p>
+      )}
+
+      <div className="flex items-center justify-between border-t-2 border-dashed border-stone-300 px-4 text-[22px] font-extrabold" style={{ height: CARD_FOOT }}>
+        <span className="text-stone-600">{quantity} {quantity === 1 ? 'item' : 'items'}</span>
+        {last ? (
+          <span className="flex items-center gap-2"><span>Total</span> <span>₹{order.total.toLocaleString('en-IN')}</span></span>
+        ) : (
+          <span className="text-stone-600">{to}/{order.items.length} …</span>
+        )}
+      </div>
+    </article>
   );
 };
