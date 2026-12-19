@@ -56,6 +56,36 @@ We have received your order. | તમારો ઓર્ડર અમને મ�
 Your order is being prepared. | તમારો ઓર્ડર તૈયાર થઈ રહ્યો છે. | आपका ऑर्डर तैयार हो रहा है।
 Your order is ready. | તમારો ઓર્ડર તૈયાર છે. | आपका ऑर्डर तैयार है।
 Your order is complete. Thank you for visiting Kridha. | તમારો ઓર્ડર પૂરો થયો છે. Kridha માં પધારવા બદલ આભાર. | आपका ऑर्डर पूरा हो गया है। Kridha में आने के लिए धन्यवाद।
+Play while you wait | રાહ જોતાં રમો | इंतज़ार करते हुए खेलें
+^ quick games | ^ નાની ગેમ | ^ छोटे गेम
+Games | ગેમ | गेम
+All games | બધી ગેમ | सभी गेम
+Match the pairs | જોડી શોધો | जोड़ी मिलाओ
+Find the two that are the same | એકસરખાં બે ચિત્ર શોધો | एक जैसी दो तस्वीरें ढूंढें
+Catch the treats | મીઠાઈ પકડો | मिठाई पकड़ो
+Fill your cup, avoid the chilli | કપ ભરો, મરચાથી બચો | कप भरो, मिर्च से बचो
+Three in a row | એક લાઇનમાં ત્રણ | एक लाइन में तीन
+Play against the phone | ફોન સામે રમો | फ़ोन के साथ खेलें
+Join the numbers | નંબર જોડો | नंबर जोड़ो
+Moves | ચાલ | चाल
+Best | બેસ્ટ | बेस्ट
+Score | સ્કોર | स्कोर
+Lives | જીવન | जीवन
+You 🥤 | તમે 🥤 | आप 🥤
+Phone ☕ | ફોન ☕ | फ़ोन ☕
+Hidden card | બંધ કાર્ડ | बंद कार्ड
+Empty box | ખાલી ખાનું | खाली खाना
+You found them all! | તમે બધી જોડી શોધી લીધી! | आपने सभी जोड़ियां ढूंढ लीं!
+You win! | તમે જીત્યા! | आप जीत गए!
+The phone wins! | ફોન જીત્યો! | फ़ोन जीत गया!
+It is a draw! | મેચ ડ્રો થઈ! | मैच ड्रॉ हुआ!
+Your turn | તમારો વારો | आपकी बारी
+Phone is thinking… | ફોન વિચારે છે… | फ़ोन सोच रहा है…
+Game over! | ગેમ પૂરી! | गेम खत्म!
+Play again | ફરી રમો | फिर खेलें
+Start | શરૂ કરો | शुरू करें
+Move the cup with your finger. Catch the treats, but not the chilli! | આંગળીથી કપ ખસેડો. મીઠાઈ પકડો, પણ મરચું નહીં! | उंगली से कप हिलाएं। मिठाई पकड़ें, पर मिर्च नहीं!
+Swipe to slide. Two of the same number join into one. | સ્વાઇપ કરીને ખસેડો. સરખા બે નંબર જોડાઈને એક થશે. | स्वाइप करके खिसकाएं। एक जैसे दो नंबर जुड़कर एक बनेंगे।
 Token number ^. | ટોકન નંબર ^. | टोकन नंबर ^।
 Notify me when my order moves on | મારા ઓર્ડરની જાણ મને કરો | मेरे ऑर्डर की सूचना मुझे दें
 Placing your order… | તમારો ઓર્ડર મૂકાઈ રહ્યો છે… | आपका ऑर्डर लगाया जा रहा है…
