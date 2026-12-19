@@ -1,12 +1,12 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Clock, LogOut, Maximize } from 'lucide-react';
+import { Check, Clock, LogOut, Maximize } from 'lucide-react';
 import { useCafe } from '../../context/CafeContext';
 import { useLang } from '../../i18n';
 import { Order } from '../../types';
 import { getCalendarDate, getYesterdayDate } from '../../utils/dateUtils';
-import { getOrderItemImage, lightImage } from '../../utils/menuImages';
 import { LanguageSwitch } from '../common/LanguageSwitch';
-import { BoardStage, STAGES, Stage, boardStage, orderStage } from '../../utils/boardStages';
+import { ProductPhoto } from '../common/ProductPhoto';
+import { BoardStage, STAGES, Stage, boardStage } from '../../utils/boardStages';
 import { billNo, token } from '../kitchen/KitchenView';
 
 /** The screen is drawn 1920 wide and then scaled, so it looks the same on every TV. */
@@ -29,15 +29,18 @@ const GOLD = 'linear-gradient(180deg, #ffe596 0%, #f2c14e 55%, #dba12b 100%)';
 const PAGE_MS = 5000;
 const CONTROLS_MS = 6000;
 
-/** An order in one column: only its items that are in that stage, as on the kitchen screen. */
-type Shown = Order & { allItems: number };
-const isPart = (order: Shown) => order.items.length < order.allItems;
+/** Where the whole order stands: it moves on only once every item has. Items that are further on get a tick. */
+const tvStage = (order: Order): BoardStage => {
+  if (order.status === 'completed') return 'completed';
+  const stages = order.items.map((item) => boardStage(item, order));
+  return STAGES.find(({ id }) => stages.includes(id))?.id ?? 'new';
+};
 
-type Part = { order: Shown; from: number; to: number; last: boolean; height: number; row: number };
+type Part = { order: Order; from: number; to: number; last: boolean; height: number; row: number };
 
 /** Puts the orders on pages of the column's height. A long order gets lower rows to fit on one page whole;
  *  only a huge one (more than about 15 different items) goes on over the next. */
-const toPages = (orders: Shown[], room: number, normalRow: number): Part[][] => {
+const toPages = (orders: Order[], room: number, normalRow: number): Part[][] => {
   const pages: Part[][] = [];
   let left = 0;
   for (const order of orders) {
@@ -60,7 +63,7 @@ const toPages = (orders: Shown[], room: number, normalRow: number): Part[][] => 
 
 /**
  * The customers' TV: every order with its token, table, items and total, and how far it is.
- * Items of one order that are in different stages show in their own columns, like in the kitchen.
+ * An order stays in one column until all its items have moved on; an item that has gets a tick.
  * One that is ready or complete shows only its token and table, large, so it is seen from far away. Only to look at: nothing on it changes
  * an order, and no messages or sounds appear. Language, full screen and logout show when the
  * remote or the mouse is used.
@@ -117,17 +120,14 @@ export const TvDisplay: React.FC = () => {
     const all = new Map<string, Order>();
     for (const o of recentOrders) all.set(o.id, o);
     for (const o of orders) all.set(o.id, o); // the live list wins
-    const columns: Record<BoardStage, Shown[]> = { new: [], preparing: [], ready: [], completed: [] };
+    const columns: Record<BoardStage, Order[]> = { new: [], preparing: [], ready: [], completed: [] };
     for (const order of all.values()) {
       if (order.status === 'cancelled' || order.items.length === 0) continue;
-      const stage = orderStage(order);
+      const stage = tvStage(order);
       const day = order.tokenDate ?? order.date;
       // an order from before midnight stays until it is done; older ones were forgotten, not cooking
       if (day !== today && (stage === 'completed' || day !== getYesterdayDate())) continue;
-      for (const { id } of STAGES) {
-        const items = order.items.filter((item) => boardStage(item, order) === id);
-        if (items.length > 0) columns[id].push({ ...order, items, allItems: order.items.length });
-      }
+      columns[stage].push(order);
     }
     for (const { id } of STAGES) columns[id].sort((a, b) => (id === 'completed' ? billNo(b) - billNo(a) : billNo(a) - billNo(b)));
     return columns;
@@ -216,7 +216,7 @@ const Heading: React.FC<{ stage: Stage; lang: string }> = ({ stage, lang }) => {
   );
 };
 
-const Column: React.FC<{ stage: Stage; orders: Shown[]; room: number; lang: string }> = ({ stage, orders, room, lang }) => {
+const Column: React.FC<{ stage: Stage; orders: Order[]; room: number; lang: string }> = ({ stage, orders, room, lang }) => {
   const done = stage.id === 'completed';
   const tiles = done || stage.id === 'ready';
   const { pages, short } = useMemo(() => {
@@ -287,7 +287,7 @@ const Notches: React.FC<{ color: string; className: string }> = ({ color, classN
   </>
 );
 
-const TokenTile: React.FC<{ order: Shown; half: boolean; arrives: boolean; stage: Stage }> = ({ order, half, arrives, stage }) => (
+const TokenTile: React.FC<{ order: Order; half: boolean; arrives: boolean; stage: Stage }> = ({ order, half, arrives, stage }) => (
   <article
     className={`${stage.id === 'ready' ? 'tv-ready' : 'shadow-lg'} relative flex min-w-0 shrink-0 overflow-hidden rounded-3xl bg-white text-[#14231c] ${arrives ? 'tv-arrive' : ''} ${half ? 'flex-col' : ''}`}
     style={{ height: TILE }}
@@ -298,11 +298,6 @@ const TokenTile: React.FC<{ order: Shown; half: boolean; arrives: boolean; stage
     </div>
     <div className={`flex min-w-0 flex-1 items-center justify-center ${half ? 'gap-2 px-2' : 'flex-col gap-2 px-3'}`}>
       <p className={`min-w-0 text-center font-extrabold ${half ? 'truncate text-[26px] leading-8' : 'text-[38px] leading-[44px]'}`}>{order.tableNumber}</p>
-      {isPart(order) ? (
-        <span className={`shrink-0 whitespace-nowrap rounded-full font-black ${half ? 'px-2.5 text-[20px] leading-8' : 'px-4 text-[24px] leading-[44px]'}`} style={{ background: stage.color }}>
-          <span>{order.items.length}/{order.allItems}</span>{!half && <> <span>items</span></>}
-        </span>
-      ) : (
       <span
         aria-hidden
         className={`flex shrink-0 items-center justify-center rounded-full ${half ? 'h-8 w-8 [&>svg]:h-5 [&>svg]:w-5' : 'h-11 w-11 [&>svg]:h-7 [&>svg]:w-7'}`}
@@ -310,7 +305,6 @@ const TokenTile: React.FC<{ order: Shown; half: boolean; arrives: boolean; stage
       >
         {stage.icon}
       </span>
-      )}
     </div>
   </article>
 );
@@ -342,17 +336,19 @@ const OrderCard: React.FC<{ part: Part; stage: Stage; arrives: boolean }> = ({ p
       </div>
 
       <ul className="px-4" style={{ paddingTop: CARD_PAD / 2, paddingBottom: CARD_PAD / 2 }}>
-        {order.items.slice(from, to).map((item, i) => (
+        {order.items.slice(from, to).map((item, i) => {
+          const at = boardStage(item, order);
+          return (
             <li
               key={from + i}
               className={`flex items-center gap-3.5 ${i > 0 ? 'border-t border-[#eee3cb]' : ''}`}
               style={{ height: row }}
             >
               {photo > 0 && (
-                <img
-                  src={lightImage(getOrderItemImage(item, menuItems))}
-                  alt=""
-                  className="shrink-0 rounded-2xl object-cover shadow-md ring-1 ring-black/10"
+                <ProductPhoto
+                  item={item}
+                  menuItems={menuItems}
+                  className="rounded-2xl shadow-md ring-1 ring-black/10"
                   style={{ width: photo, height: photo }}
                 />
               )}
@@ -363,11 +359,18 @@ const OrderCard: React.FC<{ part: Part; stage: Stage; arrives: boolean }> = ({ p
                 </span>
                 {twoLines && item.notes && <span className="block truncate text-[18px] font-bold leading-6 text-orange-700">{item.notes}</span>}
               </span>
+              {/* this item is further on than the rest of the order */}
+              {at !== stage.id && (
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white shadow">
+                  <Check className="h-6 w-6" strokeWidth={3.5} />
+                </span>
+              )}
               <span className="shrink-0 rounded-full px-3.5 text-[24px] font-black" style={{ lineHeight: `${Math.min(38, row - 6)}px`, background: stage.tint, boxShadow: `inset 0 0 0 2px ${stage.color}` }}>
                 ×{item.quantity}
               </span>
             </li>
-        ))}
+          );
+        })}
       </ul>
 
       <div
@@ -375,11 +378,7 @@ const OrderCard: React.FC<{ part: Part; stage: Stage; arrives: boolean }> = ({ p
         style={{ height: CARD_FOOT }}
       >
         <Notches color={stage.tint} className="-top-[15px]" />
-        {isPart(order) ? (
-          <span className="text-[#6b5a34]"><span>{order.items.length}/{order.allItems}</span> <span>items</span></span>
-        ) : (
-          <span className="text-[#6b5a34]">{quantity} {quantity === 1 ? 'item' : 'items'}</span>
-        )}
+        <span className="text-[#6b5a34]">{quantity} {quantity === 1 ? 'item' : 'items'}</span>
         {last ? (
           <span className="flex items-baseline gap-2"><span className="text-[#6b5a34]">Total</span> <span className="text-[30px] font-black">₹{order.total.toLocaleString('en-IN')}</span></span>
         ) : (

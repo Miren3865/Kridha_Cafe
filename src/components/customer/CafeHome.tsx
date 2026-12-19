@@ -55,7 +55,7 @@ export const CafeHome: React.FC<Props> = ({
       {/* the sign over the door */}
       <header className="relative overflow-hidden">
         <div className="relative aspect-[390/250] overflow-hidden">
-          <img src={CAFE_FRONT} alt="Kridha Cafe" className="absolute max-w-none w-[150%] left-[-12%] top-[-8%]" />
+          <img src={CAFE_FRONT} alt="Kridha Cafe" className="absolute max-w-none w-full left-0 top-0" />
           <span aria-hidden className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-[#10201a] to-transparent" />
         </div>
         <div className="absolute inset-x-0 top-0 flex items-center justify-between p-4">

@@ -4,10 +4,10 @@ import {
 } from 'lucide-react';
 import { useCafe } from '../../context/CafeContext';
 import { LanguageSwitch } from '../common/LanguageSwitch';
+import { ProductPhoto } from '../common/ProductPhoto';
 import { Order, OrderItem } from '../../types';
 import { useLang } from '../../i18n';
 import { getCalendarDate } from '../../utils/dateUtils';
-import { getOrderItemImage, lightImage } from '../../utils/menuImages';
 import { BoardStage, STAGES, Stage, boardStage } from '../../utils/boardStages';
 import { playOrderAlert, prepareOrderAlert } from '../../utils/orderAlert';
 import { itemStage } from '../../utils/kitchenStages';
@@ -16,7 +16,7 @@ import { itemStage } from '../../utils/kitchenStages';
 type Card = { order: Order; lines: { item: OrderItem; index: number }[] };
 
 /** Same item waiting in more than one order (received or preparing). */
-type Shared = { name: string; image: string; qty: number; tokens: string[] };
+type Shared = { name: string; item: OrderItem; qty: number; tokens: string[] };
 
 export const token = (o: Order) => String(o.tokenNumber ?? o.orderNumber);
 export const billNo = (o: Order) => o.billNumber ?? (Number(o.orderNumber) || 0);
@@ -47,7 +47,7 @@ export const KitchenBoard: React.FC<{ inAdmin?: boolean }> = ({ inAdmin }) => {
 
         if (stage === 'new' || stage === 'preparing') {
           const key = item.name.trim().toLowerCase();
-          const s = sharedMap.get(key) ?? { name: item.name, image: getOrderItemImage(item, menuItems), qty: 0, tokens: [] };
+          const s = sharedMap.get(key) ?? { name: item.name, item, qty: 0, tokens: [] };
           s.qty += item.quantity;
           if (!s.tokens.includes(token(order))) s.tokens.push(token(order));
           sharedMap.set(key, s);
@@ -136,7 +136,7 @@ export const KitchenBoard: React.FC<{ inAdmin?: boolean }> = ({ inAdmin }) => {
               key={s.name}
               className="flex shrink-0 items-center gap-3 rounded-2xl bg-white py-2 pl-2 pr-2.5 shadow-sm ring-1 ring-[#e3d3ac]"
             >
-              <img src={lightImage(s.image)} alt="" className="h-11 w-11 rounded-xl object-cover ring-1 ring-white/10" draggable={false} />
+              <ProductPhoto item={s.item} menuItems={menuItems} className="h-11 w-11 rounded-xl ring-1 ring-black/10" />
               <div className="leading-tight">
                 <p className="whitespace-nowrap text-sm font-bold text-[#14231c]">{s.name}</p>
                 <p className="mt-0.5 whitespace-nowrap text-[11px] font-semibold text-stone-500">Token {s.tokens.join(', ')}</p>
@@ -276,7 +276,7 @@ const OrderCard: React.FC<{
               title="Click: next stage · Double click: back"
               className="flex w-full select-none items-center gap-2.5 rounded-xl bg-[#f8f4ea] p-1.5 pr-2 text-left ring-1 ring-stone-300/70 transition hover:-translate-y-px hover:ring-amber-400 hover:shadow-md active:scale-[0.98]"
             >
-              <img src={lightImage(getOrderItemImage(item, menuItems))} alt="" className="h-14 w-14 shrink-0 rounded-xl object-cover shadow-sm ring-1 ring-black/10" draggable={false} />
+              <ProductPhoto item={item} menuItems={menuItems} className="h-14 w-14 rounded-xl shadow-sm ring-1 ring-black/10" />
               <span className="min-w-0 flex-1">
                 <span className="line-clamp-2 text-base font-bold leading-snug text-stone-900">{item.name}</span>
                 {item.notes && <span className="block truncate text-[13px] font-bold text-orange-700">{item.notes}</span>}
