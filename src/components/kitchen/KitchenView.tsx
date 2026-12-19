@@ -394,44 +394,44 @@ export const KitchenView: React.FC = () => {
         className="flex flex-col origin-top-left"
         style={{ width: `${100 / scale}%`, height: `${100 / scale}%`, transform: `scale(${scale})` }}
       >
-        <header className="kridha-night flex shrink-0 items-center gap-4 border-b border-white/[0.07] px-5 py-3.5 text-white">
-          <img src="/logo-round.png" alt="Kridha" className="h-11 w-11 rounded-full ring-2 ring-amber-400/50" />
+        <header className="flex shrink-0 items-center gap-4 border-b border-[#dcc998] px-5 py-3.5 text-[#14231c]">
+          <img src="/logo-round.png" alt="Kridha" className="h-11 w-11 rounded-full ring-2 ring-[#d4a441]" />
           <div className="min-w-0">
-            <h1 className="kridha-wordmark text-2xl leading-none">Kridha</h1>
-            <p className="mt-1 flex items-center gap-1 text-[11px] font-bold uppercase tracking-[0.25em] text-amber-300/90">
+            <h1 className="kridha-wordmark on-light text-2xl leading-none">Kridha</h1>
+            <p className="mt-1 flex items-center gap-1 text-[11px] font-bold uppercase tracking-[0.25em] text-[#7a4b0f]">
               <ChefHat className="h-3.5 w-3.5" /> Kitchen
             </p>
           </div>
 
           <div className="ml-2 hidden md:flex items-center gap-2">
-            <span className="flex items-center gap-2 rounded-full bg-white/[0.06] px-3 py-1.5 text-xs font-bold ring-1 ring-white/10">
+            <span className="flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-xs font-bold text-emerald-800 ring-1 ring-emerald-300">
               <LiveDot /> Live
             </span>
-            <span className="rounded-full bg-orange-400/15 px-3 py-1.5 text-xs font-bold text-orange-200 ring-1 ring-orange-300/20">
+            <span className="rounded-full bg-[#fde2cb] px-3 py-1.5 text-xs font-bold text-[#8a3a08] ring-1 ring-[#fb923c]">
               {inKitchen} in kitchen
             </span>
-            <span className="rounded-full bg-yellow-300/15 px-3 py-1.5 text-xs font-bold text-yellow-100 ring-1 ring-yellow-200/20">
+            <span className="rounded-full bg-[#fcf0bd] px-3 py-1.5 text-xs font-bold text-[#6b4e00] ring-1 ring-[#e3b50c]">
               {ready} ready
             </span>
           </div>
 
-          <span className="hidden xl:flex items-center gap-1.5 text-xs text-white/45">
-            <MousePointerClick className="h-4 w-4 text-amber-300/70" />
+          <span className="hidden xl:flex items-center gap-1.5 text-xs font-medium text-stone-600">
+            <MousePointerClick className="h-4 w-4 text-amber-700" />
             Click an item: next stage · Double click: back
           </span>
 
           <div className="ml-auto flex items-center gap-3">
-            <span className="flex items-center gap-2 text-2xl font-black tabular-nums tracking-tight text-[#f8efd9]">
-              <Clock className="h-5 w-5 text-amber-300" />
+            <span className="flex items-center gap-2 text-2xl font-black tabular-nums tracking-tight text-[#14231c]">
+              <Clock className="h-5 w-5 text-amber-700" />
               {now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
             </span>
-            <LanguageSwitch />
-            <span className="hidden lg:block h-8 w-px bg-white/10" />
-            <span className="hidden lg:block text-sm font-semibold text-white/70">{currentUser?.name}</span>
+            <LanguageSwitch className="bg-[#14251f]! hover:bg-[#24443a]!" />
+            <span className="hidden lg:block h-8 w-px bg-[#dcc998]" />
+            <span className="hidden lg:block text-sm font-semibold text-stone-700">{currentUser?.name}</span>
             <button
               type="button"
               onClick={logout}
-              className="flex items-center gap-1.5 rounded-xl bg-white/[0.07] px-3 py-2 text-sm font-semibold ring-1 ring-white/10 hover:bg-white/15"
+              className="flex items-center gap-1.5 rounded-xl bg-white px-3 py-2 text-sm font-semibold ring-1 ring-[#dcc998] hover:bg-[#fbf3df]"
             >
               <LogOut className="h-4 w-4" /> <span className="hidden sm:inline">Logout</span>
             </button>
