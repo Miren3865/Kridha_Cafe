@@ -462,6 +462,8 @@ Sound effects | અવાજની અસર | साउंड इफेक्�
 A short sound with every message: saved, removed, error. On this device only. | દરેક મેસેજ સાથે ટૂંકો અવાજ: સેવ, કાઢ્યું, ભૂલ. ફક્ત આ ડિવાઇસ પર. | हर मैसेज के साथ छोटी आवाज़: सेव, हटाया, गलती। केवल इस डिवाइस पर।
 Removed | કાઢી નાખ્યું | हटाया गया
 Something went wrong | કંઈક ખોટું થયું | कुछ गलत हुआ
+Change address | સરનામું બદલો | पता बदलें
+QR codes already printed keep the old address. Change it only if the customer website has moved. Continue? | પ્રિન્ટ થયેલા QR કોડમાં જૂનું સરનામું જ રહેશે. ગ્રાહક વેબસાઇટ બદલાઈ હોય તો જ બદલો. આગળ વધવું છે? | प्रिंट हो चुके QR कोड में पुराना पता ही रहेगा। ग्राहक वेबसाइट बदली हो तभी बदलें। आगे बढ़ें?
 Order received | ઓર્ડર મળ્યો | ऑर्डर मिला
 Start preparing | બનાવવાનું શરૂ કરો | बनाना शुरू करें
 Ready to serve | પીરસવા તૈયાર | परोसने को तैयार

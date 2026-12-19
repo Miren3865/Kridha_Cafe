@@ -1,11 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import QRCode from 'qrcode';
 import { collection, doc, getDocs, setDoc } from 'firebase/firestore';
-import { Check, Printer } from 'lucide-react';
+import { Check, Pencil, Printer } from 'lucide-react';
 import { db } from '../../firebase';
 import { TABLE_CODES, TABLE_CODE_PATTERN } from '../../services/customerOrders';
+import { t } from '../../i18n';
 import { Table } from '../../types';
 import { useCafe } from '../../context/CafeContext';
+import { qrWithLogo } from '../../utils/qrWithLogo';
 
 const LIVE_URL = 'https://kridha-cafe.vercel.app';
 
@@ -46,6 +47,9 @@ export const TableQrCodes: React.FC<{ tables: Table[] }> = ({ tables }) => {
   const savedUrl = settings?.customerMenuUrl || '';
   const [baseUrl, setBaseUrl] = useState(() => savedUrl || fallbackBaseUrl());
   const isSaved = !!savedUrl && cleanUrl(baseUrl) === cleanUrl(savedUrl);
+  // The address is printed inside every code, so once saved it is locked against a slip of the keyboard.
+  const [editing, setEditing] = useState(false);
+  const locked = isSaved && !editing;
 
   // The saved address arrives from the database after the screen opens.
   useEffect(() => {
@@ -57,6 +61,11 @@ export const TableQrCodes: React.FC<{ tables: Table[] }> = ({ tables }) => {
     if (!/^https?:\/\/[^\s/]+/.test(url)) return;
     updateSettings({ customerMenuUrl: url });
     setBaseUrl(url);
+    setEditing(false);
+  };
+
+  const unlock = () => {
+    if (window.confirm(t('QR codes already printed keep the old address. Change it only if the customer website has moved. Continue?'))) setEditing(true);
   };
   const [codes, setCodes] = useState<{ table: Table; url: string; image: string }[]>([]);
 
@@ -78,9 +87,9 @@ export const TableQrCodes: React.FC<{ tables: Table[] }> = ({ tables }) => {
     let cancelled = false;
     const base = baseUrl.trim().replace(/\/+$/, '');
     Promise.all(
-      tables.filter((t) => tableCodes.has(t.id)).map(async (table) => {
+      tables.filter((table) => tableCodes.has(table.id)).map(async (table) => {
         const url = `${base}/?t=${tableCodes.get(table.id)}`;
-        return { table, url, image: await QRCode.toDataURL(url, { width: 600, margin: 1 }) };
+        return { table, url, image: await qrWithLogo(url) };
       })
     ).then((result) => {
       if (!cancelled) setCodes(result);
@@ -115,17 +124,18 @@ export const TableQrCodes: React.FC<{ tables: Table[] }> = ({ tables }) => {
           Customer menu website (inside the QR codes)
           <input
             value={baseUrl}
+            readOnly={locked}
             onChange={(e) => setBaseUrl(e.target.value)}
-            className="mt-1 w-full px-3 py-2 border border-stone-300 rounded-xl text-sm font-medium text-stone-900"
+            className="mt-1 w-full px-3 py-2 border border-stone-300 rounded-xl text-sm font-medium text-stone-900 read-only:bg-stone-50 read-only:text-stone-600"
           />
         </label>
         <button
-          onClick={saveUrl}
-          disabled={isSaved || !/^https?:\/\/[^\s/]+/.test(cleanUrl(baseUrl))}
+          onClick={locked ? unlock : saveUrl}
+          disabled={!/^https?:\/\/[^\s/]+/.test(cleanUrl(baseUrl))}
           className="btn-interactive px-4 py-2.5 rounded-xl bg-stone-900 hover:bg-stone-800 disabled:opacity-50 text-white text-sm font-black flex items-center justify-center gap-2"
         >
-          <Check className="w-4 h-4" />
-          {isSaved ? 'Saved' : 'Save Address'}
+          {locked ? <Pencil className="w-4 h-4" /> : <Check className="w-4 h-4" />}
+          {locked ? 'Change address' : 'Save Address'}
         </button>
         <button
           onClick={handlePrint}
