@@ -543,3 +543,99 @@ html:is([lang='gu'], [lang='hi']) body * {
 html:is([lang='gu'], [lang='hi']) .truncate {
   line-height: 1.5;
 }
+
+/* Language pop-up: three café windows, the chosen one has its light on */
+.lang-veil {
+  animation: lang-fade 0.2s ease-out both;
+}
+.lang-box {
+  box-shadow: 0 40px 80px -20px rgba(0, 0, 0, 0.8);
+  animation: lang-rise 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+}
+.lang-window {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 30px;
+  border-radius: 50% 50% 20px 20px / 34% 34% 20px 20px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.03));
+  box-shadow: inset 0 0 0 1.5px rgba(230, 189, 94, 0.35);
+  color: #f8efd9;
+  cursor: pointer;
+  outline: none;
+  transition: background 0.2s, box-shadow 0.2s, color 0.2s;
+  animation: lang-rise 0.4s ease-out both;
+}
+.lang-window:hover {
+  box-shadow: inset 0 0 0 2px rgba(230, 189, 94, 0.8);
+}
+.lang-window:focus-visible {
+  box-shadow: 0 0 0 3px #14231c, 0 0 0 5px #f4d58d;
+}
+.lang-window.is-on {
+  background: radial-gradient(circle at 50% 30%, #fff6dc, #f4d58d 55%, #d4a441);
+  box-shadow: 0 0 0 2px #f4d58d, 0 0 38px rgba(244, 213, 141, 0.45);
+  color: #14231c;
+}
+.lang-letter {
+  height: 60px;
+  font-size: 46px;
+  font-weight: 800;
+  line-height: 60px;
+}
+.lang-hello {
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 20px;
+  opacity: 0.8;
+}
+.lang-sill {
+  display: block;
+  width: 100%;
+  margin-top: 14px;
+  padding: 9px 4px 11px;
+  border-radius: 0 0 20px 20px;
+  background: rgba(0, 0, 0, 0.28);
+}
+.lang-window.is-on .lang-sill {
+  background: #14231c;
+  color: #f4d58d;
+}
+.lang-sill b,
+.lang-sill small {
+  display: block;
+  line-height: 20px;
+}
+.lang-sill b {
+  font-size: 15px;
+}
+.lang-sill small {
+  font-size: 11px;
+  opacity: 0.75;
+}
+.lang-tick {
+  position: absolute;
+  top: -6px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  margin-left: -13px;
+  border-radius: 50%;
+  background: #14231c;
+  box-shadow: 0 0 0 2px #f4d58d;
+  color: #f4d58d;
+}
+@keyframes lang-fade {
+  from { opacity: 0; }
+}
+@keyframes lang-rise {
+  from { opacity: 0; transform: translateY(18px) scale(0.96); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lang-veil, .lang-box, .lang-window { animation: none; }
+}
