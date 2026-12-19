@@ -447,11 +447,9 @@ div:has(> table) {
 }
 
 /* Kitchen display: dark, calm and easy to read on a TV across the room */
+/* One calm navy that goes with all four stage colours: blue, orange, yellow and green */
 .kds {
-  background:
-    radial-gradient(60rem 30rem at 100% 0%, rgba(212, 164, 65, 0.12), transparent 60%),
-    radial-gradient(50rem 30rem at 0% 100%, rgba(16, 185, 129, 0.08), transparent 60%),
-    linear-gradient(160deg, #13261d 0%, #0d1a14 55%, #0a140f 100%);
+  background: linear-gradient(165deg, #2a4566 0%, #1d3250 50%, #16273f 100%);
   color: #f3ead6;
 }
 .kds-scroll {
