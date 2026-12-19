@@ -10,6 +10,7 @@ import {
   PAYMENT_SETTINGS_ID,
   PUBLIC_SETTINGS,
   PaymentSettings,
+  ServiceType,
   TABLE_CODES,
   TABLE_CODE_PATTERN,
   UPI_ID_PATTERN,
@@ -81,6 +82,8 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
   };
   const [cart, setCart] = useState<Record<string, number>>({});
   const [showCart, setShowCart] = useState(false);
+  /** Dine-in or Takeaway: asked again for every order. */
+  const [service, setService] = useState<ServiceType | null>(null);
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState('');
   const [requestId, setRequestId] = useState<string | null>(null);
@@ -235,7 +238,7 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
   const changeItem = useCallback((id: string, delta: number) => latestChange.current(id, delta), []);
 
   const placeOrder = async () => {
-    if (!table || !session || lines.length === 0 || sending) return;
+    if (!table || !session || !service || lines.length === 0 || sending) return;
     if (Date.now() >= session.expiresAt) {
       endSession();
       return;
@@ -252,7 +255,7 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
         code,
         sessionId: session.id,
         phone: session.phone,
-        items: lines.map((i) => ({ menuItemId: i.id, quantity: cart[i.id] })),
+        items: lines.map((i) => ({ menuItemId: i.id, quantity: cart[i.id], service })),
         createdAt: serverTimestamp(),
         ...(payOnline ? { status: 'awaiting_payment', amount: total } : { status: 'pending' }),
       };
@@ -294,6 +297,7 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
   };
 
   const startAgain = () => {
+    setService(null);
     setRequestId(null);
     setRequest(null);
     setPayAmount(null);
@@ -308,6 +312,7 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
     if (requestId) setHistory(removeFromHistory(requestId));
     setCart(sentCart.current);
     startAgain();
+    setService(service);
     setShowCart(true);
   };
 
@@ -625,6 +630,8 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
             lines={lines}
             cart={cart}
             total={total}
+            service={service}
+            onService={setService}
             payOnline={payOnline}
             sending={sending}
             sendError={sendError}

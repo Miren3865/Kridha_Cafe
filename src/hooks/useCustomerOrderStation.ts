@@ -7,6 +7,7 @@ import {
   CustomerOrder,
   CustomerOrderStatus,
   PAYMENT_WINDOW_MS,
+  serviceNote,
 } from '../services/customerOrders';
 import { saveVisit } from '../services/customerHistory';
 import { checkPaytmPayment, loadPaytmMid, samePaise } from '../services/paymentCheck';
@@ -113,6 +114,7 @@ export function useCustomerOrderStation(options: Options) {
       customerName: request.name || request.phone,
       customerPhone: request.phone,
       qrRequestId: request.id,
+      notes: serviceNote(request),
       waiterName: 'QR Order',
       printedHere: true,
       paymentMethod: 'upi',
@@ -156,6 +158,7 @@ export function useCustomerOrderStation(options: Options) {
         customerName: request.name || request.phone,
         customerPhone: request.phone,
         qrRequestId: request.id,
+        notes: serviceNote(request),
         waiterName: 'QR Order',
         printedHere: true,
       });

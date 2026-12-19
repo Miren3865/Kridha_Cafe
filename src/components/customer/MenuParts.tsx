@@ -1,8 +1,9 @@
 /** Pieces of the customer menu screen: item card, quantity stepper, cart bar and cart sheet. */
-import React, { useRef } from 'react';
+import React, { useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Lock, Minus, Plus, ShoppingBag, X } from 'lucide-react';
+import { Lock, Minus, Plus, ShoppingBag, UtensilsCrossed, X } from 'lucide-react';
 import { MenuItem } from '../../types';
+import { ServiceType } from '../../services/customerOrders';
 import { customerImage, flyToCart, tiltHandlers, useRollIn } from './effects';
 import { ActionButton, DISPLAY_FONT, rupees, spring } from './ui';
 
@@ -276,6 +277,8 @@ interface SheetProps {
   lines: MenuItem[];
   cart: Record<string, number>;
   total: number;
+  service: ServiceType | null;
+  onService: (service: ServiceType) => void;
   payOnline: boolean;
   sending: boolean;
   sendError: string;
@@ -290,6 +293,8 @@ export const CartSheet: React.FC<SheetProps> = ({
   lines,
   cart,
   total,
+  service,
+  onService,
   payOnline,
   sending,
   sendError,
@@ -298,6 +303,9 @@ export const CartSheet: React.FC<SheetProps> = ({
   onSubmit,
 }) => {
   const count = lines.reduce((n, i) => n + cart[i.id], 0);
+  /** The order button was pressed with neither Dine-in nor Takeaway picked. */
+  const [asked, setAsked] = useState(false);
+  const missing = asked && !service;
   return (
     <motion.div
       className="fixed inset-0 z-20 flex items-end justify-center"
@@ -375,6 +383,41 @@ export const CartSheet: React.FC<SheetProps> = ({
         </div>
 
         <div className="p-5 pt-3 space-y-3 border-t border-[#efe6d0] bg-[#faf5ea]">
+          <div role="radiogroup" aria-label="Dine-in or Takeaway" aria-required className="space-y-2">
+            <p className={`px-1 text-xs font-extrabold ${missing ? 'text-rose-600' : 'text-[#10201a]'}`} role={missing ? 'alert' : undefined}>
+              {missing ? 'Please choose Dine-in or Takeaway' : 'How would you like your order?'}
+            </p>
+            <div className="grid grid-cols-2 gap-2.5">
+              {(
+                [
+                  ['dine_in', UtensilsCrossed, 'Dine-in', 'Serve at my table'],
+                  ['takeaway', ShoppingBag, 'Takeaway', 'Pack as parcel'],
+                ] as const
+              ).map(([value, Icon, label, hint]) => {
+                const on = service === value;
+                return (
+                  <motion.button
+                    key={value}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    disabled={sending}
+                    whileTap={{ scale: 0.96 }}
+                    onClick={() => onService(value)}
+                    className={`flex items-center gap-2.5 rounded-2xl px-3 py-2.5 text-left ring-2 transition-colors ${
+                      on ? 'bg-[#14251f] text-[#f4d58d] ring-[#d4a441]' : missing ? 'bg-white ring-rose-400' : 'bg-white ring-[#e3d8bd]'
+                    }`}
+                  >
+                    <Icon className="w-5 h-5 shrink-0" />
+                    <span className="min-w-0">
+                      <span className="block text-sm font-extrabold leading-tight">{label}</span>
+                      <span className={`block text-[11px] font-semibold ${on ? 'text-[#a9beb2]' : 'text-[#6f7d75]'}`}>{hint}</span>
+                    </span>
+                  </motion.button>
+                );
+              })}
+            </div>
+          </div>
           <div className="bg-white rounded-2xl px-4 py-3 space-y-1.5 text-sm">
             <div className="flex justify-between text-[#6f7d75] font-semibold">
               <span>Item total</span>
@@ -388,7 +431,7 @@ export const CartSheet: React.FC<SheetProps> = ({
             </div>
           </div>
           {sendError && <p className="text-xs font-bold text-rose-600 text-center">{sendError}</p>}
-          <ActionButton onClick={onSubmit} disabled={sending || lines.length === 0} shimmer={payOnline}>
+          <ActionButton onClick={() => (service ? onSubmit() : setAsked(true))} disabled={sending || lines.length === 0} shimmer={payOnline}>
             {payOnline && <Lock className="w-4 h-4" />}
             {sending ? 'Please wait…' : payOnline ? `Pay ${rupees(total)}` : 'Place order'}
           </ActionButton>

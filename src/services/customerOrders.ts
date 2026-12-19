@@ -25,9 +25,17 @@ export const PAYMENT_WINDOW_MS = 15 * 60 * 1000;
  */
 export type CustomerOrderStatus = 'pending' | 'awaiting_payment' | 'accepted' | 'rejected' | 'expired';
 
+/** Eat at the table, or packed to take away. The customer must pick one before sending an order. */
+export type ServiceType = 'dine_in' | 'takeaway';
+
+/** How staff read it: the order's note, shown in the kitchen and orders and printed on the KOT. */
+const SERVICE_NOTE: Record<ServiceType, string> = { dine_in: 'DINE-IN', takeaway: 'TAKEAWAY (PARCEL)' };
+
 export interface CustomerOrderLine {
   menuItemId: string;
   quantity: number;
+  /** The same on every line of an order. Kept here because the database rules allow no new order field. */
+  service?: ServiceType;
 }
 
 export interface CustomerOrder {
@@ -51,6 +59,12 @@ export interface CustomerOrder {
   paidVia?: 'auto' | 'manual';
   paymentRef?: string | null;
 }
+
+/** The staff note for a QR order; none for orders sent from a menu page opened before this was asked. */
+export const serviceNote = (request: CustomerOrder): string | undefined => {
+  const service = request.items?.[0]?.service;
+  return service === 'dine_in' || service === 'takeaway' ? SERVICE_NOTE[service] : undefined;
+};
 
 /**
  * publicSettings/payment: what a customer's phone needs to pay online. Anyone can read it,
