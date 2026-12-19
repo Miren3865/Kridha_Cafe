@@ -10,8 +10,8 @@ const WINDOWS: Record<Lang, { letter: string; hello: string; english: string }> 
   hi: { letter: 'अ', hello: 'स्वागत है', english: 'Hindi' },
 };
 
-/** English, Gujarati or Hindi, for this device. For dark backgrounds. `iconOnly`: no room for the name. */
-export const LanguageSwitch: React.FC<{ className?: string; iconOnly?: boolean }> = ({ className = '', iconOnly }) => {
+/** English, Gujarati or Hindi, for this device. For dark backgrounds. `iconOnly`: no room for the name. `shortOnPhone`: none on a phone. */
+export const LanguageSwitch: React.FC<{ className?: string; iconOnly?: boolean; shortOnPhone?: boolean }> = ({ className = '', iconOnly, shortOnPhone }) => {
   const lang = useLang();
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
@@ -30,11 +30,11 @@ export const LanguageSwitch: React.FC<{ className?: string; iconOnly?: boolean }
         aria-label="Language · ભાષા · भाषा"
         title="Language · ભાષા · भाषा"
         className={`relative inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-white/10 text-xs font-bold text-[#f4d58d] ring-1 ring-white/15 hover:bg-white/15 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#d4a441] ${
-          iconOnly ? 'w-9 justify-center' : 'px-3'
+          iconOnly ? 'w-9 justify-center' : shortOnPhone ? 'px-2 min-[460px]:px-3' : 'px-3'
         } ${className}`}
       >
         <Languages className="h-4 w-4 shrink-0" />
-        {!iconOnly && <span>{LANGUAGES.find((l) => l.id === lang)!.name}</span>}
+        {!iconOnly && <span className={shortOnPhone ? 'hidden min-[460px]:inline' : undefined}>{LANGUAGES.find((l) => l.id === lang)!.name}</span>}
       </button>
       {open && createPortal(<LanguagePopup lang={lang} onClose={close} />, document.body)}
     </>

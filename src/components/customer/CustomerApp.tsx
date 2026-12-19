@@ -421,15 +421,15 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
         <GlowBlobs />
         <div className="relative flex items-start justify-between">
           <div className="flex items-center gap-3">
-            <LogoBadge className="w-14 h-14" />
+            <LogoBadge className="w-14 h-14 max-[379px]:w-11 max-[379px]:h-11" />
             <div>
               <p className="text-xs font-bold text-[#a9beb2]">{greeting()} 👋</p>
-              <Wordmark className="text-4xl leading-none" />
+              <Wordmark className="text-4xl max-[379px]:text-3xl leading-none" />
             </div>
           </div>
-          <div className="flex flex-col items-end gap-2">
+          <div className="flex shrink-0 items-center gap-1.5">
             <TableChip name={table.name} />
-            <LanguageSwitch className="h-8!" />
+            <LanguageSwitch shortOnPhone className="h-8!" />
           </div>
         </div>
         {/* the category's product in 3D: it slides in from the side of the tapped tab and turns with the finger */}
