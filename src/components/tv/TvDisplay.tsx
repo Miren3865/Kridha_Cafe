@@ -20,6 +20,8 @@ const GAP = 16;
 /** An item's row: with its photo, or short when many orders are waiting. */
 const ROW = 80;
 const SHORT_ROW = 46;
+/** A long order's rows shrink down to this, so the whole order is seen at once. */
+const MIN_ROW = 34;
 /** An order that is ready or complete: only its token and table, large. */
 const TILE = 144;
 /** The gold of the tokens and amounts. */
@@ -27,14 +29,16 @@ const GOLD = 'linear-gradient(180deg, #ffe596 0%, #f2c14e 55%, #dba12b 100%)';
 const PAGE_MS = 8000;
 const CONTROLS_MS = 6000;
 
-type Part = { order: Order; from: number; to: number; last: boolean; height: number };
+type Part = { order: Order; from: number; to: number; last: boolean; height: number; row: number };
 
-/** Puts the orders on pages of the column's height. An order too long for one page goes on over the next. */
-const toPages = (orders: Order[], room: number, row: number): Part[][] => {
+/** Puts the orders on pages of the column's height. A long order gets lower rows to fit on one page whole;
+ *  only a huge one (more than about 15 different items) goes on over the next. */
+const toPages = (orders: Order[], room: number, normalRow: number): Part[][] => {
   const pages: Part[][] = [];
   let left = 0;
   for (const order of orders) {
     const fixed = CARD_HEAD + CARD_PAD + CARD_FOOT;
+    const row = Math.max(MIN_ROW, Math.min(normalRow, Math.floor((room - fixed) / order.items.length)));
     const most = Math.max(1, Math.floor((room - fixed) / row));
     for (let from = 0; from < order.items.length; from += most) {
       const to = Math.min(order.items.length, from + most);
@@ -43,7 +47,7 @@ const toPages = (orders: Order[], room: number, row: number): Part[][] => {
         pages.push([]);
         left = room;
       }
-      pages[pages.length - 1].push({ order, from, to, last: to === order.items.length, height });
+      pages[pages.length - 1].push({ order, from, to, last: to === order.items.length, height, row });
       left -= height + GAP;
     }
   }
@@ -213,7 +217,7 @@ const Column: React.FC<{ stage: Stage; orders: Order[]; room: number; lang: stri
       const rows = Math.max(1, Math.floor((room + GAP) / (TILE + GAP)));
       const short = orders.length > rows;
       const perPage = short ? rows * 2 : rows;
-      const parts = orders.map((order): Part => ({ order, from: 0, to: 0, last: true, height: TILE }));
+      const parts = orders.map((order): Part => ({ order, from: 0, to: 0, last: true, height: TILE, row: 0 }));
       const pages: Part[][] = [];
       for (let i = 0; i < parts.length; i += perPage) pages.push(parts.slice(i, i + perPage));
       // finished orders: the newest are enough. The others take turns when they do not all fit.
@@ -260,7 +264,7 @@ const Column: React.FC<{ stage: Stage; orders: Order[]; room: number; lang: stri
         {(pages[page] ?? []).map((part) => tiles ? (
           <TokenTile key={part.order.id} stage={stage} order={part.order} half={short} arrives={opened.current} />
         ) : (
-          <OrderCard key={`${part.order.id}-${part.from}`} part={part} stage={stage} short={short} arrives={opened.current} />
+          <OrderCard key={`${part.order.id}-${part.from}`} part={part} stage={stage} arrives={opened.current} />
         ))}
       </div>
     </section>
@@ -298,9 +302,12 @@ const TokenTile: React.FC<{ order: Order; half: boolean; arrives: boolean; stage
 );
 
 /** An order as a café ticket: dark head with a gold token, the items with their photos, a tear-off total. */
-const OrderCard: React.FC<{ part: Part; stage: Stage; short: boolean; arrives: boolean }> = ({ part, stage, short, arrives }) => {
+const OrderCard: React.FC<{ part: Part; stage: Stage; arrives: boolean }> = ({ part, stage, arrives }) => {
   const { menuItems } = useCafe();
-  const { order, from, to, last, height } = part;
+  const { order, from, to, last, height, row } = part;
+  // what fits in this order's rows
+  const photo = row > SHORT_ROW ? row - 12 : 0;
+  const twoLines = row >= 60;
   const quantity = order.items.reduce((n, item) => n + item.quantity, 0);
   return (
     <article
@@ -327,18 +334,22 @@ const OrderCard: React.FC<{ part: Part; stage: Stage; short: boolean; arrives: b
             <li
               key={from + i}
               className={`flex items-center gap-3.5 ${i > 0 ? 'border-t border-[#eee3cb]' : ''}`}
-              style={{ height: short ? SHORT_ROW : ROW }}
+              style={{ height: row }}
             >
-              {!short && (
+              {photo > 0 && (
                 <img
                   src={lightImage(getOrderItemImage(item, menuItems))}
                   alt=""
-                  className="h-[68px] w-[68px] shrink-0 rounded-[18px] object-cover shadow-md ring-1 ring-black/10"
+                  className="shrink-0 rounded-2xl object-cover shadow-md ring-1 ring-black/10"
+                  style={{ width: photo, height: photo }}
                 />
               )}
               <span className="min-w-0 flex-1">
-                <span className={`text-[23px] font-extrabold leading-7 ${short || item.notes ? 'block truncate' : 'line-clamp-2'}`}>{item.name}</span>
-                {!short && item.notes && <span className="block truncate text-[18px] font-bold leading-6 text-orange-700">{item.notes}</span>}
+                <span className={`text-[23px] font-extrabold leading-7 ${!twoLines || item.notes ? 'block truncate' : 'line-clamp-2'}`}>
+                  <span>{item.name}</span>
+                  {!twoLines && item.notes && <span className="text-[18px] font-bold text-orange-700"> · {item.notes}</span>}
+                </span>
+                {twoLines && item.notes && <span className="block truncate text-[18px] font-bold leading-6 text-orange-700">{item.notes}</span>}
               </span>
               {/* this item is ready while the kitchen still works on the others */}
               {stage.id === 'preparing' && (at === 'ready' || at === 'completed') && (
@@ -346,7 +357,7 @@ const OrderCard: React.FC<{ part: Part; stage: Stage; short: boolean; arrives: b
                   <Check className="h-5 w-5" strokeWidth={3.5} />
                 </span>
               )}
-              <span className="shrink-0 rounded-full px-3.5 text-[24px] font-black leading-[38px]" style={{ background: stage.tint, boxShadow: `inset 0 0 0 2px ${stage.color}` }}>
+              <span className="shrink-0 rounded-full px-3.5 text-[24px] font-black" style={{ lineHeight: `${Math.min(38, row - 6)}px`, background: stage.tint, boxShadow: `inset 0 0 0 2px ${stage.color}` }}>
                 ×{item.quantity}
               </span>
             </li>
