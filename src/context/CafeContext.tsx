@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
+import React, { useMemo, createContext, useContext, useState, useEffect, useRef } from 'react';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from '../firebase';
 import { ConfirmModal } from '../components/common/ConfirmModal';
@@ -28,6 +28,7 @@ import { KotData, BillData } from '../utils/kotGenerator';
 import { printOrderDocuments } from '../utils/printerService';
 import { useCustomerOrderStation } from '../hooks/useCustomerOrderStation';
 import { CUSTOMER_ORDERS, CustomerOrder } from '../services/customerOrders';
+import { saveMostLoved, topSellers } from '../services/mostLoved';
 import { saveNewOrder } from '../services/orderNumbers';
 import { saveVisit } from '../services/customerHistory';
 import { registerMenu } from '../i18n';
@@ -671,6 +672,17 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
       // otherwise it is tried again on the next start
     });
   }, [currentUser?.role, ordersReady, orders]);
+
+  // An admin screen keeps the customers' "Most loved" list up to date with what sells most
+  const isAdminScreen = isLoggedIn && currentRole === 'admin' && ordersReady;
+  const mostLoved = useMemo(() => (isAdminScreen ? topSellers(orders, menuItems).join() : ''), [isAdminScreen, orders, menuItems]);
+  useEffect(() => {
+    if (!mostLoved) return;
+    const timer = setTimeout(() => {
+      saveMostLoved(mostLoved.split(',')).catch((err) => console.warn('Most loved items could not be saved:', err));
+    }, 5000);
+    return () => clearTimeout(timer);
+  }, [mostLoved]);
 
   // A PC (counter screen) turns table QR orders into real orders and prints them itself.
   // Waiter phones are left out because they have no printer. Only one screen can claim an order.

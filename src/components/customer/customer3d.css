@@ -81,3 +81,42 @@
     transform: perspective(700px) rotateX(-3deg) rotateY(9deg) translateY(-6px);
   }
 }
+
+/* The café front: dark stone steps with a strip of warm light under each one. */
+.cafe-step {
+  background: linear-gradient(180deg, #2a4037, #1b2e27);
+  border-bottom: 3px solid #7d6539;
+  transition: border-color 0.3s, box-shadow 0.3s;
+}
+.cafe-step:focus-within,
+.cafe-step[data-state='lit'] {
+  border-color: #ffcf87;
+  box-shadow: 0 8px 22px -4px rgba(255, 190, 95, 0.55);
+}
+.cafe-step[data-state='wrong'] {
+  border-color: #ff8f78;
+  box-shadow: 0 8px 22px -4px rgba(255, 120, 95, 0.5);
+}
+/* The last step, fully lit: the main button. */
+.cafe-step-go {
+  background: linear-gradient(180deg, #ffe2ae, #f2bd63);
+  box-shadow: 0 10px 30px -6px rgba(255, 190, 95, 0.65);
+  transition: translate 0.1s, box-shadow 0.1s;
+}
+.cafe-step-go:active:not(:disabled) {
+  translate: 0 2px;
+  box-shadow: 0 4px 14px -4px rgba(255, 190, 95, 0.65);
+}
+/* A shelf or counter edge, lit from below. */
+.cafe-light {
+  height: 3px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, rgba(255, 207, 135, 0.25), #ffdfa8 50%, rgba(255, 207, 135, 0.25));
+  box-shadow: 0 5px 18px 1px rgba(255, 190, 95, 0.45);
+}
+.cafe-product {
+  transition: transform 0.2s ease-out;
+}
+.cafe-product:active {
+  transform: translateY(-6px) scale(1.05);
+}

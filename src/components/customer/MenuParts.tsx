@@ -23,7 +23,7 @@ export const Stepper: React.FC<{ item: MenuItem; qty: number; onChange: (delta: 
         animate={{ scale: 1, opacity: 1 }}
         exit={{ scale: 0.6, opacity: 0 }}
         transition={spring}
-        className={`flex items-center rounded-xl bg-[#14251f] text-[#f4d58d] shadow-md ${small ? 'gap-2 px-1.5 py-1' : 'gap-3 px-2 py-1.5'}`}
+        className={`flex items-center rounded-xl bg-[#14251f] text-[#f4d58d] shadow-md ring-1 ring-[#f4d58d]/40 ${small ? 'gap-2 px-1.5 py-1' : 'gap-3 px-2 py-1.5'}`}
       >
         <motion.button whileTap={{ scale: 0.8 }} aria-label={`Remove one ${item.name}`} onClick={() => onChange(-1)} className="p-1">
           <Minus className="w-4 h-4" />
@@ -240,7 +240,7 @@ export const CartBar: React.FC<{ count: number; total: number; onOpen: () => voi
   >
     <motion.button
       onClick={onOpen}
-      className="c3d-key [--c3d-edge:#07100c] w-full flex items-center justify-between bg-gradient-to-b from-[#1f4034] to-[#14251f] text-white rounded-2xl pl-3 pr-5 py-3"
+      className="c3d-key [--c3d-edge:#07100c] w-full flex items-center justify-between bg-gradient-to-b from-[#2b5445] to-[#1a3128] text-white ring-1 ring-white/20 rounded-2xl pl-3 pr-5 py-3"
     >
       <span className="flex items-center gap-3">
         <motion.span

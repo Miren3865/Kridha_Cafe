@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { addDoc, collection, doc, getDoc, onSnapshot, serverTimestamp } from 'firebase/firestore';
 import { AnimatePresence, motion } from 'motion/react';
-import { ClipboardList, Layers, LayoutGrid, Rows3, Search, X, XCircle } from 'lucide-react';
+import { ClipboardList, Layers, House, LayoutGrid, Rows3, Search, X, XCircle } from 'lucide-react';
 import { db } from '../../firebase';
 import { registerMenu } from '../../i18n';
 import { LanguageSwitch } from '../common/LanguageSwitch';
@@ -23,7 +23,9 @@ import { CustomerSession, HISTORY_MS, PastOrder, isRecent, addToHistory, clearSe
 import { loadVisits } from '../../services/customerHistory';
 import { startPresence } from '../../services/tablePresence';
 import { menuMatcher } from '../../utils/menuSearch';
-import { PhoneGate, SHOWCASE_STILL } from './PhoneGate';
+import { MOST_LOVED_ID } from '../../services/mostLoved';
+import { CAFE_FRONT, PhoneGate } from './PhoneGate';
+import { CafeHome } from './CafeHome';
 import { LiveOrderBar, customerStage, useLiveOrders } from './OrderTracker';
 import { MyOrders } from './MyOrders';
 import { prepareBillPdf } from './billPdf';
@@ -37,16 +39,11 @@ import { categoryView } from './three/views';
 import './customer3d.css';
 import { DISPLAY_FONT, GlowBlobs, LogoBadge, Shell, TableChip, Wordmark, spring } from './ui';
 
-const greeting = () => {
-  const h = new Date().getHours();
-  if (h < 12) return 'Good morning';
-  if (h < 17) return 'Good afternoon';
-  return 'Good evening';
-};
-
 // a new visit starts on the welcome screen: its picture loads while the table is looked up
-if (!loadSession()) new Image().src = SHOWCASE_STILL;
+if (!loadSession()) new Image().src = CAFE_FRONT;
 
+/** Items in "Most loved" on the home page. */
+const LOVED_MAX = 6;
 const MAX_QTY = 20;
 const MAX_LINES = 40;
 /** Orders from this long ago are no longer followed on the menu. */
@@ -62,6 +59,24 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
   /** This mobile number's orders of the last 24 hours, kept by the café (also those placed from other phones). */
   const [saved, setSaved] = useState<PastOrder[]>([]);
   const [showOrders, setShowOrders] = useState(false);
+  /** A visit starts on the café's home page; the menu opens from there. */
+  const [atHome, setAtHome] = useState(true);
+  /** The phone's Back button goes from the menu to the home page, not out of the website. */
+  const leaveHome = () => {
+    if (!window.history.state?.kridhaMenu) window.history.pushState({ kridhaMenu: true }, '');
+    setAtHome(false);
+  };
+  useEffect(() => {
+    const back = () => {
+      setAtHome(true);
+      setShowOrders(false);
+      setShowCart(false);
+    };
+    window.addEventListener('popstate', back);
+    return () => window.removeEventListener('popstate', back);
+  }, []);
+  /** Ids of the items that sell most, best first (worked out by the admin's screen). */
+  const [lovedIds, setLovedIds] = useState<string[]>([]);
   // undefined while the code is being checked, null if it is not a valid table code
   const [table, setTable] = useState<Table | null | undefined>(undefined);
 
@@ -146,6 +161,19 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
     );
   }, []);
 
+  useEffect(
+    () =>
+      onSnapshot(
+        doc(db, PUBLIC_SETTINGS, MOST_LOVED_ID),
+        (snap) => {
+          const ids = snap.data()?.itemIds;
+          setLovedIds(Array.isArray(ids) ? ids : []);
+        },
+        () => setLovedIds([])
+      ),
+    []
+  );
+
   // read again each time My orders opens, so an order the counter just placed is there
   const phone = session?.phone;
   useEffect(() => {
@@ -177,6 +205,7 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
   /** Back to the name and number screen. The cart and My orders stay as they were for after it. */
   const endSession = () => {
     clearSession();
+    setAtHome(true);
     setSession(null);
     setRequestId(null);
     setRequest(null);
@@ -223,6 +252,10 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
     const known: string[] = MENU_CATEGORIES.filter((c) => present.has(c));
     return [...known, ...[...present].filter((c) => !known.includes(c))];
   }, [items]);
+
+  const bestSellers = lovedIds.flatMap((id) => items.find((i) => i.id === id) ?? []).slice(0, LOVED_MAX);
+  // until there are sales to go by: the first item of some categories
+  const loved = bestSellers.length > 0 ? bestSellers : categories.slice(0, 4).flatMap((c) => items.find((i) => i.category === c) ?? []);
 
   const activeCategory = categories.includes(category) ? category : categories[0];
   const query = search.trim().toLowerCase();
@@ -440,6 +473,81 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
     return screen('sending', <SendingScreen slow={slow} onMore={startAgain} onOrders={openOrders} />);
   }
 
+  const cartParts = (
+    <>
+      <AnimatePresence>
+        {count > 0 && !showCart && <CartBar count={count} total={total} onOpen={() => setShowCart(true)} />}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {showCart && (
+          <CartSheet
+            tableName={table.name}
+            lines={lines}
+            cart={cart}
+            notes={itemNotes}
+            onNote={noteItem}
+            total={total}
+            service={service}
+            onService={setService}
+            payOnline={payOnline}
+            sending={sending}
+            sendError={sendError}
+            onChange={change}
+            onClose={() => setShowCart(false)}
+            onSubmit={placeOrder}
+          />
+        )}
+      </AnimatePresence>
+    </>
+  );
+
+  const liveBar = onTheWay.length > 0 && (
+    <LiveOrderBar
+      order={onTheWay[0].order}
+      stage={onTheWay[0].stage}
+      more={onTheWay.length - 1}
+      onOpen={() => {
+        setShowOrders(true);
+        toTop();
+      }}
+    />
+  );
+
+  if (atHome) {
+    return page(
+      <>
+        <CafeHome
+          tableName={table.name}
+          name={session.name}
+          loved={loved}
+          fromSales={bestSellers.length > 0}
+          categories={categories}
+          ready={menu !== null}
+          loadError={loadError}
+          cart={cart}
+          orders={myOrders.length}
+          live={liveBar}
+          onChange={changeItem}
+          onCategory={(c) => {
+            setSearch('');
+            leaveHome();
+            pickCategory(c);
+          }}
+          onMenu={() => {
+            leaveHome();
+            openAll();
+          }}
+          onOrders={() => {
+            setShowOrders(true);
+            toTop();
+          }}
+        />
+        {cartParts}
+      </>
+    );
+  }
+
   const showingAll = browseAll && !query && categories.length > 1;
   const ItemView = layout === 'grid' ? MenuItemBox : MenuItemCard;
   const shownCategory = query ? visible[0]?.category : activeCategory;
@@ -450,11 +558,18 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
         <GlowBlobs />
         <div className="relative flex items-start justify-between">
           <div className="flex items-center gap-3">
-            <LogoBadge className="w-14 h-14 max-[379px]:w-11 max-[379px]:h-11" />
-            <div>
-              <p className="text-xs font-bold text-[#a9beb2]">{greeting()} 👋</p>
-              <Wordmark className="text-4xl max-[379px]:text-3xl leading-none" />
-            </div>
+            <button
+              aria-label="Home"
+              onClick={() => {
+                if (window.history.state?.kridhaMenu) window.history.back();
+                setAtHome(true);
+                toTop();
+              }}
+              className="w-11 h-11 shrink-0 rounded-full bg-white/10 ring-1 ring-white/15 flex items-center justify-center text-[#f4d58d]"
+            >
+              <House className="w-5 h-5" />
+            </button>
+            <Wordmark className="text-4xl max-[379px]:text-3xl leading-none" />
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
             <TableChip name={table.name} />
@@ -477,11 +592,8 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
           />
           {/* a personal welcome on the left, the product on the right */}
           <div className="relative max-w-[58%] min-w-0">
-            <p className="text-2xl font-semibold leading-tight text-white truncate" style={DISPLAY_FONT}>
-              {session.name ? `Hi, ${session.name.split(' ')[0]}` : 'Welcome!'}
-            </p>
-            <p className="text-[13px] font-semibold text-[#a9beb2] leading-snug">
-              {myOrders.length > 0 ? 'Good to see you again. What are you craving today?' : 'What are you craving today?'}
+            <p className="text-2xl font-semibold leading-tight text-white" style={DISPLAY_FONT}>
+              What are you craving today?
             </p>
           </div>
           <button
@@ -522,17 +634,7 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
         </div>
       </header>
 
-      {onTheWay.length > 0 && (
-        <LiveOrderBar
-          order={onTheWay[0].order}
-          stage={onTheWay[0].stage}
-          more={onTheWay.length - 1}
-          onOpen={() => {
-            setShowOrders(true);
-            toTop();
-          }}
-        />
-      )}
+      {liveBar}
 
       {!query && (
         <nav className="sticky top-0 z-10 bg-[#faf5ea]/90 backdrop-blur-md flex items-center gap-2 pl-4 py-3">
@@ -669,30 +771,7 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
         )}
       </main>
 
-      <AnimatePresence>
-        {count > 0 && !showCart && <CartBar count={count} total={total} onOpen={() => setShowCart(true)} />}
-      </AnimatePresence>
-
-      <AnimatePresence>
-        {showCart && (
-          <CartSheet
-            tableName={table.name}
-            lines={lines}
-            cart={cart}
-            notes={itemNotes}
-            onNote={noteItem}
-            total={total}
-            service={service}
-            onService={setService}
-            payOnline={payOnline}
-            sending={sending}
-            sendError={sendError}
-            onChange={change}
-            onClose={() => setShowCart(false)}
-            onSubmit={placeOrder}
-          />
-        )}
-      </AnimatePresence>
+      {cartParts}
     </>
   );
 };

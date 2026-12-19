@@ -107,6 +107,17 @@ Tell us your name and mobile number to open the menu and track your order. | મ
 Your name | તમારું નામ | आपका नाम
 Mobile number | મોબાઇલ નંબર | मोबाइल नंबर
 Opening menu… | મેનુ ખૂલે છે… | मेन्यू खुल रहा है…
+Tell us your name and mobile number to come in. | અંદર આવવા માટે તમારું નામ અને મોબાઇલ નંબર લખો. | अंदर आने के लिए अपना नाम और मोबाइल नंबर लिखें।
+Come in | અંદર આવો | अंदर आइए
+Opening the door… | દરવાજો ખૂલે છે… | दरवाज़ा खुल रहा है…
+Most loved at Kridha | Kridha ની સૌથી વધુ પસંદ | Kridha की सबसे पसंदीदा चीज़ें
+What our guests order the most | અમારા ગ્રાહકો સૌથી વધુ મંગાવે છે | हमारे ग्राहक सबसे ज़्यादा यही मंगाते हैं
+Good to start with | અહીંથી શરૂ કરો | यहाँ से शुरू करें
+Everything we make | અમારે ત્યાં બધું જ | हमारे यहाँ सब कुछ
+See full menu | આખું મેનુ જુઓ | पूरा मेन्यू देखें
+Good food, happier mood | સારું ખાણું, ખુશ મન | अच्छा खाना, खुश मन
+Kridha Cafe, Katargam, Surat | Kridha Cafe, કતારગામ, સુરત | Kridha Cafe, कतारगाम, सूरत
+Home | હોમ | होम
 See the menu | મેનુ જુઓ | मेन्यू देखें
 Your name and number are shared only with Kridha, for your order. | તમારું નામ અને નંબર ફક્ત Kridha ને તમારા ઓર્ડર માટે જ મળે છે. | आपका नाम और नंबर केवल Kridha को आपके ऑर्डर के लिए मिलता है।
 Order more | વધુ ઓર્ડર કરો | और ऑर्डर करें
