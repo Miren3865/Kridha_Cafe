@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { collection, doc, getDocs, setDoc } from 'firebase/firestore';
-import { Check, Pencil, Printer } from 'lucide-react';
+import { Check, Download, Pencil, Printer } from 'lucide-react';
 import { db } from '../../firebase';
 import { TABLE_CODES, TABLE_CODE_PATTERN } from '../../services/customerOrders';
 import { t } from '../../i18n';
 import { Table } from '../../types';
 import { useCafe } from '../../context/CafeContext';
-import { qrWithLogo } from '../../utils/qrWithLogo';
+import { downloadQr, qrWithLogo } from '../../utils/qrWithLogo';
 
 const LIVE_URL = 'https://kridha-cafe.vercel.app';
 
@@ -162,16 +162,20 @@ export const TableQrCodes: React.FC<{ tables: Table[] }> = ({ tables }) => {
       {error && <p className="text-xs font-bold text-rose-600">{error}</p>}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
         {codes.map((c) => (
-          <a
-            key={c.table.id}
-            href={c.url}
-            target="_blank"
-            rel="noreferrer"
-            className="border border-stone-200 rounded-2xl p-3 text-center hover:border-amber-400"
-          >
-            <img src={c.image} alt={`QR code for ${c.table.name}`} className="w-full" />
-            <span className="text-sm font-extrabold text-stone-900">{c.table.name}</span>
-          </a>
+          <div key={c.table.id} className="border border-stone-200 rounded-2xl p-3 text-center hover:border-amber-400">
+            <a href={c.url} target="_blank" rel="noreferrer" className="block">
+              <img src={c.image} alt={`QR code for ${c.table.name}`} className="w-full" />
+              <span className="text-sm font-extrabold text-stone-900">{c.table.name}</span>
+            </a>
+            <button
+              type="button"
+              onClick={() => downloadQr(c.image, c.table.name)}
+              className="btn-interactive mt-2 w-full px-3 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-extrabold flex items-center justify-center gap-1.5"
+            >
+              <Download className="w-4 h-4" />
+              <span>Download</span>
+            </button>
+          </div>
         ))}
       </div>
     </div>
