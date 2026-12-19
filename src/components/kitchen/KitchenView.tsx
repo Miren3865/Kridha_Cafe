@@ -7,7 +7,7 @@ import { LanguageSwitch } from '../common/LanguageSwitch';
 import { Order, OrderItem } from '../../types';
 import { useLang } from '../../i18n';
 import { getCalendarDate } from '../../utils/dateUtils';
-import { getOrderItemImage } from '../../utils/menuImages';
+import { getOrderItemImage, lightImage } from '../../utils/menuImages';
 import { BoardStage, STAGES, Stage, boardStage } from '../../utils/boardStages';
 import { itemStage } from '../../utils/kitchenStages';
 
@@ -135,7 +135,7 @@ export const KitchenBoard: React.FC<{ inAdmin?: boolean }> = ({ inAdmin }) => {
               key={s.name}
               className="flex shrink-0 items-center gap-3 rounded-2xl bg-white py-2 pl-2 pr-2.5 shadow-sm ring-1 ring-[#e3d3ac]"
             >
-              <img src={s.image} alt="" className="h-11 w-11 rounded-xl object-cover ring-1 ring-white/10" draggable={false} />
+              <img src={lightImage(s.image)} alt="" className="h-11 w-11 rounded-xl object-cover ring-1 ring-white/10" draggable={false} />
               <div className="leading-tight">
                 <p className="whitespace-nowrap text-sm font-bold text-[#14231c]">{s.name}</p>
                 <p className="mt-0.5 whitespace-nowrap text-[11px] font-semibold text-stone-500">Token {s.tokens.join(', ')}</p>
@@ -275,7 +275,7 @@ const OrderCard: React.FC<{
               title="Click: next stage · Double click: back"
               className="flex w-full select-none items-center gap-2.5 rounded-xl bg-[#f8f4ea] p-1.5 pr-2 text-left ring-1 ring-stone-300/70 transition hover:-translate-y-px hover:ring-amber-400 hover:shadow-md active:scale-[0.98]"
             >
-              <img src={getOrderItemImage(item, menuItems)} alt="" className="h-10 w-10 shrink-0 rounded-lg object-cover" draggable={false} />
+              <img src={lightImage(getOrderItemImage(item, menuItems))} alt="" className="h-14 w-14 shrink-0 rounded-xl object-cover shadow-sm ring-1 ring-black/10" draggable={false} />
               <span className="min-w-0 flex-1">
                 <span className="line-clamp-2 text-base font-bold leading-snug text-stone-900">{item.name}</span>
                 {item.notes && <span className="block truncate text-[13px] font-bold text-orange-700">{item.notes}</span>}

@@ -4,7 +4,7 @@ import { useCafe } from '../../context/CafeContext';
 import { useLang } from '../../i18n';
 import { Order } from '../../types';
 import { getCalendarDate, getYesterdayDate } from '../../utils/dateUtils';
-import { getOrderItemImage } from '../../utils/menuImages';
+import { getOrderItemImage, lightImage } from '../../utils/menuImages';
 import { LanguageSwitch } from '../common/LanguageSwitch';
 import { BoardStage, STAGES, Stage, boardStage, orderStage } from '../../utils/boardStages';
 import { billNo, token } from '../kitchen/KitchenView';
@@ -13,15 +13,17 @@ import { billNo, token } from '../kitchen/KitchenView';
 const WIDTH = 1920;
 /** Heights in that drawing: what is above and below the orders in a column, and the parts of an order. */
 const AROUND_CARDS = 140 + 72 + 48 + 92 + 32;
-const CARD_HEAD = 92;
-const CARD_FOOT = 50;
+const CARD_HEAD = 110;
+const CARD_FOOT = 58;
 const CARD_PAD = 16;
 const GAP = 16;
 /** An item's row: with its photo, or short when many orders are waiting. */
-const ROW = 66;
-const SHORT_ROW = 42;
+const ROW = 80;
+const SHORT_ROW = 46;
 /** An order that is ready or complete: only its token and table, large. */
 const TILE = 144;
+/** The gold of the tokens and amounts. */
+const GOLD = 'linear-gradient(180deg, #ffe596 0%, #f2c14e 55%, #dba12b 100%)';
 const PAGE_MS = 8000;
 const CONTROLS_MS = 6000;
 
@@ -247,9 +249,16 @@ const Column: React.FC<{ stage: Stage; orders: Order[]; room: number; lang: stri
           <span className="absolute bottom-1 right-4 text-[18px] font-black leading-5 text-[#14231c]">{page + 1}/{pages.length}</span>
         )}
       </div>
+      {pages.length === 0 && (
+        <div className="flex flex-1 items-center justify-center" aria-hidden>
+          <span className="flex h-40 w-40 items-center justify-center rounded-full bg-white/50 [&>svg]:h-20 [&>svg]:w-20 [&>svg]:opacity-60" style={{ color: stage.color }}>
+            {stage.icon}
+          </span>
+        </div>
+      )}
       <div className={tiles && short ? 'grid grid-cols-2 gap-4 p-4' : 'flex flex-col gap-4 p-4'}>
         {(pages[page] ?? []).map((part) => tiles ? (
-          <TokenTile key={part.order.id} glow={!done} order={part.order} half={short} arrives={opened.current} />
+          <TokenTile key={part.order.id} stage={stage} order={part.order} half={short} arrives={opened.current} />
         ) : (
           <OrderCard key={`${part.order.id}-${part.from}`} part={part} stage={stage} short={short} arrives={opened.current} />
         ))}
@@ -258,38 +267,54 @@ const Column: React.FC<{ stage: Stage; orders: Order[]; room: number; lang: stri
   );
 };
 
-const TokenTile: React.FC<{ order: Order; half: boolean; arrives: boolean; glow: boolean }> = ({ order, half, arrives, glow }) => (
+/** The two half circles cut out of a ticket's sides, in the column's colour. */
+const Notches: React.FC<{ color: string; className: string }> = ({ color, className }) => (
+  <>
+    <span aria-hidden className={`absolute h-7 w-7 rounded-full ${className} left-0 -translate-x-1/2`} style={{ background: color }} />
+    <span aria-hidden className={`absolute h-7 w-7 rounded-full ${className} right-0 translate-x-1/2`} style={{ background: color }} />
+  </>
+);
+
+const TokenTile: React.FC<{ order: Order; half: boolean; arrives: boolean; stage: Stage }> = ({ order, half, arrives, stage }) => (
   <article
-    className={`${glow ? 'tv-ready' : 'shadow-lg'} flex min-w-0 shrink-0 overflow-hidden rounded-3xl bg-white text-[#14231c] ${arrives ? 'tv-arrive' : ''} ${half ? 'flex-col' : ''}`}
+    className={`${stage.id === 'ready' ? 'tv-ready' : 'shadow-lg'} relative flex min-w-0 shrink-0 overflow-hidden rounded-3xl bg-white text-[#14231c] ${arrives ? 'tv-arrive' : ''} ${half ? 'flex-col' : ''}`}
     style={{ height: TILE }}
   >
-    <div className={`flex items-center justify-center bg-[#14231c] ${half ? 'h-[96px] w-full' : 'w-[218px] shrink-0 flex-col'}`}>
+    <div className={`kridha-night flex items-center justify-center ${half ? 'h-[96px] w-full' : 'w-[210px] shrink-0 flex-col'}`}>
       {!half && <span className="text-[22px] font-bold leading-7 text-[#f8efd9]">Token</span>}
       <span className="text-[80px] font-black leading-[84px] text-[#ffd34d]">{token(order)}</span>
     </div>
-    <p className={`flex min-w-0 flex-1 items-center justify-center px-2 text-center font-extrabold ${half ? 'text-[26px] leading-8' : 'text-[38px] leading-[46px]'}`}>
-      {order.tableNumber}
-    </p>
+    <div className={`flex min-w-0 flex-1 items-center justify-center ${half ? 'gap-2 px-2' : 'flex-col gap-2 px-3'}`}>
+      <p className={`min-w-0 text-center font-extrabold ${half ? 'truncate text-[26px] leading-8' : 'text-[38px] leading-[44px]'}`}>{order.tableNumber}</p>
+      <span
+        aria-hidden
+        className={`flex shrink-0 items-center justify-center rounded-full ${half ? 'h-8 w-8 [&>svg]:h-5 [&>svg]:w-5' : 'h-11 w-11 [&>svg]:h-7 [&>svg]:w-7'}`}
+        style={{ background: stage.color }}
+      >
+        {stage.icon}
+      </span>
+    </div>
   </article>
 );
 
+/** An order as a café ticket: dark head with a gold token, the items with their photos, a tear-off total. */
 const OrderCard: React.FC<{ part: Part; stage: Stage; short: boolean; arrives: boolean }> = ({ part, stage, short, arrives }) => {
   const { menuItems } = useCafe();
   const { order, from, to, last, height } = part;
   const quantity = order.items.reduce((n, item) => n + item.quantity, 0);
   return (
     <article
-      className={`shrink-0 overflow-hidden rounded-3xl bg-white text-[#14231c] shadow-lg ${arrives ? 'tv-arrive' : ''}`}
+      className={`relative flex shrink-0 flex-col overflow-hidden rounded-[28px] bg-white text-[#14231c] shadow-[0_16px_30px_-14px_rgba(20,35,28,0.55)] ${arrives ? 'tv-arrive' : ''}`}
       style={{ height }}
     >
-      <div className="flex" style={{ height: CARD_HEAD }}>
-        <div className="flex shrink-0 items-center justify-center gap-3 rounded-br-3xl bg-[#14231c] px-5">
-          <span className="text-[22px] font-bold text-[#f8efd9]">Token</span>
-          <span className="text-[64px] font-black leading-[70px] text-[#ffd34d]">{token(order)}</span>
+      <div className="kridha-night flex shrink-0 items-center gap-4 px-3" style={{ height: CARD_HEAD, borderBottom: `7px solid ${stage.color}` }}>
+        <div className="flex h-[82px] min-w-[92px] shrink-0 flex-col items-center justify-center rounded-[20px] px-3 text-[#14231c] shadow-lg" style={{ background: GOLD }}>
+          <span className="text-[17px] font-extrabold leading-5">Token</span>
+          <span className="text-[54px] font-black leading-[52px]">{token(order)}</span>
         </div>
-        <div className="flex min-w-0 flex-1 flex-col justify-center px-4">
-          <p className="truncate text-[32px] font-extrabold leading-[40px]">{order.tableNumber}</p>
-          <p className="flex items-center gap-1.5 text-[20px] font-bold leading-7 text-stone-600">
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-[34px] font-extrabold leading-[42px] text-white">{order.tableNumber}</p>
+          <p className="flex items-center gap-1.5 text-[20px] font-bold leading-7 text-[#f4d58d]">
             <Clock className="h-5 w-5" /> <span>{order.createdAt}</span>
           </p>
         </div>
@@ -299,10 +324,20 @@ const OrderCard: React.FC<{ part: Part; stage: Stage; short: boolean; arrives: b
         {order.items.slice(from, to).map((item, i) => {
           const at = boardStage(item, order);
           return (
-            <li key={from + i} className="flex items-center gap-3" style={{ height: short ? SHORT_ROW : ROW }}>
-              {!short && <img src={getOrderItemImage(item, menuItems)} alt="" className="h-[54px] w-[54px] shrink-0 rounded-xl object-cover" />}
+            <li
+              key={from + i}
+              className={`flex items-center gap-3.5 ${i > 0 ? 'border-t border-[#eee3cb]' : ''}`}
+              style={{ height: short ? SHORT_ROW : ROW }}
+            >
+              {!short && (
+                <img
+                  src={lightImage(getOrderItemImage(item, menuItems))}
+                  alt=""
+                  className="h-[68px] w-[68px] shrink-0 rounded-[18px] object-cover shadow-md ring-1 ring-black/10"
+                />
+              )}
               <span className="min-w-0 flex-1">
-                <span className={`text-[23px] font-bold leading-7 ${short || item.notes ? 'block truncate' : 'line-clamp-2'}`}>{item.name}</span>
+                <span className={`text-[23px] font-extrabold leading-7 ${short || item.notes ? 'block truncate' : 'line-clamp-2'}`}>{item.name}</span>
                 {!short && item.notes && <span className="block truncate text-[18px] font-bold leading-6 text-orange-700">{item.notes}</span>}
               </span>
               {/* this item is ready while the kitchen still works on the others */}
@@ -311,18 +346,24 @@ const OrderCard: React.FC<{ part: Part; stage: Stage; short: boolean; arrives: b
                   <Check className="h-5 w-5" strokeWidth={3.5} />
                 </span>
               )}
-              <span className="shrink-0 rounded-xl bg-[#14231c] px-3 text-[24px] font-black leading-[38px] text-[#ffd34d]">×{item.quantity}</span>
+              <span className="shrink-0 rounded-full px-3.5 text-[24px] font-black leading-[38px]" style={{ background: stage.tint, boxShadow: `inset 0 0 0 2px ${stage.color}` }}>
+                ×{item.quantity}
+              </span>
             </li>
           );
         })}
       </ul>
 
-      <div className="flex items-center justify-between border-t-2 border-dashed border-stone-300 px-4 text-[22px] font-extrabold" style={{ height: CARD_FOOT }}>
-        <span className="text-stone-600">{quantity} {quantity === 1 ? 'item' : 'items'}</span>
+      <div
+        className="relative mt-auto flex shrink-0 items-center justify-between border-t-[3px] border-dashed border-[#d9c48f] bg-[#fdf6e3] px-6 text-[22px] font-extrabold"
+        style={{ height: CARD_FOOT }}
+      >
+        <Notches color={stage.tint} className="-top-[15px]" />
+        <span className="text-[#6b5a34]">{quantity} {quantity === 1 ? 'item' : 'items'}</span>
         {last ? (
-          <span className="flex items-center gap-2"><span>Total</span> <span>₹{order.total.toLocaleString('en-IN')}</span></span>
+          <span className="flex items-baseline gap-2"><span className="text-[#6b5a34]">Total</span> <span className="text-[30px] font-black">₹{order.total.toLocaleString('en-IN')}</span></span>
         ) : (
-          <span className="text-stone-600">{to}/{order.items.length} …</span>
+          <span className="text-[#6b5a34]">{to}/{order.items.length} …</span>
         )}
       </div>
     </article>
