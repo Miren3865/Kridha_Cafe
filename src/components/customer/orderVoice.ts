@@ -28,35 +28,78 @@ const voiceFor = (code: string) => {
   return (all.find((v) => v.tag === `${code}-in`) ?? all.find((v) => v.tag.split('-')[0] === code))?.voice;
 };
 
+/** The same words in English letters: for a device with no Gujarati or Hindi voice, its English voice reads these. */
+const SOUNDED: Record<'gu' | 'hi', Record<BoardStage, string>> = {
+  gu: {
+    new: 'Tamaaro order amne mali gayo chhe.',
+    preparing: 'Tamaaro order taiyaar thai rahyo chhe.',
+    ready: 'Tamaaro order taiyaar chhe.',
+    completed: 'Tamaaro order pooro thayo chhe. Kridha maa padhaarvaa badal aabhaar.',
+  },
+  hi: {
+    new: 'Aapka order humein mil gaya hai.',
+    preparing: 'Aapka order taiyaar ho raha hai.',
+    ready: 'Aapka order taiyaar hai.',
+    completed: 'Aapka order poora ho gaya hai. Kridha mein aane ke liye dhanyavaad.',
+  },
+};
+
+type Try = { text: string; code: string; voice?: SpeechSynthesisVoice };
+
+/** Ways to say it on this device, the best first. */
+const waysToSay = (stage: BoardStage): Try[] => {
+  const lang = getLang();
+  const text = t(MESSAGE[stage]);
+  const ways: Try[] = [{ text, code: lang, voice: voiceFor(lang) }];
+  // the Hindi voice reads the same Gujarati words in Hindi letters
+  if (lang === 'gu') ways.push({ text: toHindi(text), code: 'hi', voice: voiceFor('hi') });
+  if (lang !== 'en') ways.push({ text: SOUNDED[lang][stage], code: 'en', voice: voiceFor('en') });
+  const ready = ways.filter((w) => w.voice);
+  return ready.length > 0 ? ready : ways; // some phones do not list their voices
+};
+
 /** Kept here so the browser does not drop it half-way through speaking. */
 let speaking: SpeechSynthesisUtterance | null = null;
 let unlocked = false;
-let waiting = '';
+let waiting: BoardStage | null = null;
 
-const speakNow = (text: string) => {
-  if (!synth) return;
-  let code: string = getLang();
-  let voice = voiceFor(code);
-  // iPhones have no Gujarati voice: the Hindi one reads the same Gujarati words in Hindi letters
-  if (code === 'gu' && !voice && (voice = voiceFor('hi'))) {
-    code = 'hi';
-    text = toHindi(text);
-  }
-  const say = new SpeechSynthesisUtterance(text);
-  say.lang = `${code}-IN`;
-  if (voice) say.voice = voice;
+/** A voice that fails, or stays silent (an online voice without internet), gives way to the next one. */
+const sayFirst = ([way, ...others]: Try[]) => {
+  if (!synth || !way) return;
+  const say = new SpeechSynthesisUtterance(way.text);
+  say.lang = way.voice?.lang.replace('_', '-') ?? `${way.code}-IN`;
+  if (way.voice) say.voice = way.voice;
   say.rate = 0.95;
   speaking = say;
-  say.onend = say.onerror = () => {
-    if (speaking === say) speaking = null;
+  let settled = false;
+  const giveWay = () => {
+    if (settled) return;
+    settled = true;
+    if (speaking !== say) return; // a newer status is being spoken
+    synth.cancel();
+    sayFirst(others);
   };
-  synth.resume();
+  const timer = setTimeout(giveWay, 4000);
+  say.onstart = say.onend = () => {
+    settled = true;
+    clearTimeout(timer);
+  };
+  say.onerror = () => {
+    clearTimeout(timer);
+    giveWay();
+  };
   synth.speak(say);
 };
 
-const speak = (text: string) => {
-  if (unlocked) speakNow(text);
-  else waiting = text; // phones allow a voice only after the first tap
+const speakNow = (stage: BoardStage) => {
+  synth?.cancel(); // the latest status is the one that counts
+  synth?.resume();
+  sayFirst(waysToSay(stage));
+};
+
+const speak = (stage: BoardStage) => {
+  if (unlocked) speakNow(stage);
+  else waiting = stage; // phones allow a voice only after the first tap
 };
 
 /** Phones allow a voice only after a tap: the first tap on the page turns it on. */
@@ -71,7 +114,7 @@ export const unlockVoiceOnTap = () => {
       silent.volume = 0;
       synth.speak(silent);
     }
-    waiting = '';
+    waiting = null;
   };
   const stop = () => window.removeEventListener('click', unlock, true);
   window.addEventListener('click', unlock, true);
@@ -99,7 +142,6 @@ export const askToNotify = async () => {
 const notify = async (orderId: string, title: string, body: string) => {
   if (!supported || Notification.permission !== 'granted') return;
   try {
-    const behind = document.hidden;
     const options: NotificationOptions & { renotify?: boolean; vibrate?: number[] } = {
       body,
       lang: getLang(),
@@ -107,8 +149,7 @@ const notify = async (orderId: string, title: string, body: string) => {
       tag: `order-${orderId}`, // one per order: the new status takes the old one's place
       renotify: true,
       data: { url: location.href },
-      // on the open page the voice and the banner are enough
-      ...(behind ? { vibrate: [200, 100, 200] } : { silent: true }),
+      vibrate: [200, 100, 200],
     };
     await (await worker()).showNotification(title, options);
   } catch (err) {
@@ -136,6 +177,6 @@ export const announceStage = (orderId: string, stage: BoardStage, token?: number
     navigator.vibrate?.([200, 100, 200]);
   }
   showBanner({ key: Date.now(), stage, token });
-  setTimeout(() => speak(t(MESSAGE[stage])), 900); // after the chime; the token number is only shown, not spoken
+  setTimeout(() => speak(stage), 900); // after the chime; the token number is only shown, not spoken
   void notify(orderId, (getLang() === 'gu' && info.titleGu) || t(info.title), text);
 };
