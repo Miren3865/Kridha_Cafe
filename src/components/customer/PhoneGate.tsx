@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
-import { ArrowRight, Phone, User } from 'lucide-react';
+import { ArrowRight, Phone, QrCode, User } from 'lucide-react';
 import { CustomerSession, NAME_MAX, PHONE_PATTERN, cleanName, isValidName, loadLastVisit, startSession } from '../../services/customerSession';
 import { LanguageSwitch } from '../common/LanguageSwitch';
 import { lastNameOf } from '../../services/customerHistory';
@@ -30,7 +30,12 @@ const Step: React.FC<{ htmlFor: string; width: string; lit: boolean; wrong: bool
  * First screen after scanning: the customer stands in front of the café. The name and the number are
  * its lit steps, and "Come in" walks through the glass door.
  */
-export const PhoneGate: React.FC<{ tableName: string; onStart: (session: CustomerSession) => void }> = ({ tableName, onStart }) => {
+export const PhoneGate: React.FC<{
+  tableName: string;
+  onStart: (session: CustomerSession) => void;
+  /** In the installed app: scan another table. */
+  onScan?: () => void;
+}> = ({ tableName, onStart, onScan }) => {
   const [last] = useState(loadLastVisit); // a returning customer finds both filled in
   const [name, setName] = useState(last.name);
   const [phone, setPhone] = useState(last.phone);
@@ -86,8 +91,15 @@ export const PhoneGate: React.FC<{ tableName: string; onStart: (session: Custome
       </div>
 
       <div className="absolute inset-x-0 top-0 z-10 flex items-center justify-between p-4">
-        <span className="rounded-full bg-[#10201a]/80">
-          <TableChip name={tableName} />
+        <span className="flex items-center gap-2">
+          <span className="rounded-full bg-[#10201a]/80">
+            <TableChip name={tableName} />
+          </span>
+          {onScan && (
+            <button type="button" onClick={onScan} aria-label="Scan another table" className="flex h-9 w-9 items-center justify-center rounded-full bg-[#10201a]/80 text-[#f4d58d] ring-1 ring-white/15">
+              <QrCode className="h-4 w-4" />
+            </button>
+          )}
         </span>
         <LanguageSwitch className="bg-[#10201a]/80!" />
       </div>

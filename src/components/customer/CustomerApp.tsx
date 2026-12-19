@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { addDoc, collection, doc, getDoc, onSnapshot, serverTimestamp } from 'firebase/firestore';
 import { AnimatePresence, motion } from 'motion/react';
-import { ClipboardList, Layers, House, LayoutGrid, Rows3, Search, X, XCircle } from 'lucide-react';
+import { ClipboardList, Layers, House, LayoutGrid, QrCode, Rows3, Search, X, XCircle } from 'lucide-react';
 import { db } from '../../firebase';
 import { registerMenu } from '../../i18n';
 import { LanguageSwitch } from '../common/LanguageSwitch';
@@ -22,9 +22,12 @@ import { MENU_CATEGORIES, MenuItem, Table } from '../../types';
 import { CustomerSession, HISTORY_MS, PastOrder, isRecent, addToHistory, clearSession, removeFromHistory, loadHistory, loadSession } from '../../services/customerSession';
 import { loadVisits } from '../../services/customerHistory';
 import { startPresence } from '../../services/tablePresence';
+import { isInstalledApp, rememberTable, shouldOfferApp } from '../../services/customerPwa';
 import { menuMatcher } from '../../utils/menuSearch';
 import { MOST_LOVED_ID } from '../../services/mostLoved';
 import { CAFE_FRONT, PhoneGate } from './PhoneGate';
+import { InstallScreen } from './InstallScreen';
+import { TableScanner } from './TableScanner';
 import { CafeHome } from './CafeHome';
 import { LiveOrderBar, customerStage, useLiveOrders } from './OrderTracker';
 import { StatusBanner } from './StatusAlerts';
@@ -38,7 +41,7 @@ import { OrderFailedScreen, OrderPlacedScreen, SendingScreen } from './StatusScr
 import { Stage3D } from './Stage3D';
 import { categoryView } from './three/views';
 import './customer3d.css';
-import { DISPLAY_FONT, LogoBadge, Shell, TableChip, Wordmark } from './ui';
+import { ActionButton, DISPLAY_FONT, LogoBadge, Shell, TableChip, Wordmark } from './ui';
 
 // a new visit starts on the welcome screen: its picture loads while the table is looked up
 if (!loadSession()) new Image().src = CAFE_FRONT;
@@ -72,15 +75,40 @@ const saveCart = (code: string, saved: SavedCart) => {
   }
 };
 
-/** The menu a customer sees after scanning the QR code on a table. No login. */
-export const CustomerApp: React.FC<{ code: string }> = ({ code }) => (
-  <>
-    <CustomerScreens code={code} />
-    <StatusBanner />
-  </>
-);
+/** The installed app, opened again after this long, asks to scan: the customer may sit at another table now. */
+const NEW_VISIT_MS = 60 * 60 * 1000;
 
-const CustomerScreens: React.FC<{ code: string }> = ({ code }) => {
+/** The menu a customer sees after scanning the QR code on a table. No login. `code` is empty until a table is scanned. */
+export const CustomerApp: React.FC<{ code: string }> = ({ code: linkCode }) => {
+  const [code, setCode] = useState(linkCode);
+  const [offerApp, setOfferApp] = useState(shouldOfferApp);
+  const openTable = (next: string) => {
+    rememberTable(next);
+    setCode(next);
+  };
+
+  useEffect(() => {
+    if (!isInstalledApp()) return;
+    let leftAt = 0;
+    const look = () => {
+      if (document.hidden) leftAt = Date.now();
+      else if (leftAt && Date.now() - leftAt > NEW_VISIT_MS) openTable('');
+    };
+    document.addEventListener('visibilitychange', look);
+    return () => document.removeEventListener('visibilitychange', look);
+  }, []);
+
+  if (!code) return <TableScanner onTable={openTable} />;
+  if (offerApp) return <InstallScreen onContinue={() => setOfferApp(false)} />;
+  return (
+    <>
+      <CustomerScreens key={code} code={code} onScan={() => openTable('')} />
+      <StatusBanner />
+    </>
+  );
+};
+
+const CustomerScreens: React.FC<{ code: string; onScan: () => void }> = ({ code, onScan }) => {
   const [session, setSession] = useState<CustomerSession | null>(loadSession);
   const [history, setHistory] = useState(loadHistory);
   /** This mobile number's orders of the last 24 hours, kept by the café (also those placed from other phones). */
@@ -449,12 +477,16 @@ const CustomerScreens: React.FC<{ code: string }> = ({ code }) => {
           Table not found
         </h1>
         <p className="text-sm text-[#6f7d75]">Please scan the QR code on your table again.</p>
+        <ActionButton type="button" onClick={onScan} className="mt-3">
+          <QrCode className="w-5 h-5" />
+          <span>Scan QR code</span>
+        </ActionButton>
       </>
     );
   }
 
   if (!session) {
-    return screen('phone', <PhoneGate tableName={table.name} onStart={setSession} />);
+    return screen('phone', <PhoneGate tableName={table.name} onStart={setSession} onScan={isInstalledApp() ? onScan : undefined} />);
   }
 
   if (showOrders) {

@@ -14,6 +14,29 @@ Good afternoon | શુભ બપોર | नमस्कार
 Good evening | શુભ સાંજ | शुभ संध्या
 No internet. Please connect and try again. | ઇન્ટરનેટ નથી. કનેક્ટ કરીને ફરી પ્રયાસ કરો. | इंटरनेट नहीं है। कनेक्ट करके फिर कोशिश करें।
 Order could not be sent. Please order at the counter. | ઓર્ડર મોકલી શકાયો નથી. કૃપા કરી કાઉન્ટર પર ઓર્ડર આપો. | ऑर्डर भेजा नहीं जा सका। कृपया काउंटर पर ऑर्डर दें।
+Order with the Kridha app | Kridha એપથી ઓર્ડર કરો | Kridha ऐप से ऑर्डर करें
+Next time, open it and scan your table. It takes almost no space. | આવતી વખતે એપ ખોલો અને ટેબલ સ્કેન કરો. તે ફોનમાં ખૂબ ઓછી જગ્યા લે છે. | अगली बार ऐप खोलें और टेबल स्कैन करें। यह फ़ोन में बहुत कम जगह लेता है।
+Download app | એપ ડાઉનલોડ કરો | ऐप डाउनलोड करें
+Continue to order here | અહીં જ ઓર્ડર કરો | यहीं ऑर्डर करें
+The app is being added | એપ ઉમેરાઈ રહી છે | ऐप जोड़ा जा रहा है
+Open Kridha from your home screen, then scan the QR code on your table. | હોમ સ્ક્રીન પરથી Kridha ખોલો, પછી ટેબલ પરનો QR કોડ સ્કેન કરો. | होम स्क्रीन से Kridha खोलें, फिर टेबल का QR कोड स्कैन करें।
+Tap the Share button of your browser | બ્રાઉઝરનું Share બટન દબાવો | ब्राउज़र का Share बटन दबाएं
+Choose "Add to Home Screen" | "Add to Home Screen" પસંદ કરો | "Add to Home Screen" चुनें
+Tap "Add" | "Add" દબાવો | "Add" दबाएं
+Tap the three dots at the top of Chrome | Chrome માં ઉપરનાં ત્રણ ટપકાં દબાવો | Chrome में ऊपर के तीन बिंदु दबाएं
+Choose "Install app" or "Add to Home screen" | "Install app" અથવા "Add to Home screen" પસંદ કરો | "Install app" या "Add to Home screen" चुनें
+Tap "Install" | "Install" દબાવો | "Install" दबाएं
+Scan your table | તમારું ટેબલ સ્કેન કરો | अपनी टेबल स्कैन करें
+Point the camera at the QR code on your table. | ટેબલ પરના QR કોડ સામે કેમેરો રાખો. | कैमरा टेबल के QR कोड के सामने रखें।
+Only the QR codes on Kridha tables work here. | અહીં ફક્ત Kridha ના ટેબલના QR કોડ ચાલશે. | यहां सिर्फ़ Kridha की टेबल के QR कोड चलेंगे।
+This is not a Kridha table QR code. | આ Kridha ના ટેબલનો QR કોડ નથી. | यह Kridha की टेबल का QR कोड नहीं है।
+Opening your table… | તમારું ટેબલ ખૂલી રહ્યું છે… | आपकी टेबल खुल रही है…
+Please allow the camera for Kridha in your phone settings, then try again. | ફોનના સેટિંગ્સમાં Kridha માટે કેમેરાની મંજૂરી આપો, પછી ફરી પ્રયાસ કરો. | फ़ोन की सेटिंग में Kridha के लिए कैमरे की अनुमति दें, फिर कोशिश करें।
+The camera could not be opened. Please try again. | કેમેરો ખૂલી શક્યો નથી. ફરી પ્રયાસ કરો. | कैमरा नहीं खुल सका। फिर कोशिश करें।
+Try again | ફરી પ્રયાસ કરો | फिर कोशिश करें
+Scan QR code | QR કોડ સ્કેન કરો | QR कोड स्कैन करें
+Scan another table | બીજું ટેબલ સ્કેન કરો | दूसरी टेबल स्कैन करें
+Camera | કેમેરો | कैमरा
 Table not found | ટેબલ મળ્યું નથી | टेबल नहीं मिली
 Please scan the QR code on your table again. | કૃપા કરી તમારા ટેબલ પરનો QR કોડ ફરી સ્કેન કરો. | कृपया अपनी टेबल का QR कोड फिर से स्कैन करें।
 Hi, ~ | નમસ્તે, ~ | नमस्ते, ~
