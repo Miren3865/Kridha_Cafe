@@ -123,6 +123,13 @@ Available | ઉપલબ્ધ | उपलब्ध
 Not Available | ઉપલબ્ધ નથી | उपलब्ध नहीं
 MENU MANAGEMENT | મેનુ મેનેજમેન્ટ | मेन्यू मैनेजमेंट
 Configure catalog prices and categories | ભાવ અને કેટેગરી ગોઠવો | दाम और कैटेगरी सेट करें
+Add Category | કેટેગરી ઉમેરો | कैटेगरी जोड़ें
+Category Name * | કેટેગરીનું નામ * | कैटेगरी का नाम *
+e.g. PIZZA | દા.ત. PIZZA | जैसे PIZZA
+Category added | કેટેગરી ઉમેરાઈ | कैटेगरी जोड़ी गई
+This category already exists. | આ કેટેગરી પહેલેથી છે. | यह कैटेगरी पहले से है।
+Category could not be saved. Please try again. | કેટેગરી સેવ થઈ શકી નથી. ફરી પ્રયાસ કરો. | कैटेगरी सेव नहीं हो सकी। फिर कोशिश करें।
+Customers see it once it has an item. | તેમાં આઇટમ ઉમેરશો પછી ગ્રાહકને દેખાશે. | इसमें आइटम जोड़ने के बाद ग्राहक को दिखेगी।
 Add Menu Item | મેનુ આઇટમ ઉમેરો | मेन्यू आइटम जोड़ें
 All Items | બધી આઇટમ | सभी आइटम
 Out of Stock | સ્ટોકમાં નથી | स्टॉक में नहीं

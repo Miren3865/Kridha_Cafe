@@ -7,23 +7,64 @@ import { Plus, Check, X, Edit, ToggleLeft, ToggleRight, Coffee, Image as ImageIc
 import { CustomSelect } from '../common/CustomSelect';
 import { useModalClose } from '../../hooks/useModalClose';
 import { getMenuItemImage, getCategoryImageUrl, CATEGORY_IMAGE_MAP, DEFAULT_MENU_IMAGE } from '../../utils/menuImages';
+import { saveCategory, watchAddedCategories } from '../../services/menuCategories';
 import { ImageUploadButton } from '../common/ImageUploadButton';
 
 /** True when the photo is one of our built-in category photos, not one uploaded for this item. */
 const isCategoryPhoto = (url: string) =>
   !url || url === DEFAULT_MENU_IMAGE || (Object.values(CATEGORY_IMAGE_MAP) as string[]).includes(url);
 
-const CATEGORIES: Exclude<MenuItemCategory, 'All'>[] = [...MENU_CATEGORIES];
+type Category = Exclude<MenuItemCategory, 'All'>;
 
 export const AdminMenu: React.FC = () => {
-  const { menuItems, addMenuItem, updateMenuItem, toggleMenuItemAvailability } = useCafe();
+  const { menuItems, addMenuItem, updateMenuItem, toggleMenuItemAvailability, addToast } = useCafe();
 
   const [activeCategory, setActiveCategory] = useState<string>('All');
   const [availability, setAvailability] = useState<'all' | 'available' | 'unavailable'>('all');
   const [showAddModal, setShowAddModal] = useState(false);
   const [editingItem, setEditingItem] = useState<MenuItem | null>(null);
 
-  const displayedCategories = CATEGORIES;
+  // the built-in categories, those added here, and any an item already has
+  const [addedCategories, setAddedCategories] = useState<string[]>([]);
+  useEffect(() => watchAddedCategories(setAddedCategories), []);
+  const displayedCategories = useMemo(
+    () => [...new Set<string>([...MENU_CATEGORIES, ...addedCategories, ...menuItems.map((i) => i.category)])].filter(Boolean) as Category[],
+    [addedCategories, menuItems]
+  );
+
+  // Add Category form
+  const [showCategoryModal, setShowCategoryModal] = useState(false);
+  const [newCategory, setNewCategory] = useState('');
+  const [categoryError, setCategoryError] = useState('');
+  const [savingCategory, setSavingCategory] = useState(false);
+  const closeCategoryModal = () => setShowCategoryModal(false);
+  useModalClose(closeCategoryModal, showCategoryModal);
+  const openCategoryModal = () => {
+    setNewCategory('');
+    setCategoryError('');
+    setShowCategoryModal(true);
+  };
+  const handleSaveCategory = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const name = newCategory.trim().replace(/\s+/g, ' ').toUpperCase();
+    if (!name || savingCategory) return;
+    if (name === 'ALL' || displayedCategories.some((c) => c.toUpperCase() === name)) {
+      setCategoryError('This category already exists.');
+      return;
+    }
+    setSavingCategory(true);
+    try {
+      await saveCategory(name);
+      setActiveCategory(name);
+      setShowCategoryModal(false);
+      addToast('Category added');
+    } catch (err) {
+      console.error(err);
+      setCategoryError('Category could not be saved. Please try again.');
+    } finally {
+      setSavingCategory(false);
+    }
+  };
 
   // Form State
   const [name, setName] = useState('');
@@ -32,7 +73,7 @@ export const AdminMenu: React.FC = () => {
   const [price, setPrice] = useState('');
   const [description, setDescription] = useState('');
 
-  const modalCategories = CATEGORIES;
+  const modalCategories = displayedCategories;
 
   const handleCloseModal = () => setShowAddModal(false);
   useModalClose(handleCloseModal, showAddModal);
@@ -51,7 +92,8 @@ export const AdminMenu: React.FC = () => {
   );
 
   const handleOpenAdd = () => {
-    const defaultCat = MENU_CATEGORIES[0];
+    // the category being looked at
+    const defaultCat = displayedCategories.find((c) => c === activeCategory) ?? MENU_CATEGORIES[0];
     setName('');
     setCategory(defaultCat);
     setImage('');
@@ -109,6 +151,15 @@ export const AdminMenu: React.FC = () => {
           <p className="text-xs text-stone-500">Configure catalog prices and categories</p>
         </div>
 
+        <div className="flex flex-col sm:flex-row gap-2">
+        <button
+          id="add-category-btn"
+          onClick={openCategoryModal}
+          className="btn-interactive w-full sm:w-auto px-4 py-2.5 bg-white hover:bg-[#FAF7F2] border border-amber-300 text-amber-900 font-black text-xs rounded-xl flex items-center justify-center space-x-1.5 transition-all whitespace-nowrap"
+        >
+          <Plus className="w-4 h-4" />
+          <span>Add Category</span>
+        </button>
         <button
           id="add-menu-item-btn"
           onClick={handleOpenAdd}
@@ -117,6 +168,7 @@ export const AdminMenu: React.FC = () => {
           <Plus className="w-4 h-4" />
           <span>Add Menu Item</span>
         </button>
+        </div>
       </div>
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -245,6 +297,51 @@ export const AdminMenu: React.FC = () => {
           </div>
         ))}
       </div>
+
+      {/* Add Category Modal */}
+      {showCategoryModal &&
+        createPortal(
+          <div className="fixed inset-0 z-[100] bg-stone-900/35 backdrop-blur-md overflow-y-auto animate-fade-in flex items-center justify-center p-4" onClick={closeCategoryModal}>
+            <div className="bg-white rounded-3xl max-w-sm w-full shadow-2xl border border-stone-200/80 animate-modal-spring overflow-hidden my-auto" onClick={(e) => e.stopPropagation()}>
+              <div className="p-4 border-b border-stone-200/80 flex items-center justify-between bg-stone-50/80">
+                <h3 className="font-extrabold text-stone-900 text-base">Add Category</h3>
+                <button type="button" aria-label="Close" onClick={closeCategoryModal} className="btn-interactive p-1.5 rounded-xl text-stone-400 hover:text-stone-700">
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+              <form onSubmit={handleSaveCategory} className="p-5 space-y-4 text-xs sm:text-sm">
+                <div>
+                  <label htmlFor="new-category" className="block font-semibold text-stone-700 mb-1">Category Name *</label>
+                  <input
+                    id="new-category"
+                    type="text"
+                    required
+                    autoFocus
+                    maxLength={30}
+                    value={newCategory}
+                    onChange={(e) => {
+                      setNewCategory(e.target.value);
+                      setCategoryError('');
+                    }}
+                    placeholder="e.g. PIZZA"
+                    className="w-full px-3 py-2 uppercase placeholder:normal-case bg-stone-50 border border-stone-200 rounded-xl focus:ring-1 focus:ring-amber-500 focus:outline-hidden"
+                  />
+                  {categoryError && <p role="alert" className="mt-1.5 text-xs font-semibold text-rose-600">{categoryError}</p>}
+                  <p className="mt-1.5 text-[11px] text-stone-500">Customers see it once it has an item.</p>
+                </div>
+                <div className="flex items-center justify-end space-x-2">
+                  <button type="button" onClick={closeCategoryModal} className="px-4 py-2 bg-stone-100 hover:bg-stone-200 text-stone-700 rounded-xl font-semibold text-xs">
+                    Cancel
+                  </button>
+                  <button type="submit" disabled={savingCategory} className="px-5 py-2 bg-amber-600 hover:bg-amber-700 disabled:opacity-60 text-white rounded-xl font-bold text-xs shadow-xs">
+                    Add Category
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>,
+          document.body
+        )}
 
       {/* Add/Edit Modal */}
       {showAddModal &&

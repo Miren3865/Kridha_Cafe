@@ -5,7 +5,7 @@
  */
 import { getLang, t, toHindi } from '../../i18n';
 import { BoardStage, STAGES } from '../../utils/boardStages';
-import { playSuccess } from './sounds';
+import { playFile, playSuccess, wakeSound } from './sounds';
 
 const MESSAGE: Record<BoardStage, string> = {
   new: 'We have received your order.',
@@ -77,7 +77,7 @@ const sayFirst = ([way, ...others]: Try[]) => {
     settled = true;
     if (speaking !== say) return; // a newer status is being spoken
     synth.cancel();
-    sayFirst(others);
+    setTimeout(() => sayFirst(others), 150); // Chrome drops words spoken right after a cancel
   };
   const timer = setTimeout(giveWay, 4000);
   say.onstart = say.onend = () => {
@@ -91,25 +91,28 @@ const sayFirst = ([way, ...others]: Try[]) => {
   synth.speak(say);
 };
 
-const speakNow = (stage: BoardStage) => {
-  synth?.cancel(); // the latest status is the one that counts
+/** The recorded voice (public/sounds/status); the device's own voice only where a recording cannot play. */
+const speakNow = async (stage: BoardStage) => {
+  if (synth?.speaking || synth?.pending) synth.cancel(); // the latest status is the one that counts
+  if (await playFile(`/sounds/status/${getLang()}-${stage}.wav`)) return;
   synth?.resume();
   sayFirst(waysToSay(stage));
 };
 
 const speak = (stage: BoardStage) => {
-  if (unlocked) speakNow(stage);
+  if (unlocked) void speakNow(stage);
   else waiting = stage; // phones allow a voice only after the first tap
 };
 
 /** Phones allow a voice only after a tap: the first tap on the page turns it on. */
 export const unlockVoiceOnTap = () => {
-  if (!synth || unlocked) return () => {};
+  if (unlocked) return () => {};
   const unlock = () => {
     stop();
     unlocked = true;
-    if (waiting) speakNow(waiting);
-    else {
+    wakeSound();
+    if (waiting) void speakNow(waiting);
+    else if (synth) {
       const silent = new SpeechSynthesisUtterance(' ');
       silent.volume = 0;
       synth.speak(silent);

@@ -61,3 +61,28 @@ export const playSuccess = () => {
   [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => note(f, f, i * 0.09, 0.35, 0.14, 'triangle'));
   buzz([20, 60, 30]);
 };
+
+let playing: AudioBufferSourceNode | null = null;
+/** Plays a sound file, cutting off the one before it. False if it could not be played. */
+export const playFile = async (url: string): Promise<boolean> => {
+  const ac = audio();
+  if (!ac) return false;
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return false;
+    const data = await res.arrayBuffer();
+    const sound = await new Promise<AudioBuffer>((done, fail) => void ac.decodeAudioData(data, done, fail));
+    if (ac.state !== 'running') return false;
+    playing?.stop();
+    playing = ac.createBufferSource();
+    playing.buffer = sound;
+    playing.connect(ac.destination);
+    playing.start();
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+/** Call from a tap: sound may then also play later, by itself. */
+export const wakeSound = () => void audio();
