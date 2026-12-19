@@ -10,7 +10,7 @@ import { BoardStage, STAGES, Stage, billNo, boardStage, token } from '../kitchen
 /** The screen is drawn 1920 wide and then scaled, so it looks the same on every TV. */
 const WIDTH = 1920;
 /** Heights in that drawing: what is above and below the tokens in a column. */
-const AROUND_TILES = 140 + 72 + 24 + 116 + 36;
+const AROUND_TILES = 140 + 72 + 48 + 116 + 36;
 const TILE = 144;
 const GAP = 16;
 const PAGE_MS = 8000;
@@ -107,7 +107,7 @@ export const TvDisplay: React.FC = () => {
         className="flex origin-top-left flex-col"
         style={{ width: WIDTH, height: size.height, transform: `scale(${size.scale})` }}
       >
-        <header className="relative flex h-[140px] shrink-0 items-center justify-between px-9">
+        <header className="kridha-night relative z-10 flex h-[140px] shrink-0 items-center justify-between px-9">
           <div className="flex items-center gap-5">
             <img src="/logo-round.png" alt="" className="h-[100px] w-[100px] rounded-full ring-4 ring-[#e6bd5e]" />
             <p className="kridha-wordmark text-[68px] leading-none">Kridha</p>
@@ -124,7 +124,7 @@ export const TvDisplay: React.FC = () => {
             </p>
           </div>
           <div
-            className={`absolute left-1/2 top-2 z-10 flex -translate-x-1/2 items-center gap-3 rounded-full bg-[#0d1a2b] p-2 shadow-xl ring-1 ring-white/20 ${controls ? '' : 'invisible'}`}
+            className={`absolute left-1/2 top-2 z-10 flex -translate-x-1/2 items-center gap-3 rounded-full bg-[#0d1a14] p-2 shadow-xl ring-1 ring-white/20 ${controls ? '' : 'invisible'}`}
           >
             <LanguageSwitch className="h-12! px-5! text-lg!" />
             <button type="button" onClick={fullScreen} className="flex h-12 items-center gap-2 rounded-full bg-white/10 px-5 text-lg font-bold text-white hover:bg-white/20">
@@ -136,13 +136,13 @@ export const TvDisplay: React.FC = () => {
           </div>
         </header>
 
-        <main className="grid min-h-0 flex-1 grid-cols-4 grid-rows-[minmax(0,1fr)] gap-5 px-6 pb-6">
+        <main className="grid min-h-0 flex-1 grid-cols-4 grid-rows-[minmax(0,1fr)] gap-5 px-6 py-6">
           {STAGES.map((stage) => (
             <Column key={stage.id} stage={stage} orders={columns[stage.id]} rows={rows} lang={lang} />
           ))}
         </main>
 
-        <footer className="flex h-[72px] shrink-0 items-center justify-center bg-[#e6bd5e] text-[30px] font-extrabold text-[#14231c]">
+        <footer className="flex h-[72px] shrink-0 items-center justify-center bg-[#14251f] text-[30px] font-extrabold text-[#f4d58d]">
           <span>Please watch for your token number here. Thank you for visiting Kridha!</span>
         </footer>
       </div>
@@ -172,7 +172,7 @@ const Column: React.FC<{ stage: Stage; orders: Order[]; rows: number; lang: stri
   }, []);
 
   return (
-    <section className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-[32px] shadow-2xl" style={{ background: stage.tint }}>
+    <section className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-[32px] shadow-[0_14px_28px_-14px_rgba(60,45,15,0.45)]" style={{ background: stage.tint }}>
       <div className="flex h-[116px] shrink-0 items-center gap-4 px-5" style={{ background: stage.color }}>
         <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-[#14231c] [&>svg]:h-9 [&>svg]:w-9" style={{ color: stage.color }}>
           {stage.icon}

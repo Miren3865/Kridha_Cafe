@@ -128,7 +128,7 @@ export const KitchenBoard: React.FC<{ inAdmin?: boolean }> = ({ inAdmin }) => {
 
   return (
     <div
-      className={`flex-1 flex flex-col min-h-0 text-[#f3ead6] ${
+      className={`flex-1 flex flex-col min-h-0 ${
         inAdmin ? 'kds m-3 sm:m-5 rounded-[1.75rem] overflow-hidden shadow-[0_30px_60px_-30px_rgba(0,0,0,0.6)] ring-1 ring-black/10' : ''
       }`}
     >
@@ -138,13 +138,13 @@ export const KitchenBoard: React.FC<{ inAdmin?: boolean }> = ({ inAdmin }) => {
             <ChefHat className="h-5 w-5" />
           </span>
           <div>
-            <h2 className="font-display text-2xl font-semibold leading-none text-[#f8efd9]">Kitchen display</h2>
-            <p className="mt-1.5 flex items-center gap-1.5 text-xs font-semibold text-emerald-300">
+            <h2 className="font-display text-2xl font-semibold leading-none text-[#14231c]">Kitchen display</h2>
+            <p className="mt-1.5 flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
               <LiveDot /> Live · same screen as the kitchen
             </p>
           </div>
-          <span className="ml-auto flex items-center gap-1.5 rounded-full bg-white/[0.06] px-3 py-1.5 text-xs font-semibold text-white/60 ring-1 ring-white/10">
-            <MousePointerClick className="h-4 w-4 text-amber-300" /> Click an item: next stage · Double click: back
+          <span className="ml-auto flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-stone-600 ring-1 ring-stone-300">
+            <MousePointerClick className="h-4 w-4 text-amber-600" /> Click an item: next stage · Double click: back
           </span>
         </div>
       )}
@@ -160,12 +160,12 @@ export const KitchenBoard: React.FC<{ inAdmin?: boolean }> = ({ inAdmin }) => {
           {shared.map((s) => (
             <div
               key={s.name}
-              className="flex shrink-0 items-center gap-3 rounded-2xl bg-white/[0.06] py-2 pl-2 pr-2.5 ring-1 ring-amber-200/15 backdrop-blur"
+              className="flex shrink-0 items-center gap-3 rounded-2xl bg-white py-2 pl-2 pr-2.5 shadow-sm ring-1 ring-[#e3d3ac]"
             >
               <img src={s.image} alt="" className="h-11 w-11 rounded-xl object-cover ring-1 ring-white/10" draggable={false} />
               <div className="leading-tight">
-                <p className="whitespace-nowrap text-sm font-bold text-[#f8efd9]">{s.name}</p>
-                <p className="mt-0.5 whitespace-nowrap text-[11px] font-semibold text-white/50">Token {s.tokens.join(', ')}</p>
+                <p className="whitespace-nowrap text-sm font-bold text-[#14231c]">{s.name}</p>
+                <p className="mt-0.5 whitespace-nowrap text-[11px] font-semibold text-stone-500">Token {s.tokens.join(', ')}</p>
               </div>
               <span className="kridha-gold ml-1 rounded-xl px-2.5 py-1.5 text-lg font-black leading-none">×{s.qty}</span>
             </div>
@@ -183,7 +183,7 @@ export const KitchenBoard: React.FC<{ inAdmin?: boolean }> = ({ inAdmin }) => {
             const cards = columns[stage.id];
             const count = cards.length; // orders in this stage
             return (
-              <section key={stage.id} className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-3xl text-[#14231c] shadow-[0_18px_40px_-18px_rgba(0,0,0,0.9)]"
+              <section key={stage.id} className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-3xl text-[#14231c] shadow-[0_14px_28px_-14px_rgba(60,45,15,0.45)]"
                 style={{ background: stage.tint }}>
                 <div className="@container flex min-h-[76px] shrink-0 items-center gap-3 px-4 py-2.5" style={{ background: stage.color }}>
                   <span
@@ -271,7 +271,7 @@ const OrderCard: React.FC<{
 
   return (
     <article
-      className="kds-card @container relative overflow-hidden rounded-2xl bg-white p-3 text-stone-900 shadow-[0_12px_28px_-14px_rgba(0,0,0,0.8)]"
+      className="kds-card @container relative overflow-hidden rounded-2xl bg-white p-3 text-stone-900 shadow-[0_10px_20px_-12px_rgba(0,0,0,0.5)]"
       style={{ boxShadow: `inset 6px 0 0 ${stage.color}` }}
     >
       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 pl-1">
@@ -394,7 +394,7 @@ export const KitchenView: React.FC = () => {
         className="flex flex-col origin-top-left"
         style={{ width: `${100 / scale}%`, height: `${100 / scale}%`, transform: `scale(${scale})` }}
       >
-        <header className="flex shrink-0 items-center gap-4 border-b border-white/[0.07] px-5 py-3.5 text-white">
+        <header className="kridha-night flex shrink-0 items-center gap-4 border-b border-white/[0.07] px-5 py-3.5 text-white">
           <img src="/logo-round.png" alt="Kridha" className="h-11 w-11 rounded-full ring-2 ring-amber-400/50" />
           <div className="min-w-0">
             <h1 className="kridha-wordmark text-2xl leading-none">Kridha</h1>

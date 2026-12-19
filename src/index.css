@@ -447,10 +447,10 @@ div:has(> table) {
 }
 
 /* Kitchen display: dark, calm and easy to read on a TV across the room */
-/* One calm navy that goes with all four stage colours: blue, orange, yellow and green */
+/* Warm cream, like the rest of the staff pages: all four stage colours stand out on it */
 .kds {
-  background: linear-gradient(165deg, #2a4566 0%, #1d3250 50%, #16273f 100%);
-  color: #f3ead6;
+  background: linear-gradient(165deg, #faf5ea 0%, #f1e7d2 100%);
+  color: #14231c;
 }
 .kds-scroll {
   scrollbar-width: thin;
