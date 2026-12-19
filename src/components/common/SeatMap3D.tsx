@@ -65,7 +65,9 @@ export default function SeatMap3D({ tables, qr, onTableClick, interactive = true
       engine.setQr(qrRef.current);
       // back from a table's screen (within a few minutes): fly out of that table
       if (returnFrom && Date.now() - returnFrom.at < 10 * 60_000) engine.leaveTable(returnFrom.number);
-      returnFrom = null;
+      else returnFrom = null;
+      // Kept until the flight has ended: in development React mounts twice, and the second
+      // mount (the one on screen) must still know which table to fly out of.
       return () => {
         engine.dispose();
         engineRef.current = null;
@@ -174,7 +176,9 @@ class Engine {
   /** Going into a table: the camera moves from where it was to just above the table. */
   private dive: {
     number: string;
-    t0: number;
+    /** Time flown so far. Counted from drawn frames, so a slow first frame skips nothing. */
+    elapsed: number;
+    last?: number;
     fromPos: THREE.Vector3;
     fromTarget: THREE.Vector3;
     toPos: THREE.Vector3;
@@ -794,7 +798,7 @@ class Engine {
     this.hovered = n;
     this.dive = {
       number: n,
-      t0: performance.now(),
+      elapsed: 0,
       fromPos: this.camera.position.clone(),
       fromTarget: this.controls.target.clone(),
       toPos: close.pos,
@@ -813,7 +817,7 @@ class Engine {
     this.camera.lookAt(close.target);
     this.dive = {
       number: n,
-      t0: performance.now() + 80, // a moment to show the table before moving
+      elapsed: -80, // a moment to show the table before moving
       fromPos: close.pos,
       fromTarget: close.target,
       toPos: this.home.clone(),
@@ -827,7 +831,11 @@ class Engine {
   private stepDive() {
     const d = this.dive!;
     this.updateLabelSize();
-    const t = THREE.MathUtils.clamp((performance.now() - d.t0) / d.ms, 0, 1);
+    const now = performance.now();
+    if (d.last !== undefined) d.elapsed += Math.min(now - d.last, 50);
+    d.last = now;
+    if (d.out) d.toPos.copy(this.home); // follows a resize on the way
+    const t = THREE.MathUtils.clamp(d.elapsed / d.ms, 0, 1);
     const e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; // ease in and out
     this.camera.position.lerpVectors(d.fromPos, d.toPos, e);
     this.controls.target.lerpVectors(d.fromTarget, d.toTarget, e);
@@ -837,6 +845,7 @@ class Engine {
     d.done = true;
     if (d.out) {
       // back to the normal view, free to turn
+      returnFrom = null;
       this.dive = null;
       this.lastDist = 0;
       this.dirty = true;
