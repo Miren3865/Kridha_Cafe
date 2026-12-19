@@ -5,7 +5,7 @@ import { useLang } from '../../i18n';
 import { Order } from '../../types';
 import { getCalendarDate, getYesterdayDate } from '../../utils/dateUtils';
 import { LanguageSwitch } from '../common/LanguageSwitch';
-import { ProductPhoto } from '../common/ProductPhoto';
+import { getOrderItemImage, lightImage } from '../../utils/menuImages';
 import { BoardStage, STAGES, Stage, boardStage } from '../../utils/boardStages';
 import { billNo, token } from '../kitchen/KitchenView';
 
@@ -345,10 +345,10 @@ const OrderCard: React.FC<{ part: Part; stage: Stage; arrives: boolean }> = ({ p
               style={{ height: row }}
             >
               {photo > 0 && (
-                <ProductPhoto
-                  item={item}
-                  menuItems={menuItems}
-                  className="rounded-2xl shadow-md ring-1 ring-black/10"
+                <img
+                  src={lightImage(getOrderItemImage(item, menuItems))}
+                  alt=""
+                  className="shrink-0 rounded-2xl object-cover shadow-md ring-1 ring-black/10"
                   style={{ width: photo, height: photo }}
                 />
               )}
