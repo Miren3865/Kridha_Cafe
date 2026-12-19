@@ -58,7 +58,8 @@ const MainAppContent: React.FC = () => {
           {currentRole === 'waiter' && <WaiterView />}
           {(currentRole === 'admin') && <AdminView />}
           {currentRole === 'kitchen' && <KitchenView />}
-          <PaymentPendingPanel />
+          {/* only the admin confirms payments */}
+          {currentRole === 'admin' && <PaymentPendingPanel />}
           {(currentRole === 'others' || (currentRole as string) === 'cook') && (
             <NoDashboardView />
           )}

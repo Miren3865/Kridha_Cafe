@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowRight, Check, ChefHat, Clock, LogOut, MousePointerClick, StickyNote,
+  ArrowRight, Check, ChefHat, Clock, LogOut, MousePointerClick, StickyNote, VolumeX,
 } from 'lucide-react';
 import { useCafe } from '../../context/CafeContext';
 import { LanguageSwitch } from '../common/LanguageSwitch';
@@ -9,6 +9,7 @@ import { useLang } from '../../i18n';
 import { getCalendarDate } from '../../utils/dateUtils';
 import { getOrderItemImage, lightImage } from '../../utils/menuImages';
 import { BoardStage, STAGES, Stage, boardStage } from '../../utils/boardStages';
+import { playOrderAlert, prepareOrderAlert } from '../../utils/orderAlert';
 import { itemStage } from '../../utils/kitchenStages';
 
 /** One order's items that are in one stage: shown as one card in that stage's column. */
@@ -328,12 +329,34 @@ const DoneCard: React.FC<{ card: Card }> = ({ card }) => {
   );
 };
 
+/** Orders found this soon after opening the screen were there before: no sound for them. */
+const OPENING_MS = 5000;
+
+/** Rings and says "New order received" for every new order, from a table QR or the counter. False while the browser blocks sound. */
+const useOrderAlert = (orders: Order[]) => {
+  const [ready, setReady] = useState(true);
+  useEffect(() => prepareOrderAlert(setReady), []);
+
+  const seen = useRef(new Set<string>());
+  const openedAt = useRef(Date.now());
+  useEffect(() => {
+    const opening = Date.now() - openedAt.current < OPENING_MS;
+    for (const order of orders) {
+      if (seen.current.has(order.id)) continue;
+      seen.current.add(order.id);
+      if (!opening && order.status === 'new') playOrderAlert();
+    }
+  }, [orders]);
+  return ready;
+};
+
 /**
  * The kitchen user's screen, made for a TV too: one screen tall, and on a big screen
  * everything is drawn larger so it reads from across the room.
  */
 export const KitchenView: React.FC = () => {
   const { currentUser, logout, orders } = useCafe();
+  const soundReady = useOrderAlert(orders);
 
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
@@ -398,6 +421,12 @@ export const KitchenView: React.FC = () => {
               <Clock className="h-5 w-5 text-amber-700" />
               {now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
             </span>
+            {!soundReady && (
+              // any click on the page turns it on; the button tells the kitchen to
+              <button type="button" className="flex animate-pulse items-center gap-1.5 whitespace-nowrap rounded-xl bg-rose-600 px-3 py-2 text-sm font-bold text-white">
+                <VolumeX className="h-4 w-4" /> <span>Turn sound on</span>
+              </button>
+            )}
             <LanguageSwitch className="bg-[#14251f]! hover:bg-[#24443a]!" />
             <span className="hidden lg:block h-8 w-px bg-[#dcc998]" />
             <span className="hidden lg:block text-sm font-semibold text-stone-700">{currentUser?.name}</span>

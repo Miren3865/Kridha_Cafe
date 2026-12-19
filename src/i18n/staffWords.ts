@@ -475,6 +475,7 @@ Start preparing | બનાવવાનું શરૂ કરો | बनान
 Ready to serve | પીરસવા તૈયાર | परोसने को तैयार
 Complete | પૂરું | पूरा
 Kitchen display | કિચન ડિસ્પ્લે | किचन डिस्प्ले
+Turn sound on | અવાજ ચાલુ કરો | आवाज़ चालू करें
 Live · same screen as the kitchen | લાઇવ · કિચન જેવી જ સ્ક્રીન | लाइव · किचन जैसी ही स्क्रीन
 Click an item: next stage · Double click: back | આઇટમ પર ક્લિક: આગળનું સ્ટેજ · ડબલ ક્લિક: પાછળ | आइटम पर क्लिक: अगला स्टेज · डबल क्लिक: पीछे
 No orders | કોઈ ઓર્ડર નથી | कोई ऑर्डर नहीं
