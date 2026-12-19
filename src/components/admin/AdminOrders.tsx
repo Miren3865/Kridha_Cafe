@@ -414,7 +414,7 @@ export const AdminOrders: React.FC = () => {
         </div>
 
         {/* Status chips with distinct pastel colors */}
-        <div className="flex space-x-2 overflow-x-auto pb-1 no-scrollbar">
+        <div className="flex space-x-2 overflow-x-auto py-2 -my-2 px-2 -mx-2 no-scrollbar">
           {(
             [
               { id: 'all', label: `All Orders (${orders.length})`, active: 'bg-amber-100 text-amber-900 border-amber-300' },

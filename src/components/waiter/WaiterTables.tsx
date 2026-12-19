@@ -179,7 +179,7 @@ export const WaiterTables: React.FC<WaiterTablesProps> = ({ onSelectTable, hideH
 
       {/* Filter Tabs — only in grid view */}
       {view === 'grid' && (
-        <div className="flex space-x-1.5 overflow-x-auto pb-1 no-scrollbar">
+        <div className="flex space-x-1.5 overflow-x-auto py-2 -my-2 px-2 -mx-2 no-scrollbar">
         {(['all', 'available', 'occupied'] as const).map((st) => {
           const getActiveFilterStyle = (status: string) => {
             switch (status) {

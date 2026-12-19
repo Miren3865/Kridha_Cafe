@@ -196,7 +196,7 @@ export const AdminMenu: React.FC = () => {
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         {/* Category Pills */}
-        <div className="flex space-x-2 overflow-x-auto pb-1 no-scrollbar flex-1">
+        <div className="flex space-x-2 overflow-x-auto py-2 -my-2 px-2 -mx-2 no-scrollbar flex-1 min-w-0">
           <button
             onClick={() => setActiveCategory('All')}
             className={`btn-interactive px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all border ${activeCategory === 'All'
