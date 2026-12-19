@@ -340,7 +340,7 @@ export const CartSheet: React.FC<SheetProps> = ({
               Your order
             </h2>
             <p className="text-xs font-bold text-[#8a968f]">
-              {tableName} · {count} item{count === 1 ? '' : 's'}
+              {tableName} · {count} {count === 1 ? 'item' : 'items'}
             </p>
           </div>
           <motion.button

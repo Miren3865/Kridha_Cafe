@@ -802,8 +802,9 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
     playSound('tick');
     const tokenName = `Token ${existingOrder.tokenNumber ?? existingOrder.orderNumber}`;
 
-    // Every item complete: the order is completed (Cash / UPI is asked if it is not paid yet)
-    if (items.every((i) => itemStage(i, { ...existingOrder, items }) === 'completed')) {
+    // The kitchen finished the last item (the others may be served by a waiter): the order is
+    // completed (Cash / UPI is asked if it is not paid yet)
+    if (stage === 'completed' && items.every((i) => ['served', 'completed'].includes(itemStage(i, { ...existingOrder, items })))) {
       updateDoc(doc(db, 'orders', orderId), { items }).catch(saveFailed);
       if (existingOrder.paymentMethod) completeOrder(orderId, existingOrder.paymentMethod);
       else setCollectPaymentFor(orderId);

@@ -1,17 +1,27 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowRight, Check, CheckCircle2, ChefHat, Clock, Flame, Inbox, LogOut, MousePointerClick, StickyNote, Utensils, BellRing,
+  ArrowRight, Check, CheckCircle2, ChefHat, Clock, Flame, Inbox, LogOut, MousePointerClick, StickyNote, BellRing,
 } from 'lucide-react';
 import { useCafe } from '../../context/CafeContext';
 import { LanguageSwitch } from '../common/LanguageSwitch';
 import { Order, OrderItem } from '../../types';
+import { useLang } from '../../i18n';
 import { getCalendarDate } from '../../utils/dateUtils';
 import { getOrderItemImage } from '../../utils/menuImages';
-import { KITCHEN_STAGES, KitchenStage, itemStage } from '../../utils/kitchenStages';
+import { KitchenStage, itemStage } from '../../utils/kitchenStages';
+
+/** The kitchen's work ends when an item is served, so an item a waiter marked served is under Complete. */
+type BoardStage = Exclude<KitchenStage, 'served'>;
+const boardStage = (item: OrderItem, order: Order): BoardStage => {
+  const stage = itemStage(item, order);
+  return stage === 'served' ? 'completed' : stage;
+};
 
 type Stage = {
-  id: KitchenStage;
+  id: BoardStage;
   title: string;
+  /** The column's own Gujarati name, where the word list's (used on other screens too) is not wanted. */
+  titleGu?: string;
   icon: React.ReactNode;
   /** The stage colour: column line, dot, count and the card's side line. */
   color: string;
@@ -20,10 +30,9 @@ type Stage = {
 };
 
 const STAGES: Stage[] = [
-  { id: 'new', title: 'Order received', icon: <Inbox className="h-[18px] w-[18px]" />, color: '#38bdf8', next: 'Start preparing' },
-  { id: 'preparing', title: 'Preparing', icon: <Flame className="h-[18px] w-[18px]" />, color: '#fb923c', next: 'Ready to serve' },
-  { id: 'ready', title: 'Ready to serve', icon: <BellRing className="h-[18px] w-[18px]" />, color: '#facc15', next: 'Served' },
-  { id: 'served', title: 'Served', icon: <Utensils className="h-[18px] w-[18px]" />, color: '#34d399', next: 'Complete' },
+  { id: 'new', title: 'Order received', titleGu: 'તમારો ઓર્ડર મળ્યો', icon: <Inbox className="h-[18px] w-[18px]" />, color: '#38bdf8', next: 'Start preparing' },
+  { id: 'preparing', title: 'Preparing', titleGu: 'આપનો ઓર્ડર તૈયાર થઈ રહ્યો છે', icon: <Flame className="h-[18px] w-[18px]" />, color: '#fb923c', next: 'Ready to serve' },
+  { id: 'ready', title: 'Ready to serve', titleGu: 'આપનો ઓર્ડર પીરસવા માટે તૈયાર છે', icon: <BellRing className="h-[18px] w-[18px]" />, color: '#facc15', next: 'Complete' },
   { id: 'completed', title: 'Complete', icon: <CheckCircle2 className="h-[18px] w-[18px]" />, color: '#a8b5ad' },
 ];
 
@@ -35,11 +44,12 @@ type Shared = { name: string; image: string; qty: number; tokens: string[] };
 
 const token = (o: Order) => String(o.tokenNumber ?? o.orderNumber);
 const billNo = (o: Order) => o.billNumber ?? (Number(o.orderNumber) || 0);
-const shift = (s: KitchenStage, by: 1 | -1) => KITCHEN_STAGES[KITCHEN_STAGES.indexOf(s) + by] as KitchenStage | undefined;
+const shift = (s: BoardStage, by: 1 | -1): BoardStage | undefined => STAGES[STAGES.findIndex((x) => x.id === s) + by]?.id;
 
 /** The board: every item moves through the stages, one step at a time. Also shown in admin. */
 export const KitchenBoard: React.FC<{ inAdmin?: boolean }> = ({ inAdmin }) => {
   const { orders, recentOrders, menuItems, setItemsStage } = useCafe();
+  const lang = useLang();
 
   const { columns, shared } = useMemo(() => {
     const today = getCalendarDate();
@@ -47,15 +57,15 @@ export const KitchenBoard: React.FC<{ inAdmin?: boolean }> = ({ inAdmin }) => {
     for (const o of recentOrders) all.set(o.id, o);
     for (const o of orders) all.set(o.id, o); // the live list wins
 
-    const columns: Record<KitchenStage, Card[]> = { new: [], preparing: [], ready: [], served: [], completed: [] };
+    const columns: Record<BoardStage, Card[]> = { new: [], preparing: [], ready: [], completed: [] };
     const sharedMap = new Map<string, Shared>();
 
     for (const order of all.values()) {
       if (order.status === 'cancelled') continue;
       if (order.status === 'completed' && (order.tokenDate ?? order.date) !== today) continue;
-      const byStage = new Map<KitchenStage, Card>();
+      const byStage = new Map<BoardStage, Card>();
       order.items.forEach((item, index) => {
-        const stage = itemStage(item, order);
+        const stage = boardStage(item, order);
         if (!byStage.has(stage)) byStage.set(stage, { order, lines: [] });
         byStage.get(stage)!.lines.push({ item, index });
 
@@ -71,7 +81,7 @@ export const KitchenBoard: React.FC<{ inAdmin?: boolean }> = ({ inAdmin }) => {
     }
 
     // Oldest first, so the order waiting longest is on top. Complete: newest first.
-    for (const s of KITCHEN_STAGES) {
+    for (const { id: s } of STAGES) {
       columns[s].sort((a, b) => (s === 'completed' ? billNo(b.order) - billNo(a.order) : billNo(a.order) - billNo(b.order)));
     }
     columns.completed = columns.completed.slice(0, 30);
@@ -83,7 +93,7 @@ export const KitchenBoard: React.FC<{ inAdmin?: boolean }> = ({ inAdmin }) => {
   // One click moves an item on; a double click moves it back. The single click waits a moment
   // so a double click is not taken as two moves forward.
   const clickTimers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
-  const onItemClick = (e: React.MouseEvent, order: Order, index: number, stage: KitchenStage) => {
+  const onItemClick = (e: React.MouseEvent, order: Order, index: number, stage: BoardStage) => {
     const key = `${order.id}:${index}`;
     const pending = clickTimers.current.get(key);
     if (pending) clearTimeout(pending);
@@ -179,7 +189,13 @@ export const KitchenBoard: React.FC<{ inAdmin?: boolean }> = ({ inAdmin }) => {
                   >
                     {stage.icon}
                   </span>
-                  <h2 className="min-w-0 truncate text-[15px] font-bold tracking-wide text-[#f8efd9]">{stage.title}</h2>
+                  <h2
+                    key={lang}
+                    translate={lang === 'gu' && stage.titleGu ? 'no' : undefined}
+                    className="flex min-h-10 min-w-0 items-center text-[15px] font-bold leading-5 tracking-wide text-[#f8efd9]"
+                  >
+                    {(lang === 'gu' && stage.titleGu) || stage.title}
+                  </h2>
                   <span
                     className="ml-auto min-w-8 shrink-0 rounded-full px-2 py-0.5 text-center text-sm font-black text-[#0f1d17]"
                     style={{ background: stage.color }}
@@ -246,14 +262,13 @@ const OrderCard: React.FC<{
   card: Card;
   stage: Stage;
   menuItems: ReturnType<typeof useCafe>['menuItems'];
-  onItemClick: (e: React.MouseEvent, order: Order, index: number, stage: KitchenStage) => void;
+  onItemClick: (e: React.MouseEvent, order: Order, index: number, stage: BoardStage) => void;
   onAll: () => void;
 }> = ({ card, stage, menuItems, onItemClick, onAll }) => {
   const { order, lines } = card;
   const stamp =
     stage.id === 'preparing' ? order.preparingAt
     : stage.id === 'ready' ? order.readyAt
-    : stage.id === 'served' ? order.servedAt
     : order.createdAt;
   const partOf = lines.length < order.items.length;
 
@@ -332,7 +347,7 @@ const DoneCard: React.FC<{ card: Card }> = ({ card }) => {
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-bold text-[#f3ead6]">{order.tableNumber}</p>
         <p className="truncate text-[11px] text-white/45">
-          {qty} item{qty === 1 ? '' : 's'}
+          {qty} {qty === 1 ? 'item' : 'items'}
           {order.completedAt ? ` · ${order.completedAt}` : ''}
         </p>
       </div>
