@@ -1,9 +1,9 @@
 /** Pieces of the customer menu screen: item card, quantity stepper, cart bar and cart sheet. */
 import React, { useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Lock, Minus, Plus, ShoppingBag, UtensilsCrossed, X } from 'lucide-react';
+import { Lock, Minus, NotebookPen, Plus, ShoppingBag, UtensilsCrossed, X } from 'lucide-react';
 import { MenuItem } from '../../types';
-import { ServiceType } from '../../services/customerOrders';
+import { ITEM_NOTE_MAX, ServiceType } from '../../services/customerOrders';
 import { ItemSubtitle } from '../common/ItemSubtitle';
 import { customerImage, flyToCart, tiltHandlers, useRollIn } from './effects';
 import { ActionButton, DISPLAY_FONT, rupees, spring } from './ui';
@@ -273,10 +273,53 @@ export const CartBar: React.FC<{ count: number; total: number; onOpen: () => voi
   </motion.div>
 );
 
+/** "Add note" under an item of the order; a tap turns it into a box to write in. */
+const ItemNote: React.FC<{ item: MenuItem; note: string; disabled: boolean; onNote: (note: string) => void }> = ({ item, note, disabled, onNote }) => {
+  const [writing, setWriting] = useState(false);
+  if (!writing && !note) {
+    return (
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={() => setWriting(true)}
+        className="mt-1.5 ml-1 flex items-center gap-1.5 rounded-full bg-[#f6eed9] px-3 py-1.5 text-xs font-extrabold text-[#7a4b0f]"
+      >
+        <NotebookPen className="h-3.5 w-3.5" /> <span>Add note</span>
+      </button>
+    );
+  }
+  return (
+    <div className="mt-2 flex items-center gap-2 rounded-xl bg-[#fbf6ea] pl-3 ring-1 ring-[#e3d3ac] focus-within:ring-2 focus-within:ring-[#d4a441]">
+      <NotebookPen className="h-4 w-4 shrink-0 text-[#b8862b]" />
+      {/* 16px letters: smaller ones make an iPhone zoom the page in */}
+      <input
+        autoFocus={writing}
+        value={note}
+        disabled={disabled}
+        maxLength={ITEM_NOTE_MAX}
+        enterKeyHint="done"
+        aria-label={`Note for ${item.name}`}
+        placeholder="e.g. less sugar, no ice"
+        onChange={(e) => onNote(e.target.value)}
+        onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+        onBlur={() => setWriting(false)}
+        className="min-w-0 flex-1 bg-transparent py-2 text-base font-semibold text-[#10201a] placeholder-[#8a7d5e] outline-none"
+      />
+      {note && (
+        <button type="button" aria-label="Remove note" disabled={disabled} onClick={() => onNote('')} className="flex h-9 w-9 shrink-0 items-center justify-center text-[#6f7d75]">
+          <X className="h-4 w-4" />
+        </button>
+      )}
+    </div>
+  );
+};
+
 interface SheetProps {
   tableName: string;
   lines: MenuItem[];
   cart: Record<string, number>;
+  notes: Record<string, string>;
+  onNote: (id: string, note: string) => void;
   total: number;
   service: ServiceType | null;
   onService: (service: ServiceType) => void;
@@ -293,6 +336,8 @@ export const CartSheet: React.FC<SheetProps> = ({
   tableName,
   lines,
   cart,
+  notes,
+  onNote,
   total,
   service,
   onService,
@@ -367,7 +412,8 @@ export const CartSheet: React.FC<SheetProps> = ({
                 style={{ transformPerspective: 600 }}
                 className="overflow-hidden"
               >
-                <div className="flex items-center gap-3 bg-white rounded-2xl p-2.5 pr-3">
+                <div className="bg-white rounded-2xl p-2.5 pr-3">
+                <div className="flex items-center gap-3">
                   <img src={customerImage(item)} alt="" className="c3d-photo w-12 h-12 mx-1 rounded-xl object-cover shrink-0" />
                   <div className="flex-1 min-w-0">
                     <div className="text-sm font-extrabold break-words leading-snug">{item.name}</div>
@@ -377,6 +423,8 @@ export const CartSheet: React.FC<SheetProps> = ({
                     </div>
                   </div>
                   <Stepper item={item} qty={cart[item.id]} onChange={(d) => onChange(item.id, d)} small />
+                </div>
+                <ItemNote item={item} note={notes[item.id] || ''} disabled={sending} onNote={(note) => onNote(item.id, note)} />
                 </div>
               </motion.div>
             ))}

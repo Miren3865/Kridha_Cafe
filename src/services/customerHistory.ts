@@ -31,7 +31,7 @@ export const saveVisit = (order: Order, at = placedAt(order)): Promise<boolean> 
     name,
     tableName: order.tableNumber,
     placedAt: at,
-    items: order.items.map((i) => ({ name: i.name, quantity: i.quantity, price: i.price })),
+    items: order.items.map((i) => ({ name: i.name, quantity: i.quantity, price: i.price, note: i.notes })),
     total: order.total,
     orderNumber: order.orderNumber,
     tokenNumber: order.tokenNumber,

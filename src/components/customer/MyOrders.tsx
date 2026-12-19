@@ -5,6 +5,7 @@ import { ArrowLeft } from 'lucide-react';
 import { db } from '../../firebase';
 import { CUSTOMER_ORDERS, CustomerOrder } from '../../services/customerOrders';
 import { PastOrder } from '../../services/customerSession';
+import { OrderTracker, customerStage } from './OrderTracker';
 import { Stage3D } from './Stage3D';
 import { useRollIn } from './effects';
 import { ActionButton, DISPLAY_FONT, GlowBlobs, rupees } from './ui';
@@ -69,6 +70,10 @@ const OrderCard: React.FC<{ order: PastOrder; index: number }> = ({ order, index
   // still "sending" an hour later: the counter never took it
   const stale = checked && Date.now() - order.placedAt > GIVE_UP_MS;
 
+  // while it is on its way the tracker says where it is; after that the small label does
+  const stage = customerStage(live);
+  const tracking = stage !== null && stage !== 'completed';
+
   return (
     <div ref={box} className="c3d-roll">
       <article
@@ -92,21 +97,24 @@ const OrderCard: React.FC<{ order: PastOrder; index: number }> = ({ order, index
               {live?.paidVia && ' · Paid by UPI'}
             </div>
           </div>
-          <motion.span
+          {!tracking && <motion.span
             key={statusLabel(live, stale)}
             initial={{ scale: 0.7, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             className={`px-3 py-1 rounded-full text-[11px] font-black whitespace-nowrap ${pillTone(live, stale)}`}
           >
             {statusLabel(live, stale)}
-          </motion.span>
+          </motion.span>}
         </div>
+
+        {tracking && <OrderTracker stage={stage} />}
 
         <div className="space-y-1.5">
           {order.items.map((i) => (
             <div key={i.name} className="flex justify-between gap-3 text-sm">
               <span className="font-semibold break-words">
                 <span className="text-[#b8862b] font-black">{i.quantity}×</span> {i.name}
+                {i.note && <span translate="no" className="block text-xs font-semibold text-[#9a5b12]">{i.note}</span>}
               </span>
               <span className="font-bold">{rupees(i.price * i.quantity)}</span>
             </div>

@@ -156,6 +156,7 @@ const OrderDetailModal: React.FC<{ order: Order; onClose: () => void }> = ({ ord
                                 <div>
                                   <div className="flex items-center gap-2">
                                     <p className="text-sm font-semibold text-stone-800">{item.name}</p>
+                                    {item.notes && <p className="text-sm font-semibold text-orange-700">{item.notes}</p>}
                                   </div>
                                   {item.category && <p className="text-[10px] text-stone-400 mt-0.5">{item.category}</p>}
                                 </div>

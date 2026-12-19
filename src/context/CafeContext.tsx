@@ -32,6 +32,7 @@ import { saveNewOrder } from '../services/orderNumbers';
 import { saveVisit } from '../services/customerHistory';
 import { registerMenu } from '../i18n';
 import { KitchenStage, itemStage, orderStatusFromItems, withStage } from '../utils/kitchenStages';
+import { orderStage } from '../utils/boardStages';
 
 
 interface CafeContextType {
@@ -257,6 +258,7 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (!order.qrRequestId || change.type === 'added') return;
       updateDoc(doc(db, CUSTOMER_ORDERS, order.qrRequestId), {
         orderStatus: change.type === 'removed' ? 'cancelled' : order.status,
+        stage: orderStage(order),
       }).catch(saveFailed);
     });
   };

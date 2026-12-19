@@ -44,6 +44,19 @@ added | ઉમેરાઈ | जोड़े गए
 items added | આઇટમ ઉમેરાઈ | आइटम जोड़े गए
 item added | આઇટમ ઉમેરાઈ | आइटम जोड़ा गया
 View order | ઓર્ડર જુઓ | ऑर्डर देखें
+Order received | ઓર્ડર મળ્યો | ऑर्डर मिला
+Ready to serve | પીરસવા તૈયાર | परोसने को तैयार
+Received | મળ્યો | मिला
+Complete | પૂરું | पूरा
+The kitchen will start on it soon. | કિચન જલ્દી જ બનાવવાનું શરૂ કરશે. | किचन जल्द ही बनाना शुरू करेगा।
+We are making it fresh for you. | તમારા માટે તાજું બની રહ્યું છે. | आपके लिए ताज़ा बन रहा है।
+Just a moment, it is ready for you! | બસ એક મિનિટ, તમારો ઓર્ડર તૈયાર છે! | बस एक मिनट, आपका ऑर्डर तैयार है!
+Enjoy! Thank you for visiting Kridha. | મજા માણો! Kridha માં પધારવા બદલ આભાર. | आनंद लें! Kridha में आने के लिए धन्यवाद।
+Please pay at the counter. | કૃપા કરી કાઉન્ટર પર ચૂકવો. | कृपया काउंटर पर भुगतान करें।
+Add note | નોંધ ઉમેરો | नोट जोड़ें
+Remove note | નોંધ કાઢો | नोट हटाएं
+Note for ~ | ~ માટે નોંધ | ~ के लिए नोट
+e.g. less sugar, no ice | જેમ કે ઓછી ખાંડ, બરફ વગર | जैसे कम चीनी, बिना बर्फ
 Your order | તમારો ઓર્ડર | आपका ऑर्डर
 Your order is empty. | તમારો ઓર્ડર ખાલી છે. | आपका ऑर्डर खाली है।
 Dine-in or Takeaway | અહીં જમવું કે પાર્સલ | यहीं खाना या पार्सल

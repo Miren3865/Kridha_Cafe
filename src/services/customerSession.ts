@@ -37,7 +37,7 @@ export interface PastOrder {
   name?: string;
   tableName: string;
   placedAt: number;
-  items: { name: string; quantity: number; price: number }[];
+  items: { name: string; quantity: number; price: number; note?: string }[];
   total: number;
   /** Saved by the counter with the order, for the bill when its live status is gone. */
   orderNumber?: string;

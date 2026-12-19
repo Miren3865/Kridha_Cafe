@@ -3,6 +3,8 @@
  * The customer only sends item ids and quantities; the counter app builds the real
  * order from its own menu, so a price can never be changed from the customer's phone.
  */
+import type { BoardStage } from '../utils/boardStages';
+
 export const CUSTOMER_ORDERS = 'customerOrders';
 
 /**
@@ -36,7 +38,14 @@ export interface CustomerOrderLine {
   quantity: number;
   /** The same on every line of an order. Kept here because the database rules allow no new order field. */
   service?: ServiceType;
+  /** What the customer wants for this item ("less sugar"). */
+  note?: string;
 }
+
+export const ITEM_NOTE_MAX = 80;
+/** An item's note as it is saved: one line, not too long, '' when there is none. */
+export const cleanNote = (note: unknown) =>
+  typeof note === 'string' ? note.replace(/\s+/g, ' ').trim().slice(0, ITEM_NOTE_MAX) : '';
 
 export interface CustomerOrder {
   id: string;
@@ -48,6 +57,8 @@ export interface CustomerOrder {
   name?: string;
   /** Copied from the real order by the staff app, so the customer can follow it. */
   orderStatus?: string;
+  /** The stage the TV shows for it, copied the same way. */
+  stage?: BoardStage;
   items: CustomerOrderLine[];
   status: CustomerOrderStatus;
   createdAt?: { toMillis: () => number } | null;

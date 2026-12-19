@@ -3,6 +3,8 @@ import React, { useEffect } from 'react';
 import { motion } from 'motion/react';
 import { ClipboardList, Plus, XCircle } from 'lucide-react';
 import { ActionButton, DISPLAY_FONT } from './ui';
+import { BoardStage } from '../../utils/boardStages';
+import { OrderTracker } from './OrderTracker';
 import { Stage3D } from './Stage3D';
 import { playSuccess } from './sounds';
 import { DownloadBillButton } from './DownloadBillButton';
@@ -77,25 +79,26 @@ export const OrderPlacedScreen: React.FC<{
   paid: boolean;
   tokenNumber?: number;
   orderNumber?: string;
+  stage: BoardStage | null;
   onMore: () => void;
   onOrders: () => void;
   /** The order as this phone remembers it, for the PDF bill. */
   bill?: BillPdfInput;
-}> = ({ tableName, paid, tokenNumber, orderNumber, onMore, onOrders, bill }) => {
+}> = ({ tableName, paid, tokenNumber, orderNumber, stage, onMore, onOrders, bill }) => {
   // the chime plays with the tick animation
   useEffect(() => {
     const timer = setTimeout(playSuccess, 250);
     return () => clearTimeout(timer);
   }, []);
   return (
-  <div className="flex-1 flex flex-col items-center justify-center text-center px-6 py-10 gap-5">
-    <Stage3D view="success" className="relative -my-4 w-full h-52" fallback={<Tick />} />
+  <div className="flex-1 flex flex-col items-center justify-center text-center px-5 py-6 gap-4">
+    <Stage3D view="success" className="relative -my-4 w-full h-40" fallback={<Tick />} />
     <motion.div {...fadeUp(0.4)}>
       <h1 className="text-3xl font-semibold" style={DISPLAY_FONT}>
         {paid ? 'Payment received!' : 'Order placed!'}
       </h1>
       <p className="text-sm text-[#6f7d75] mt-1">
-        {tableName} · {paid ? 'Your order is in the kitchen.' : 'Your order is in the kitchen. Please pay at the counter.'}
+        {tableName}{!paid && <> · <span>Please pay at the counter.</span></>}
       </p>
     </motion.div>
 
@@ -108,7 +111,7 @@ export const OrderPlacedScreen: React.FC<{
       >
       <div className="c3d-float relative w-64 bg-white rounded-3xl shadow-[0_6px_0_#d9cdb0,0_26px_40px_-20px_rgba(16,32,26,0.6)] overflow-hidden">
         <div className="bg-[#14251f] py-2 text-[11px] font-black tracking-[0.3em] text-[#f4d58d]">YOUR TOKEN</div>
-        <div className="py-5 text-7xl font-semibold text-[#10201a]" style={DISPLAY_FONT}>
+        <div className="py-3 text-6xl font-semibold text-[#10201a]" style={DISPLAY_FONT}>
           {tokenNumber}
         </div>
         {/* ticket notches */}
@@ -118,6 +121,12 @@ export const OrderPlacedScreen: React.FC<{
           {orderNumber ? `Bill #${orderNumber} · ` : ''}Keep this token handy
         </div>
       </div>
+      </motion.div>
+    )}
+
+    {stage && (
+      <motion.div {...fadeUp(0.7)} className="w-full">
+        <OrderTracker stage={stage} />
       </motion.div>
     )}
 

@@ -7,6 +7,7 @@ import {
   CustomerOrder,
   CustomerOrderStatus,
   PAYMENT_WINDOW_MS,
+  cleanNote,
   serviceNote,
 } from '../services/customerOrders';
 import { saveVisit } from '../services/customerHistory';
@@ -40,7 +41,8 @@ const toOrderItems = (request: CustomerOrder, menuItems: MenuItem[], paid = fals
     const quantity = line?.quantity;
     if (!item || (!paid && !item.available) || !(item.price > 0)) return null;
     if (!Number.isInteger(quantity) || quantity < 1 || quantity > 20) return null;
-    result.push({ menuItemId: item.id, name: item.name, price: item.price, quantity });
+    const notes = cleanNote(line.note);
+    result.push({ menuItemId: item.id, name: item.name, price: item.price, quantity, ...(notes && { notes }) });
   }
   return result;
 };

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowRight, Check, CheckCircle2, ChefHat, Clock, Flame, Inbox, LogOut, MousePointerClick, StickyNote, BellRing,
+  ArrowRight, Check, ChefHat, Clock, LogOut, MousePointerClick, StickyNote,
 } from 'lucide-react';
 import { useCafe } from '../../context/CafeContext';
 import { LanguageSwitch } from '../common/LanguageSwitch';
@@ -8,35 +8,8 @@ import { Order, OrderItem } from '../../types';
 import { useLang } from '../../i18n';
 import { getCalendarDate } from '../../utils/dateUtils';
 import { getOrderItemImage } from '../../utils/menuImages';
-import { KitchenStage, itemStage } from '../../utils/kitchenStages';
-
-/** The kitchen's work ends when an item is served, so an item a waiter marked served is under Complete. */
-export type BoardStage = Exclude<KitchenStage, 'served'>;
-export const boardStage = (item: OrderItem, order: Order): BoardStage => {
-  const stage = itemStage(item, order);
-  return stage === 'served' ? 'completed' : stage;
-};
-
-export type Stage = {
-  id: BoardStage;
-  title: string;
-  /** The column's own Gujarati name, where the word list's (used on other screens too) is not wanted. */
-  titleGu?: string;
-  icon: React.ReactNode;
-  /** The stage colour: the column's heading band and the card's side line. */
-  color: string;
-  /** The column behind the cards: a light tone of the colour, so it stands out from the dark screen across a room. */
-  tint: string;
-  /** The card button that moves all its items on. */
-  next?: string;
-};
-
-export const STAGES: Stage[] = [
-  { id: 'new', title: 'Order received', titleGu: 'તમારો ઓર્ડર અમને મળી ગયો છે', icon: <Inbox className="h-6 w-6" />, color: '#38bdf8', tint: '#d3ecfa', next: 'Start preparing' },
-  { id: 'preparing', title: 'Preparing', titleGu: 'આપનો ઓર્ડર તૈયાર થઈ રહ્યો છે', icon: <Flame className="h-6 w-6" />, color: '#fb923c', tint: '#fde2cb', next: 'Ready to serve' },
-  { id: 'ready', title: 'Ready to serve', titleGu: 'આપનો ઓર્ડર પીરસવા માટે તૈયાર છે', icon: <BellRing className="h-6 w-6" />, color: '#facc15', tint: '#fcf0bd', next: 'Complete' },
-  { id: 'completed', title: 'Complete', icon: <CheckCircle2 className="h-6 w-6" />, color: '#34d399', tint: '#cff1e0' },
-];
+import { BoardStage, STAGES, Stage, boardStage } from '../../utils/boardStages';
+import { itemStage } from '../../utils/kitchenStages';
 
 /** One order's items that are in one stage: shown as one card in that stage's column. */
 type Card = { order: Order; lines: { item: OrderItem; index: number }[] };

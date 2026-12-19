@@ -16,6 +16,7 @@ import {
   TABLE_CODES,
   TABLE_CODE_PATTERN,
   UPI_ID_PATTERN,
+  cleanNote,
 } from '../../services/customerOrders';
 import { MENU_CATEGORIES, MenuItem, Table } from '../../types';
 import { CustomerSession, HISTORY_MS, PastOrder, isRecent, addToHistory, clearSession, removeFromHistory, loadHistory, loadSession } from '../../services/customerSession';
@@ -23,6 +24,7 @@ import { loadVisits } from '../../services/customerHistory';
 import { startPresence } from '../../services/tablePresence';
 import { menuMatcher } from '../../utils/menuSearch';
 import { PhoneGate, SHOWCASE_STILL } from './PhoneGate';
+import { LiveOrderBar, customerStage, useLiveOrders } from './OrderTracker';
 import { MyOrders } from './MyOrders';
 import { prepareBillPdf } from './billPdf';
 import { PayScreen } from './PayScreen';
@@ -47,6 +49,9 @@ if (!loadSession()) new Image().src = SHOWCASE_STILL;
 
 const MAX_QTY = 20;
 const MAX_LINES = 40;
+/** Orders from this long ago are no longer followed on the menu. */
+const FOLLOW_MS = 3 * 60 * 60 * 1000;
+const FOLLOW_MAX = 5;
 /** List or box view of the menu, kept on this phone. */
 const LAYOUT_KEY = 'kridha_menu_layout';
 
@@ -83,6 +88,8 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
     }
   };
   const [cart, setCart] = useState<Record<string, number>>({});
+  /** The customer's note for an item in the cart, by item id. */
+  const [itemNotes, setItemNotes] = useState<Record<string, string>>({});
   const [showCart, setShowCart] = useState(false);
   /** Dine-in or Takeaway: asked again for every order. */
   const [service, setService] = useState<ServiceType | null>(null);
@@ -98,6 +105,7 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
   const [sentAt, setSentAt] = useState(0);
   /** The cart as it was sent, given back if the customer leaves the Pay screen without paying. */
   const sentCart = useRef<Record<string, number>>({});
+  const sentNotes = useRef<Record<string, string>>({});
 
   // From the moment the customer is on the menu (name and number given) until an order is sent,
   // the café's seat map shows this table as "QR order". Paying by UPI keeps it there until paid.
@@ -175,9 +183,26 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
     setPayAmount(null);
   };
 
+  // this phone's own list (also orders the counter has not placed yet) joined with the café's list
+  const byId = new Map<string, PastOrder>();
+  history.filter((o) => o.phone === phone && isRecent(o)).forEach((o) => byId.set(o.id, o));
+  saved.filter((o) => o.phone === phone && isRecent(o)).forEach((o) => byId.set(o.id, { ...byId.get(o.id), ...o }));
+  const myOrders = [...byId.values()].sort((a, b) => b.placedAt - a.placedAt);
+
+  // orders still on their way; one that is ready comes first
+  const onTheWay = useLiveOrders(
+    myOrders.filter((o) => Date.now() - o.placedAt < FOLLOW_MS).slice(0, FOLLOW_MAX).map((o) => o.id)
+  )
+    .flatMap((order) => {
+      const stage = customerStage(order);
+      return stage && stage !== 'completed' ? [{ order, stage }] : [];
+    })
+    .sort((a, b) => Number(b.stage === 'ready') - Number(a.stage === 'ready'));
+
   // Ask for the number again after 10 minutes, also when the page was left in the background.
   // Never while an order is being sent, paid or shown: only once the customer leaves that screen.
-  const busyOrdering = sending || !!requestId;
+  // Nor while My orders is open with an order on its way: the customer is watching it.
+  const busyOrdering = sending || !!requestId || (showOrders && onTheWay.length > 0);
   useEffect(() => {
     if (!session || busyOrdering) return;
     const check = () => {
@@ -211,11 +236,14 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
   const count = lines.reduce((n, i) => n + cart[i.id], 0);
   const total = lines.reduce((n, i) => n + cart[i.id] * i.price, 0);
 
+  const noteItem = (id: string, note: string) => setItemNotes((prev) => ({ ...prev, [id]: note }));
+
   const change = (id: string, delta: number) => {
     setSendError('');
     const current = cart[id] || 0;
     if (delta > 0 && current < MAX_QTY) playAdd();
     else if (delta < 0 && current > 0) playRemove();
+    if (current + delta <= 0) noteItem(id, '');
     setCart((prev) => {
       const qty = Math.min(MAX_QTY, Math.max(0, (prev[id] || 0) + delta));
       const next = { ...prev, [id]: qty };
@@ -261,7 +289,10 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
         code,
         sessionId: session.id,
         phone: session.phone,
-        items: lines.map((i) => ({ menuItemId: i.id, quantity: cart[i.id], service })),
+        items: lines.map((i) => {
+          const note = cleanNote(itemNotes[i.id]);
+          return { menuItemId: i.id, quantity: cart[i.id], service, ...(note && { note }) };
+        }),
         createdAt: serverTimestamp(),
         ...(payOnline ? { status: 'awaiting_payment', amount: total } : { status: 'pending' }),
       };
@@ -281,7 +312,7 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
           name: session.name,
           tableName: table.name,
           placedAt: Date.now(),
-          items: lines.map((i) => ({ name: i.name, quantity: cart[i.id], price: i.price })),
+          items: lines.map((i) => ({ name: i.name, quantity: cart[i.id], price: i.price, note: cleanNote(itemNotes[i.id]) || undefined })),
           total,
         })
       );
@@ -290,7 +321,9 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
       setSentAt(Date.now());
       setRequestId(ref.id);
       sentCart.current = cart;
+      sentNotes.current = itemNotes;
       setCart({});
+      setItemNotes({});
       setShowCart(false);
     } catch (err) {
       console.error(err);
@@ -317,6 +350,7 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
   const leavePayment = () => {
     if (requestId) setHistory(removeFromHistory(requestId));
     setCart(sentCart.current);
+    setItemNotes(sentNotes.current);
     startAgain();
     setService(service);
     setShowCart(true);
@@ -359,12 +393,6 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
     return screen('phone', <PhoneGate tableName={table.name} onStart={setSession} />);
   }
 
-  // this phone's own list (also orders the counter has not placed yet) joined with the café's list
-  const byId = new Map<string, PastOrder>();
-  history.filter((o) => o.phone === session.phone && isRecent(o)).forEach((o) => byId.set(o.id, o));
-  saved.filter((o) => o.phone === session.phone && isRecent(o)).forEach((o) => byId.set(o.id, { ...byId.get(o.id), ...o }));
-  const myOrders = [...byId.values()].sort((a, b) => b.placedAt - a.placedAt);
-
   if (showOrders) {
     return screen('orders', <MyOrders orders={myOrders} onBack={() => setShowOrders(false)} />);
   }
@@ -382,6 +410,7 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
           paid={!!request.paidVia}
           tokenNumber={request.tokenNumber}
           orderNumber={request.orderNumber}
+          stage={customerStage(request)}
           onMore={startAgain}
           onOrders={openOrders}
           bill={(() => {
@@ -492,6 +521,18 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
           </AnimatePresence>
         </div>
       </header>
+
+      {onTheWay.length > 0 && (
+        <LiveOrderBar
+          order={onTheWay[0].order}
+          stage={onTheWay[0].stage}
+          more={onTheWay.length - 1}
+          onOpen={() => {
+            setShowOrders(true);
+            toTop();
+          }}
+        />
+      )}
 
       {!query && (
         <nav className="sticky top-0 z-10 bg-[#faf5ea]/90 backdrop-blur-md flex items-center gap-2 pl-4 py-3">
@@ -638,6 +679,8 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
             tableName={table.name}
             lines={lines}
             cart={cart}
+            notes={itemNotes}
+            onNote={noteItem}
             total={total}
             service={service}
             onService={setService}

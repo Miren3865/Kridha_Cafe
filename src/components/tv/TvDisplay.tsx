@@ -6,7 +6,8 @@ import { Order } from '../../types';
 import { getCalendarDate, getYesterdayDate } from '../../utils/dateUtils';
 import { getOrderItemImage } from '../../utils/menuImages';
 import { LanguageSwitch } from '../common/LanguageSwitch';
-import { BoardStage, STAGES, Stage, billNo, boardStage, token } from '../kitchen/KitchenView';
+import { BoardStage, STAGES, Stage, boardStage, orderStage } from '../../utils/boardStages';
+import { billNo, token } from '../kitchen/KitchenView';
 
 /** The screen is drawn 1920 wide and then scaled, so it looks the same on every TV. */
 const WIDTH = 1920;
@@ -23,14 +24,6 @@ const SHORT_ROW = 42;
 const TILE = 144;
 const PAGE_MS = 8000;
 const CONTROLS_MS = 6000;
-
-/** A customer sees one place per order: it moves on when all its items have. */
-const orderStage = (order: Order): BoardStage => {
-  const stages = order.items.map((item) => boardStage(item, order));
-  if (order.status === 'completed' || stages.every((s) => s === 'completed')) return 'completed';
-  if (stages.every((s) => s === 'ready' || s === 'completed')) return 'ready';
-  return stages.every((s) => s === 'new') ? 'new' : 'preparing';
-};
 
 type Part = { order: Order; from: number; to: number; last: boolean; height: number };
 
