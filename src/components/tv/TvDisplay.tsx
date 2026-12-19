@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Check, Clock, LogOut, Maximize, StickyNote } from 'lucide-react';
+import { Check, Clock, LogOut, Maximize } from 'lucide-react';
 import { useCafe } from '../../context/CafeContext';
 import { useLang } from '../../i18n';
 import { Order } from '../../types';
@@ -15,11 +15,12 @@ const AROUND_CARDS = 140 + 72 + 48 + 92 + 32;
 const CARD_HEAD = 92;
 const CARD_FOOT = 50;
 const CARD_PAD = 16;
-const NOTE = 38;
 const GAP = 16;
 /** An item's row: with its photo, or short when many orders are waiting. */
 const ROW = 66;
 const SHORT_ROW = 42;
+/** An order that is ready: only its token and table, large. */
+const TILE = 144;
 const PAGE_MS = 8000;
 const CONTROLS_MS = 6000;
 
@@ -38,7 +39,7 @@ const toPages = (orders: Order[], room: number, row: number): Part[][] => {
   const pages: Part[][] = [];
   let left = 0;
   for (const order of orders) {
-    const fixed = CARD_HEAD + CARD_PAD + CARD_FOOT + (order.notes ? NOTE : 0);
+    const fixed = CARD_HEAD + CARD_PAD + CARD_FOOT;
     const most = Math.max(1, Math.floor((room - fixed) / row));
     for (let from = 0; from < order.items.length; from += most) {
       const to = Math.min(order.items.length, from + most);
@@ -55,7 +56,8 @@ const toPages = (orders: Order[], room: number, row: number): Part[][] => {
 };
 
 /**
- * The customers' TV: every order with its token, table, items and total, and how far it is. Only to look at: nothing on it changes
+ * The customers' TV: every order with its token, table, items and total, and how far it is.
+ * One that is ready shows only its token and table, large, so it is seen from far away. Only to look at: nothing on it changes
  * an order, and no messages or sounds appear. Language, full screen and logout show when the
  * remote or the mouse is used.
  */
@@ -209,13 +211,24 @@ const Heading: React.FC<{ stage: Stage; lang: string }> = ({ stage, lang }) => {
 
 const Column: React.FC<{ stage: Stage; orders: Order[]; room: number; lang: string }> = ({ stage, orders, room, lang }) => {
   const done = stage.id === 'completed';
+  const ready = stage.id === 'ready';
   const { pages, short } = useMemo(() => {
+    if (ready) {
+      // "short" here: two tiles beside each other
+      const rows = Math.max(1, Math.floor((room + GAP) / (TILE + GAP)));
+      const short = orders.length > rows;
+      const perPage = short ? rows * 2 : rows;
+      const parts = orders.map((order): Part => ({ order, from: 0, to: 0, last: true, height: TILE }));
+      const pages: Part[][] = [];
+      for (let i = 0; i < parts.length; i += perPage) pages.push(parts.slice(i, i + perPage));
+      return { pages, short };
+    }
     const full = toPages(orders, room, ROW);
     const short = full.length > (done ? 1 : 2);
     const pages = short ? toPages(orders, room, SHORT_ROW) : full;
     // finished orders: the newest are enough. The others take turns when they do not all fit.
     return { pages: done ? pages.slice(0, 1) : pages, short };
-  }, [orders, room, done]);
+  }, [orders, room, done, ready]);
   const [turn, setTurn] = useState(0);
   useEffect(() => {
     if (pages.length < 2) return;
@@ -242,8 +255,10 @@ const Column: React.FC<{ stage: Stage; orders: Order[]; room: number; lang: stri
           <span className="absolute bottom-1 right-4 text-[18px] font-black leading-5 text-[#14231c]">{page + 1}/{pages.length}</span>
         )}
       </div>
-      <div className="flex flex-col gap-4 p-4">
-        {(pages[page] ?? []).map((part) => (
+      <div className={ready && short ? 'grid grid-cols-2 gap-4 p-4' : 'flex flex-col gap-4 p-4'}>
+        {(pages[page] ?? []).map((part) => ready ? (
+          <ReadyTile key={part.order.id} order={part.order} half={short} arrives={opened.current} />
+        ) : (
           <OrderCard key={`${part.order.id}-${part.from}`} part={part} stage={stage} short={short} arrives={opened.current} />
         ))}
       </div>
@@ -251,13 +266,28 @@ const Column: React.FC<{ stage: Stage; orders: Order[]; room: number; lang: stri
   );
 };
 
+const ReadyTile: React.FC<{ order: Order; half: boolean; arrives: boolean }> = ({ order, half, arrives }) => (
+  <article
+    className={`tv-ready flex min-w-0 shrink-0 overflow-hidden rounded-3xl bg-white text-[#14231c] ${arrives ? 'tv-arrive' : ''} ${half ? 'flex-col' : ''}`}
+    style={{ height: TILE }}
+  >
+    <div className={`flex items-center justify-center bg-[#14231c] ${half ? 'h-[96px] w-full' : 'w-[218px] shrink-0 flex-col'}`}>
+      {!half && <span className="text-[22px] font-bold leading-7 text-[#f8efd9]">Token</span>}
+      <span className="text-[80px] font-black leading-[84px] text-[#ffd34d]">{token(order)}</span>
+    </div>
+    <p className={`flex min-w-0 flex-1 items-center justify-center px-2 text-center font-extrabold ${half ? 'text-[26px] leading-8' : 'text-[38px] leading-[46px]'}`}>
+      {order.tableNumber}
+    </p>
+  </article>
+);
+
 const OrderCard: React.FC<{ part: Part; stage: Stage; short: boolean; arrives: boolean }> = ({ part, stage, short, arrives }) => {
   const { menuItems } = useCafe();
   const { order, from, to, last, height } = part;
   const quantity = order.items.reduce((n, item) => n + item.quantity, 0);
   return (
     <article
-      className={`shrink-0 overflow-hidden rounded-3xl bg-white text-[#14231c] shadow-lg ${arrives ? 'tv-arrive' : ''} ${stage.id === 'ready' ? 'tv-ready' : ''}`}
+      className={`shrink-0 overflow-hidden rounded-3xl bg-white text-[#14231c] shadow-lg ${arrives ? 'tv-arrive' : ''}`}
       style={{ height }}
     >
       <div className="flex" style={{ height: CARD_HEAD }}>
@@ -294,12 +324,6 @@ const OrderCard: React.FC<{ part: Part; stage: Stage; short: boolean; arrives: b
           );
         })}
       </ul>
-
-      {order.notes && (
-        <p className="flex items-center gap-2 px-4 text-[19px] font-bold text-orange-800" style={{ height: NOTE }}>
-          <StickyNote className="h-5 w-5 shrink-0" /> <span className="min-w-0 truncate">{order.notes}</span>
-        </p>
-      )}
 
       <div className="flex items-center justify-between border-t-2 border-dashed border-stone-300 px-4 text-[22px] font-extrabold" style={{ height: CARD_FOOT }}>
         <span className="text-stone-600">{quantity} {quantity === 1 ? 'item' : 'items'}</span>
