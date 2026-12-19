@@ -26,7 +26,7 @@ const MIN_ROW = 34;
 const TILE = 144;
 /** The gold of the tokens and amounts. */
 const GOLD = 'linear-gradient(180deg, #ffe596 0%, #f2c14e 55%, #dba12b 100%)';
-const PAGE_MS = 8000;
+const PAGE_MS = 5000;
 const CONTROLS_MS = 6000;
 
 type Part = { order: Order; from: number; to: number; last: boolean; height: number; row: number };
