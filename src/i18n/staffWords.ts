@@ -309,6 +309,11 @@ e.g. password123 | દા.ત. password123 | जैसे password123
 Assigned Role * | સોંપેલ રોલ * | सौंपा गया रोल *
 Waiter (Mobile Terminal) | વેઇટર (મોબાઇલ ટર્મિનલ) | वेटर (मोबाइल टर्मिनल)
 Kitchen (Kitchen Staff) | કિચન (કિચન સ્ટાફ) | किचन (किचन स्टाफ)
+TV Display | ટીવી ડિસ્પ્લે | टीवी डिस्प्ले
+TV Display (Customer Screen) | ટીવી ડિસ્પ્લે (ગ્રાહક સ્ક્રીન) | टीवी डिस्प्ले (ग्राहक स्क्रीन)
+Your order status | આપના ઓર્ડરની સ્થિતિ | आपके ऑर्डर की स्थिति
+Full screen | ફુલ સ્ક્રીન | फुल स्क्रीन
+Please watch for your token number here. Thank you for visiting Kridha! | આપનો ટોકન નંબર અહીં જોતા રહો. Kridha માં પધારવા બદલ આભાર! | अपना टोकन नंबर यहाँ देखते रहें। Kridha में पधारने के लिए धन्यवाद!
 Others (Limited Access) | અન્ય (મર્યાદિત પરવાનગી) | अन्य (सीमित अनुमति)
 Admin (Full Management) | એડમિન (બધી પરવાનગી) | एडमिन (पूरी अनुमति)
 Phone Number (Optional) | ફોન નંબર (વૈકલ્પિક) | फोन नंबर (वैकल्पिक)

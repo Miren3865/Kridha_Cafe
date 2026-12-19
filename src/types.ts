@@ -1,4 +1,5 @@
-export type UserRole = 'admin' | 'waiter' | 'kitchen' | 'others';
+/** tv: the customers' TV, which only shows the tokens. */
+export type UserRole = 'admin' | 'waiter' | 'kitchen' | 'tv' | 'others';
 
 export interface User {
   id: string;

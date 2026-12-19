@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useCafe } from '../../context/CafeContext';
 import { User, UserRole } from '../../types';
-import { Plus, UserCheck, Shield, ChefHat, Smartphone, X, Edit, ToggleLeft, ToggleRight, User as UserIcon, Trash2 } from 'lucide-react';
+import { Plus, UserCheck, Shield, ChefHat, Smartphone, Tv, X, Edit, ToggleLeft, ToggleRight, User as UserIcon, Trash2 } from 'lucide-react';
 import { CustomSelect } from '../common/CustomSelect';
 import { useModalClose } from '../../hooks/useModalClose';
 
@@ -102,6 +102,12 @@ export const AdminUsers: React.FC = () => {
           label: 'Kitchen',
           icon: <ChefHat className="w-3.5 h-3.5 text-orange-600" />,
           cls: 'bg-orange-50 text-orange-800 border-orange-200',
+        };
+      case 'tv':
+        return {
+          label: 'TV Display',
+          icon: <Tv className="w-3.5 h-3.5 text-blue-600" />,
+          cls: 'bg-blue-50 text-blue-800 border-blue-200',
         };
       case 'others':
         return {
@@ -317,6 +323,7 @@ export const AdminUsers: React.FC = () => {
                     options={[
                       { value: 'waiter', label: 'Waiter (Mobile Terminal)' },
                       { value: 'kitchen', label: 'Kitchen (Kitchen Staff)' },
+                      { value: 'tv', label: 'TV Display (Customer Screen)' },
                       // Older users keep the Others role; it is offered only while editing one of them.
                       ...(role === 'others' ? [{ value: 'others', label: 'Others (Limited Access)' }] : []),
                       { value: 'admin', label: 'Admin (Full Management)' },

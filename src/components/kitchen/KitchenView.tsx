@@ -11,13 +11,13 @@ import { getOrderItemImage } from '../../utils/menuImages';
 import { KitchenStage, itemStage } from '../../utils/kitchenStages';
 
 /** The kitchen's work ends when an item is served, so an item a waiter marked served is under Complete. */
-type BoardStage = Exclude<KitchenStage, 'served'>;
-const boardStage = (item: OrderItem, order: Order): BoardStage => {
+export type BoardStage = Exclude<KitchenStage, 'served'>;
+export const boardStage = (item: OrderItem, order: Order): BoardStage => {
   const stage = itemStage(item, order);
   return stage === 'served' ? 'completed' : stage;
 };
 
-type Stage = {
+export type Stage = {
   id: BoardStage;
   title: string;
   /** The column's own Gujarati name, where the word list's (used on other screens too) is not wanted. */
@@ -31,7 +31,7 @@ type Stage = {
   next?: string;
 };
 
-const STAGES: Stage[] = [
+export const STAGES: Stage[] = [
   { id: 'new', title: 'Order received', titleGu: 'તમારો ઓર્ડર અમને મળી ગયો છે', icon: <Inbox className="h-6 w-6" />, color: '#38bdf8', tint: '#d3ecfa', next: 'Start preparing' },
   { id: 'preparing', title: 'Preparing', titleGu: 'આપનો ઓર્ડર તૈયાર થઈ રહ્યો છે', icon: <Flame className="h-6 w-6" />, color: '#fb923c', tint: '#fde2cb', next: 'Ready to serve' },
   { id: 'ready', title: 'Ready to serve', titleGu: 'આપનો ઓર્ડર પીરસવા માટે તૈયાર છે', icon: <BellRing className="h-6 w-6" />, color: '#facc15', tint: '#fcf0bd', next: 'Complete' },
@@ -44,8 +44,8 @@ type Card = { order: Order; lines: { item: OrderItem; index: number }[] };
 /** Same item waiting in more than one order (received or preparing). */
 type Shared = { name: string; image: string; qty: number; tokens: string[] };
 
-const token = (o: Order) => String(o.tokenNumber ?? o.orderNumber);
-const billNo = (o: Order) => o.billNumber ?? (Number(o.orderNumber) || 0);
+export const token = (o: Order) => String(o.tokenNumber ?? o.orderNumber);
+export const billNo = (o: Order) => o.billNumber ?? (Number(o.orderNumber) || 0);
 const shift = (s: BoardStage, by: 1 | -1): BoardStage | undefined => STAGES[STAGES.findIndex((x) => x.id === s) + by]?.id;
 
 /** The board: every item moves through the stages, one step at a time. Also shown in admin. */

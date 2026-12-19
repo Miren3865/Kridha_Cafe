@@ -7,6 +7,7 @@ import { AdminView } from './components/admin/AdminView';
 import { PaymentPendingPanel } from './components/common/PaymentPendingPanel';
 import { NoDashboardView } from './components/common/NoDashboardView';
 import { KitchenView } from './components/kitchen/KitchenView';
+import { TvDisplay } from './components/tv/TvDisplay';
 import { addWords } from './i18n';
 import { STAFF_WORDS } from './i18n/staffWords';
 
@@ -48,6 +49,8 @@ const MainAppContent: React.FC = () => {
       {/* Main View Router based on Authentication and Current Role */}
       {!isLoggedIn ? (
         <LoginView />
+      ) : currentRole === 'tv' ? (
+        <TvDisplay /> // no password change first: nobody types on a TV
       ) : requiresPasswordChange ? (
         <ForcePasswordChangeView />
       ) : (

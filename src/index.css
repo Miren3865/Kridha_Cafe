@@ -637,3 +637,18 @@ html:is([lang='gu'], [lang='hi']) .truncate {
 @media (prefers-reduced-motion: reduce) {
   .lang-veil, .lang-box, .lang-window { animation: none; }
 }
+
+/* Customers' TV: a token that arrives in a column, and the ones ready to serve */
+.tv-arrive {
+  animation: tv-arrive 0.7s ease-out both;
+}
+.tv-ready {
+  box-shadow: 0 0 0 5px #f59e0b;
+  animation: tv-glow 1.6s ease-in-out infinite alternate;
+}
+@keyframes tv-arrive {
+  from { opacity: 0; transform: scale(0.7); }
+}
+@keyframes tv-glow {
+  to { box-shadow: 0 0 0 9px rgba(245, 158, 11, 0.45); }
+}

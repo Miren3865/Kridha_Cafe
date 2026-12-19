@@ -523,7 +523,7 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const printedElsewhere = (orderId: string) => orderId in readPrinted();
 
   useEffect(() => {
-    if (!isAutoPrintStation || !ordersReady) return;
+    if (!isAutoPrintStation || !ordersReady || currentRole === 'tv') return;
 
     // When the app first loads (even if 0 orders), record existing order IDs so we don't re-print old orders
     if (!initialOrdersLoadedRef.current) {
@@ -543,7 +543,7 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
         printOrder(order);
       }
     });
-  }, [orders, ordersReady, isAutoPrintStation, settings]);
+  }, [orders, ordersReady, isAutoPrintStation, settings, currentRole]);
 
   // Auth & Roles
   const login = (email: string, role: UserRole, name: string, uid: string) => {
@@ -674,7 +674,8 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
   // Waiter phones are left out because they have no printer. Only one screen can claim an order.
   const isPhone = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
   const { awaitingPayments, paymentNotes, markPaid: markQrOrderPaid, markNotPaid: markQrOrderNotPaid } = useCustomerOrderStation({
-    enabled: isLoggedIn && ordersReady && menuItems.length > 0 && (isAutoPrintStation || !isPhone),
+    // the customers' TV only shows: it never takes an order in
+    enabled: isLoggedIn && currentRole !== 'tv' && ordersReady && menuItems.length > 0 && (isAutoPrintStation || !isPhone),
     isStation: isAutoPrintStation,
     onPlaced: printOrder,
     tables,
@@ -1349,7 +1350,8 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
           onCancel={() => setCollectPaymentFor(null)}
         />
       )}
-      <ToastContainer />
+      {/* customers watch the TV: no messages there */}
+      {!(isLoggedIn && currentRole === 'tv') && <ToastContainer />}
     </CafeContext.Provider>
   );
 };
