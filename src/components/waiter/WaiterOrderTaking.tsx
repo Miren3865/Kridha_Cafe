@@ -32,6 +32,10 @@ interface WaiterOrderTakingProps {
 
 type Category = Exclude<MenuItemCategory, 'All'>;
 
+/** Back to the tables: one category box takes this long to go, and all of them start within the spread. */
+const LEAVE_BOX_MS = 220;
+const LEAVE_SPREAD_MS = 480;
+
 const CATEGORIES: Category[] = [...MENU_CATEGORIES];
 
 export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
@@ -60,6 +64,17 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
     return saved !== 'false';
   });
 
+  // Back to the tables: the boxes go one by one, last to first, then the 3D map flies back out.
+  const [leaving, setLeaving] = useState(false);
+  const onBackRef = useRef(onBack);
+  onBackRef.current = onBack;
+  useEffect(() => {
+    if (!leaving) return;
+    const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const timer = setTimeout(() => onBackRef.current(), still ? 0 : LEAVE_SPREAD_MS + LEAVE_BOX_MS);
+    return () => clearTimeout(timer);
+  }, [leaving]);
+
   // PC keyboard ergonomics: auto-focus search, '/' or Ctrl+K to search, Esc to clear or go back
   useEffect(() => {
     if (typeof window !== 'undefined' && window.innerWidth >= 1024) {
@@ -67,6 +82,7 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
     }
 
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (leaving) return;
       const target = e.target as HTMLElement;
       const isInput =
         target.tagName === 'INPUT' ||
@@ -83,7 +99,7 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
         } else if (selectedCategory) {
           setSelectedCategory(null);
         } else if (!isInput) {
-          onBack();
+          setLeaving(true);
         } else {
           target.blur();
         }
@@ -92,7 +108,7 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [searchQuery, selectedCategory, showReviewModal, showPaymentModal, isSuccess, onBack]);
+  }, [searchQuery, selectedCategory, showReviewModal, showPaymentModal, isSuccess, leaving]);
 
   // Dynamically compute categories from the menu items present
   const brandCategories: Category[] = useMemo(() => {
@@ -316,14 +332,14 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
 
   return (
     // opens with a short zoom in, as if walking up to the table
-    <div className="table-enter flex flex-1 flex-col lg:flex-row h-full bg-[#F8F6F0] relative min-h-0 overflow-hidden">
+    <div className={`table-enter flex flex-1 flex-col lg:flex-row h-full bg-[#F8F6F0] relative min-h-0 overflow-hidden ${leaving ? 'pointer-events-none' : ''}`}>
       {/* Left Column: Menu Selection */}
       <div className="flex-1 flex flex-col min-w-0 min-h-0">
         {/* Top Header */}
-        <div className="menu-drop bg-white border-b border-stone-200/80 px-4 py-3 flex items-center justify-between gap-3 sticky top-0 z-10 shadow-xs shrink-0">
+        <div className={`${leaving ? 'menu-drop-out' : 'menu-drop'} bg-white border-b border-stone-200/80 px-4 py-3 flex items-center justify-between gap-3 sticky top-0 z-10 shadow-xs shrink-0`}>
           <div className="flex items-center space-x-2.5 min-w-0">
             <button
-              onClick={() => (showCategories ? onBack() : openCategory(null))}
+              onClick={() => (showCategories ? setLeaving(true) : openCategory(null))}
               className="p-1.5 -ml-1 text-stone-600 hover:text-stone-900 rounded-lg hover:bg-stone-100 flex items-center gap-1"
               title={showCategories ? 'Back to Tables (Esc)' : 'Back to categories (Esc)'}
             >
@@ -410,8 +426,12 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
                     key={cat}
                     type="button"
                     onClick={() => openCategory(cat)}
-                    style={{ animationDelay: `${120 + ci * 40}ms` }}
-                    className={`menu-pop group relative aspect-square rounded-2xl overflow-hidden text-left bg-stone-200 shadow-sm hover:shadow-lg transition-all active:scale-[0.97] focus-visible:outline-3 focus-visible:outline-amber-500 ${
+                    style={{
+                      animationDelay: leaving
+                        ? `${((brandCategories.length - 1 - ci) / Math.max(1, brandCategories.length - 1)) * LEAVE_SPREAD_MS}ms`
+                        : `${120 + ci * 40}ms`,
+                    }}
+                    className={`${leaving ? 'menu-pop-out' : 'menu-pop'} group relative aspect-square rounded-2xl overflow-hidden text-left bg-stone-200 shadow-sm hover:shadow-lg transition-all active:scale-[0.97] focus-visible:outline-3 focus-visible:outline-amber-500 ${
                       inCart > 0 ? 'ring-3 ring-amber-500' : ''
                     }`}
                   >
@@ -537,7 +557,7 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
       </div>
 
       {/* Right Column: Always-Visible Desktop PC Counter Cart & Checkout Panel */}
-      <aside className="menu-slide-in hidden lg:flex lg:w-[400px] xl:w-[430px] shrink-0 flex-col bg-white border-l border-stone-200 min-h-0 shadow-sm">
+      <aside className={`${leaving ? 'menu-slide-out' : 'menu-slide-in'} hidden lg:flex lg:w-[400px] xl:w-[430px] shrink-0 flex-col bg-white border-l border-stone-200 min-h-0 shadow-sm`}>
         {/* Panel Header */}
         <div className="px-4 py-3 border-b border-stone-200 bg-gradient-to-r from-amber-50 via-[#FAF7F2] to-orange-50/70 flex items-center justify-between shrink-0">
           <div>

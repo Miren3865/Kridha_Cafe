@@ -502,6 +502,22 @@ div:has(> table) {
   from { opacity: 0; transform: translateX(40px); }
   to { opacity: 1; transform: none; }
 }
+/* Back to the tables: the same, the other way round (boxes last to first, see LEAVE_* in WaiterOrderTaking) */
+.menu-pop-out { animation: menuPopOut 0.22s ease-in both; }
+@keyframes menuPopOut {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(18px) scale(0.86); }
+}
+.menu-slide-out { animation: menuSlideOut 0.4s 0.15s ease-in both; }
+@keyframes menuSlideOut {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateX(40px); }
+}
+.menu-drop-out { animation: menuDropOut 0.25s 0.45s ease-in both; }
+@keyframes menuDropOut {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(-14px); }
+}
 /* coming back out of a table: the floor starts cream and clears as the camera flies back */
 .table-leave-fade {
   background: #fbf7ee;
@@ -512,7 +528,7 @@ div:has(> table) {
   to { opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .menu-drop, .menu-pop, .menu-rise, .menu-slide-in, .table-leave-fade { animation-duration: 0.01s; animation-delay: 0s !important; }
+  .menu-drop, .menu-pop, .menu-rise, .menu-slide-in, .menu-pop-out, .menu-slide-out, .menu-drop-out, .table-leave-fade { animation-duration: 0.01s; animation-delay: 0s !important; }
 }
 
 /* 2D seat map: a table where a customer is ordering by QR right now */

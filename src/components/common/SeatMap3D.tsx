@@ -179,6 +179,7 @@ class Engine {
     /** Time flown so far. Counted from drawn frames, so a slow first frame skips nothing. */
     elapsed: number;
     last?: number;
+    frames?: number;
     fromPos: THREE.Vector3;
     fromTarget: THREE.Vector3;
     toPos: THREE.Vector3;
@@ -832,7 +833,10 @@ class Engine {
     const d = this.dive!;
     this.updateLabelSize();
     const now = performance.now();
-    if (d.last !== undefined) d.elapsed += Math.min(now - d.last, 50);
+    // only the first frames may be slow (the scene is being prepared); after that it keeps real
+    // time, so a slow computer drops frames instead of taking longer
+    d.frames = (d.frames ?? 0) + 1;
+    if (d.last !== undefined) d.elapsed += Math.min(now - d.last, d.frames <= 4 ? 50 : 250);
     d.last = now;
     if (d.out) d.toPos.copy(this.home); // follows a resize on the way
     const t = THREE.MathUtils.clamp(d.elapsed / d.ms, 0, 1);
