@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { Lock, Minus, Plus, ShoppingBag, UtensilsCrossed, X } from 'lucide-react';
 import { MenuItem } from '../../types';
 import { ServiceType } from '../../services/customerOrders';
+import { ItemSubtitle } from '../common/ItemSubtitle';
 import { customerImage, flyToCart, tiltHandlers, useRollIn } from './effects';
 import { ActionButton, DISPLAY_FONT, rupees, spring } from './ui';
 
@@ -114,7 +115,7 @@ export const MenuItemCard: React.FC<CardProps> = React.memo(({ item, qty, index,
         <div className="flex-1 min-w-0 self-stretch flex flex-col justify-between py-1">
           <div>
             <h3 className="text-[15px] font-extrabold leading-snug break-words">{item.name}</h3>
-            {item.description && <p className="text-xs text-[#8a968f] truncate mt-0.5">{item.description}</p>}
+            <ItemSubtitle item={item} className="text-xs text-[#8a968f] truncate mt-0.5" />
           </div>
           <div className="flex items-center justify-between mt-2">
             <span className="text-lg font-black text-[#10201a]">{rupees(item.price)}</span>
@@ -170,7 +171,7 @@ export const MenuItemBox: React.FC<CardProps> = React.memo(({ item, qty, index, 
         </div>
         <div className="flex-1 flex flex-col px-1 pt-2.5">
           <h3 className="text-[13px] font-extrabold leading-snug line-clamp-2 break-words">{item.name}</h3>
-          {item.description && <p className="text-[11px] text-[#8a968f] truncate mt-0.5">{item.description}</p>}
+          <ItemSubtitle item={item} className="text-[11px] text-[#8a968f] truncate mt-0.5" />
           <div className="mt-auto pt-2 flex flex-wrap items-center justify-between gap-1.5">
             <span className="text-base font-black text-[#10201a]">{rupees(item.price)}</span>
             <Stepper item={item} qty={qty} onChange={change} small />

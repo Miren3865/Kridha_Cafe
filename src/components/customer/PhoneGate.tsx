@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { motion } from 'motion/react';
 import { ArrowRight, Phone, User } from 'lucide-react';
 import { CustomerSession, NAME_MAX, PHONE_PATTERN, cleanName, isValidName, loadLastVisit, startSession } from '../../services/customerSession';
+import { LanguageSwitch } from '../common/LanguageSwitch';
 import { lastNameOf } from '../../services/customerHistory';
 import { Stage3D } from './Stage3D';
 import { ActionButton, DISPLAY_FONT, GlowBlobs, TableChip } from './ui';
@@ -61,6 +62,7 @@ export const PhoneGate: React.FC<{ tableName: string; onStart: (session: Custome
       {/* hero */}
       <div className="relative flex-1 min-h-[11rem] flex flex-col bg-gradient-to-br from-[#14251f] via-[#1a3128] to-[#10201a] text-white px-7 pt-4 pb-[4.5rem] rounded-b-[2.75rem] overflow-hidden">
         <GlowBlobs />
+        <LanguageSwitch className="!absolute right-4 top-4 z-10" />
         <motion.div
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}

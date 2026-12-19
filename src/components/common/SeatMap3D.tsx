@@ -6,6 +6,7 @@
  */
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
+import { getLang, t as translated, useLang } from '../../i18n';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { Eye, Map as MapIcon, RotateCcw } from 'lucide-react';
@@ -61,6 +62,7 @@ export default function SeatMap3D({ tables, qr, onTableClick, interactive = true
   const engineRef = useRef<Engine | null>(null);
   const clickRef = useRef(onTableClick);
   clickRef.current = interactive ? onTableClick : undefined;
+  const lang = useLang(); // the status labels are drawn pictures
   const [failed, setFailed] = useState(false);
   /** 'in': going into a table, the map turns into the menu's green wall. */
   const [fade, setFade] = useState<'in' | 'out' | null>(null);
@@ -102,11 +104,11 @@ export default function SeatMap3D({ tables, qr, onTableClick, interactive = true
 
   useEffect(() => {
     engineRef.current?.setTables(tables);
-  }, [tables]);
+  }, [tables, lang]);
 
   useEffect(() => {
     engineRef.current?.setQr(qr);
-  }, [qr]);
+  }, [qr, lang]);
 
   if (failed) throw new Error('webgl'); // the 2D map takes over
 
@@ -688,7 +690,8 @@ class Engine {
   }
 
   private pulsing = false;
-  private qrTextures = new Map<QrMark, THREE.Texture>();
+  private qrTextures = new Map<string, THREE.Texture>();
+  private labelLang = getLang();
 
   /** Shows which tables have a QR order. */
   setQr(qr: Map<string, QrMark> | undefined) {
@@ -699,9 +702,10 @@ class Engine {
       p.qrRing.visible = !!mark;
       p.qrBadge.visible = !!mark;
       if (!mark) continue;
-      if (!this.qrTextures.has(mark)) this.qrTextures.set(mark, qrBadgeTexture(QR_LABEL[mark], true));
+      const text = translated(QR_LABEL[mark]);
+      if (!this.qrTextures.has(text)) this.qrTextures.set(text, qrBadgeTexture(text, true));
       const m = p.qrBadge.material as THREE.SpriteMaterial;
-      m.map = this.qrTextures.get(mark)!;
+      m.map = this.qrTextures.get(text)!;
       m.needsUpdate = true;
       if (QR_LIVE(mark)) this.pulsing = true;
       else {
@@ -747,6 +751,10 @@ class Engine {
   /** Status colours, labels and chairs from the live tables. */
   setTables(tables: Table[]) {
     this.lastTables = tables;
+    if (this.labelLang !== getLang()) {
+      this.labelLang = getLang();
+      for (const p of this.parts.values()) p.status = undefined; // draw every label again
+    }
     const byNumber = new Map(tables.map((t) => [t.number, t]));
     this.dirty = true;
     this.renderer.shadowMap.needsUpdate = true; // chairs may have changed
@@ -766,7 +774,7 @@ class Engine {
         (p.halo.material as THREE.MeshBasicMaterial).color.set(STATUS[status].hex);
         p.labelFull?.dispose();
         p.labelSmall?.dispose();
-        p.labelFull = labelTexture(t.number, STATUS[status].label, STATUS[status].hex);
+        p.labelFull = labelTexture(t.number, translated(STATUS[status].label), STATUS[status].hex);
         p.labelSmall = smallLabelTexture(t.number, STATUS[status].hex);
         this.showLabel(p);
       }
@@ -1258,6 +1266,6 @@ function labelTexture(number: string, status: string, hex: string) {
   x.fillStyle = '#14231c';
   x.textAlign = 'left';
   x.font = '800 40px Outfit, sans-serif';
-  x.fillText(status, 182, 78);
+  x.fillText(status, 182, 78, 270);
   return finish(c, true);
 }

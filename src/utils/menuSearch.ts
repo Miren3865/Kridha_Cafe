@@ -12,6 +12,8 @@ const SAME: [RegExp, string][] = [
 /** Lower case, common spellings made one, and every space and sign removed (letters of any language stay). */
 const squash = (text: string) => {
   let s = text.toLowerCase();
+  // typed in Hindi: the same letters in Gujarati, 0x180 further on
+  s = s.replace(/[\u0901-\u096F]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 0x180));
   for (const [from, to] of SAME) s = s.replace(from, to);
   return s.replace(/[^\p{L}\p{N}]/gu, '');
 };

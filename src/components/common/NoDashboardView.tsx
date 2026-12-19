@@ -1,6 +1,7 @@
 import React from 'react';
 import { ChefHat, LogOut, User as UserIcon } from 'lucide-react';
 import { useCafe } from '../../context/CafeContext';
+import { LanguageSwitch } from './LanguageSwitch';
 
 /** What a signed-in user sees when their role has no screen yet (Kitchen, Others). */
 export const NoDashboardView: React.FC = () => {
@@ -15,6 +16,7 @@ export const NoDashboardView: React.FC = () => {
           {isKitchen ? <ChefHat className="h-3.5 w-3.5" /> : <UserIcon className="h-3.5 w-3.5" />}
           {isKitchen ? 'Kitchen' : 'Others'}
         </div>
+        <LanguageSwitch className="ml-2 !bg-[#14251f]" />
         <h2 className="mt-3 text-2xl text-stone-900">Hi, {currentUser?.name || 'there'}</h2>
         <p className="mt-2 text-sm text-stone-500">
           {isKitchen ? 'The kitchen screen is not ready yet.' : 'Your role does not have dashboard access.'}

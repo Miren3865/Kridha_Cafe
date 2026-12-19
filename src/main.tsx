@@ -1,6 +1,9 @@
 import {StrictMode, Suspense, lazy} from 'react';
 import {createRoot} from 'react-dom/client';
 import './index.css';
+import {startLanguage} from './i18n';
+
+startLanguage();
 
 // The customer website is a second deployment of this project with VITE_CUSTOMER_ONLY=true.
 // Vite resolves this at build time, so the staff app is not even part of that website.

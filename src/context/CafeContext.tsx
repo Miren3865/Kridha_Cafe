@@ -30,6 +30,7 @@ import { useCustomerOrderStation } from '../hooks/useCustomerOrderStation';
 import { CUSTOMER_ORDERS, CustomerOrder } from '../services/customerOrders';
 import { saveNewOrder } from '../services/orderNumbers';
 import { saveVisit } from '../services/customerHistory';
+import { registerMenu } from '../i18n';
 import { KitchenStage, itemStage, orderStatusFromItems, withStage } from '../utils/kitchenStages';
 
 
@@ -311,6 +312,7 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
           image: resolvedImage,
         };
       });
+      registerMenu(enriched);
       setMenuItems(enriched);
     });
 

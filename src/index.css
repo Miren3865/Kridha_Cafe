@@ -535,3 +535,11 @@ div:has(> table) {
   from { transform: scaleX(1); }
   to { transform: scaleX(0); }
 }
+
+/* Gujarati and Hindi letters join up: spacing between them breaks words, and marks above and below need room */
+html:is([lang='gu'], [lang='hi']) body * {
+  letter-spacing: 0 !important;
+}
+html:is([lang='gu'], [lang='hi']) .truncate {
+  line-height: 1.5;
+}

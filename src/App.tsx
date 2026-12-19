@@ -7,6 +7,10 @@ import { AdminView } from './components/admin/AdminView';
 import { PaymentPendingPanel } from './components/common/PaymentPendingPanel';
 import { NoDashboardView } from './components/common/NoDashboardView';
 import { KitchenView } from './components/kitchen/KitchenView';
+import { addWords } from './i18n';
+import { STAFF_WORDS } from './i18n/staffWords';
+
+addWords(STAFF_WORDS);
 
 const MainAppContent: React.FC = () => {
   const { isLoggedIn, isAuthLoading, currentRole, requiresPasswordChange } = useCafe();

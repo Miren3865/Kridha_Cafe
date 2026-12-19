@@ -3,6 +3,7 @@ import {
   ArrowRight, Check, CheckCircle2, ChefHat, Clock, Flame, Inbox, LogOut, MousePointerClick, StickyNote, Utensils, BellRing,
 } from 'lucide-react';
 import { useCafe } from '../../context/CafeContext';
+import { LanguageSwitch } from '../common/LanguageSwitch';
 import { Order, OrderItem } from '../../types';
 import { getCalendarDate } from '../../utils/dateUtils';
 import { getOrderItemImage } from '../../utils/menuImages';
@@ -412,6 +413,7 @@ export const KitchenView: React.FC = () => {
               <Clock className="h-5 w-5 text-amber-300" />
               {now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
             </span>
+            <LanguageSwitch />
             <span className="hidden lg:block h-8 w-px bg-white/10" />
             <span className="hidden lg:block text-sm font-semibold text-white/70">{currentUser?.name}</span>
             <button

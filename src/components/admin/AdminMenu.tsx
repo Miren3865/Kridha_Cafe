@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useCafe } from '../../context/CafeContext';
+import { ItemSubtitle } from '../common/ItemSubtitle';
 import { MenuItem, MenuItemCategory, MENU_CATEGORIES } from '../../types';
 import { Plus, Check, X, Edit, ToggleLeft, ToggleRight, Coffee, Image as ImageIcon } from 'lucide-react';
 import { CustomSelect } from '../common/CustomSelect';
@@ -217,9 +218,7 @@ export const AdminMenu: React.FC = () => {
                 </span>
               </div>
 
-              {item.description && (
-                <p className="text-xs text-stone-500 mt-1.5 line-clamp-2">{item.description}</p>
-              )}
+              <ItemSubtitle item={item} className="text-xs text-stone-500 mt-1.5 line-clamp-2" />
             </div>
 
             {/* Actions: Enable/Disable & Edit */}

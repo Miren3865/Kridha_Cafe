@@ -3,6 +3,8 @@ import { addDoc, collection, doc, getDoc, onSnapshot, serverTimestamp } from 'fi
 import { AnimatePresence, motion } from 'motion/react';
 import { ClipboardList, Layers, LayoutGrid, Rows3, Search, X, XCircle } from 'lucide-react';
 import { db } from '../../firebase';
+import { registerMenu } from '../../i18n';
+import { LanguageSwitch } from '../common/LanguageSwitch';
 import { INITIAL_TABLES } from '../../data/initialData';
 import {
   CUSTOMER_ORDERS,
@@ -127,7 +129,11 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
     document.title = 'Kridha | Order from your table';
     return onSnapshot(
       collection(db, 'menuItems'),
-      (snap) => setMenu(snap.docs.map((d) => ({ ...(d.data() as MenuItem), id: d.id }))),
+      (snap) => {
+        const list = snap.docs.map((d) => ({ ...(d.data() as MenuItem), id: d.id }));
+        registerMenu(list);
+        setMenu(list);
+      },
       () => setLoadError(true)
     );
   }, []);
@@ -421,7 +427,10 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
               <Wordmark className="text-4xl leading-none" />
             </div>
           </div>
-          <TableChip name={table.name} />
+          <div className="flex flex-col items-end gap-2">
+            <TableChip name={table.name} />
+            <LanguageSwitch className="h-8!" />
+          </div>
         </div>
         {/* the category's product in 3D: it slides in from the side of the tapped tab and turns with the finger */}
         <div className="relative h-32 flex flex-col items-start justify-center gap-2 text-xs">

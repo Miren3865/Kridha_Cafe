@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { CafeLogo } from '../common/CafeLogo';
 import { useCafe } from '../../context/CafeContext';
+import { LanguageSwitch } from '../common/LanguageSwitch';
 import { AdminDashboard } from './AdminDashboard';
 import { AdminOrders } from './AdminOrders';
 import { AdminSales } from './AdminSales';
@@ -104,6 +105,7 @@ export const AdminView: React.FC = () => {
           </div>
         </div>
 
+        <LanguageSwitch className="ml-auto mr-2.5" />
         <button
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
           className="p-2 rounded-xl bg-white/10 ring-1 ring-white/15 text-amber-100"
@@ -187,6 +189,9 @@ export const AdminView: React.FC = () => {
 
         {/* User and sign out */}
         <div className="p-3">
+          <div className={`mb-2.5 hidden md:flex ${c ? 'justify-center' : ''}`}>
+            <LanguageSwitch iconOnly={c} className={c ? '' : 'w-full justify-center'} />
+          </div>
           <div className={`flex items-center justify-between gap-2 p-2.5 rounded-2xl bg-white/[0.06] ring-1 ring-white/10 ${c ? 'md:flex-col md:px-1.5' : ''}`}>
             <div className="flex items-center gap-2.5 min-w-0" title={c ? currentUser?.name : undefined}>
               <div className="w-9 h-9 shrink-0 rounded-full kridha-gold flex items-center justify-center text-xs font-black">

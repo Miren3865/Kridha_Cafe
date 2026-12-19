@@ -4,6 +4,7 @@ import { useCafe } from '../../context/CafeContext';
 import { LogOut, Home, ClipboardList, Grid, User } from 'lucide-react';
 import { useModalClose } from '../../hooks/useModalClose';
 import { SoundToggle } from '../common/SoundToggle';
+import { LanguageSwitch } from '../common/LanguageSwitch';
 
 export type CounterTab = 'home' | 'orders' | 'tables' | 'profile';
 
@@ -112,6 +113,7 @@ export const WaiterHeader: React.FC<WaiterHeaderProps> = ({
 
       {/* Right: Profile Avatar & Name */}
       <div className="flex items-center space-x-2.5 relative">
+        <LanguageSwitch />
         <span className="text-sm font-semibold text-[#d9e3dc] hidden sm:inline-block">
           Hello, {currentUser?.name || 'Rahul'}
         </span>

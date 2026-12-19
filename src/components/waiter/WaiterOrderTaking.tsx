@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect, useLayoutEffect, useRef } from 'react';
 import { useCafe } from '../../context/CafeContext';
+import { ItemSubtitle } from '../common/ItemSubtitle';
 import { Table, MenuItemCategory, MENU_CATEGORIES, Order, OrderItem, PaymentMethod } from '../../types';
 import {
   Search,
@@ -597,7 +598,7 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
                                 {/* long combo names may break after a plus sign */}
                                 {item.name.replace(/\+/g, '+\u200B')}
                               </h4>
-                              {item.description && <p className="mt-0.5 text-xs text-stone-500 truncate">{item.description}</p>}
+                              <ItemSubtitle item={item} className="mt-0.5 text-xs text-stone-500 truncate" />
                             </div>
                             <div className="flex items-center justify-between gap-2">
                               <span className="flex items-center flex-wrap gap-1.5">

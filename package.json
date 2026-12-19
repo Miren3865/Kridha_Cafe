@@ -31,10 +31,12 @@
     "@types/node": "^22.14.0",
     "@types/qrcode": "^1.5.6",
     "@types/three": "^0.187.0",
+    "@vitejs/plugin-legacy": "^6.1.1",
     "autoprefixer": "^10.4.21",
     "esbuild": "^0.25.0",
     "firebase-admin": "^14.6.0",
     "tailwindcss": "^4.1.14",
+    "terser": "^5.51.4",
     "tsx": "^4.21.0",
     "typescript": "~5.8.2",
     "vite": "^6.2.3"

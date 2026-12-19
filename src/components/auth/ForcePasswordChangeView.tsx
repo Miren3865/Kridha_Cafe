@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { CafeLogo } from '../common/CafeLogo';
+import { LanguageSwitch } from '../common/LanguageSwitch';
 import { Coffee, Key, Eye, EyeOff, ShieldAlert, Check, X, Lock, LogOut } from 'lucide-react';
 import { auth, db } from '../../firebase';
 import { updatePassword } from 'firebase/auth';
@@ -117,6 +118,7 @@ export const ForcePasswordChangeView: React.FC = () => {
 
   return (
     <div className="min-h-screen kridha-night relative overflow-hidden flex items-center justify-center p-4 sm:p-8 text-stone-800">
+      <LanguageSwitch className="!absolute right-4 top-4 z-10" />
       {/* soft gold and green lights behind the card */}
       <span className="pointer-events-none absolute -top-32 -right-24 w-96 h-96 rounded-full bg-amber-400/20 blur-3xl" />
       <span className="pointer-events-none absolute -bottom-40 -left-24 w-[28rem] h-[28rem] rounded-full bg-emerald-500/15 blur-3xl" />
