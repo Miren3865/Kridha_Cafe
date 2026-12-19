@@ -195,17 +195,18 @@ export const AdminMenu: React.FC = () => {
       </div>
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        {/* Category Pills */}
-        <div className="flex space-x-2 overflow-x-auto py-2 -my-2 px-2 -mx-2 no-scrollbar flex-1 min-w-0">
+        {/* Category Pills: All Items stays put, only the categories scroll */}
+        <div className="flex items-center flex-1 min-w-0">
           <button
             onClick={() => setActiveCategory('All')}
-            className={`btn-interactive px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all border ${activeCategory === 'All'
+            className={`btn-interactive shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all border ${activeCategory === 'All'
                 ? 'bg-amber-100 text-amber-900 border-amber-300 font-bold shadow-2xs'
                 : 'bg-white border-[#EFE7DA] text-stone-600 hover:bg-[#FAF7F2]'
               }`}
           >
             All Items
           </button>
+          <div className="flex space-x-2 overflow-x-auto py-2 -my-2 px-2 no-scrollbar flex-1 min-w-0">
           {displayedCategories.map((cat) => {
             const isCatActive = activeCategory === cat;
             let activeColor = 'bg-amber-100 text-amber-900 border-amber-300';
@@ -230,6 +231,7 @@ export const AdminMenu: React.FC = () => {
               </button>
             );
           })}
+          </div>
         </div>
 
       </div>
