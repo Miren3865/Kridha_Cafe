@@ -30,7 +30,7 @@ type Stage = {
 };
 
 const STAGES: Stage[] = [
-  { id: 'new', title: 'Order received', titleGu: 'તમારો ઓર્ડર મળ્યો', icon: <Inbox className="h-[18px] w-[18px]" />, color: '#38bdf8', next: 'Start preparing' },
+  { id: 'new', title: 'Order received', titleGu: 'તમારો ઓર્ડર અમને મળી ગયો છે', icon: <Inbox className="h-[18px] w-[18px]" />, color: '#38bdf8', next: 'Start preparing' },
   { id: 'preparing', title: 'Preparing', titleGu: 'આપનો ઓર્ડર તૈયાર થઈ રહ્યો છે', icon: <Flame className="h-[18px] w-[18px]" />, color: '#fb923c', next: 'Ready to serve' },
   { id: 'ready', title: 'Ready to serve', titleGu: 'આપનો ઓર્ડર પીરસવા માટે તૈયાર છે', icon: <BellRing className="h-[18px] w-[18px]" />, color: '#facc15', next: 'Complete' },
   { id: 'completed', title: 'Complete', icon: <CheckCircle2 className="h-[18px] w-[18px]" />, color: '#a8b5ad' },
