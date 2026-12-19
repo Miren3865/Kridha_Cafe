@@ -1,0 +1,128 @@
+/* The menu page of a table: a dark green café wall, category photos in arched windows,
+   and the order as a paper bill on the right. Entrance and exit timing: index.css (.menu-*). */
+
+/* The wall. Its own layer, so it can fade to the map's cream at the end of the way back. */
+.ot-wall {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(55rem 26rem at 78% -8%, rgba(212, 164, 65, 0.2), transparent 62%),
+    radial-gradient(46rem 30rem at 0% 108%, rgba(46, 125, 90, 0.3), transparent 62%),
+    linear-gradient(165deg, #1a3426 0%, #14251f 48%, #0d1a14 100%);
+}
+.ot-wall-out { animation: otWallOut 0.25s 0.45s ease-in both; }
+@keyframes otWallOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+.ot-scroll { scrollbar-width: thin; scrollbar-color: rgba(230, 189, 94, 0.35) transparent; }
+
+/* ── Category window ── */
+.ot-windows { display: grid; gap: 1.25rem 1rem; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+@media (min-width: 1024px) { .ot-windows { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); } }
+/* a big screen: larger windows, all categories still without scrolling */
+@media (min-width: 1800px) { .ot-windows { grid-template-columns: repeat(auto-fill, minmax(205px, 1fr)); } }
+.ot-window {
+  --arch: 50% 50% 16px 16px / 42% 42% 12px 12px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  text-align: center;
+  cursor: pointer;
+  outline: none;
+}
+.ot-window-pane {
+  position: relative;
+  aspect-ratio: 1 / 0.92;
+  border-radius: var(--arch);
+  overflow: hidden;
+  background: #0f1d17;
+  box-shadow: 0 0 0 2px rgba(230, 189, 94, 0.45), 0 18px 26px -18px rgba(0, 0, 0, 0.9);
+  transition: box-shadow 0.25s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ot-window-pane img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+/* light sliding over the glass */
+.ot-window-pane::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 38%, rgba(255, 246, 220, 0.5) 50%, transparent 62%);
+  transform: translateX(-110%);
+}
+.ot-window:hover .ot-window-pane,
+.ot-window:focus-visible .ot-window-pane {
+  transform: translateY(-5px);
+  box-shadow: 0 0 0 3px #e6bd5e, 0 26px 30px -18px rgba(0, 0, 0, 0.95), 0 0 34px -6px rgba(230, 189, 94, 0.5);
+}
+.ot-window:hover .ot-window-pane img { transform: scale(1.07); }
+.ot-window:hover .ot-window-pane::after { transform: translateX(110%); transition: transform 0.7s ease; }
+.ot-window:active .ot-window-pane { transform: scale(0.97); }
+.ot-window-on .ot-window-pane { box-shadow: 0 0 0 3px #e6bd5e, 0 18px 26px -18px rgba(0, 0, 0, 0.9); }
+
+/* ── Item card ── */
+.ot-item {
+  background: #fbf7ee;
+  border-radius: 1.15rem;
+  box-shadow: 0 14px 22px -18px rgba(0, 0, 0, 0.9);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
+}
+.ot-item-live { cursor: pointer; }
+.ot-item-live:hover { transform: translateY(-3px); box-shadow: 0 0 0 2px rgba(230, 189, 94, 0.8), 0 20px 26px -18px rgba(0, 0, 0, 0.95); }
+.ot-item-live:active { transform: scale(0.985); }
+.ot-item-on { box-shadow: 0 0 0 3px #e6bd5e, 0 14px 22px -18px rgba(0, 0, 0, 0.9); }
+.ot-item-photo { border-radius: 50% 50% 12px 12px / 40% 40% 10px 10px; overflow: hidden; background: #ebe2cf; }
+
+/* ── The bill ── */
+.ot-bill-shadow { filter: drop-shadow(0 18px 22px rgba(0, 0, 0, 0.45)); }
+.ot-bill {
+  background: linear-gradient(180deg, #fffdf7 0%, #fbf5e8 100%);
+  border-radius: 14px 14px 0 0;
+  /* torn zigzag edge at the foot */
+  -webkit-mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% 0 / 16px 100% repeat-x;
+  mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% 0 / 16px 100% repeat-x;
+}
+.ot-cut { height: 0; border-top: 2px dashed #d9ccb0; }
+.ot-line { animation: otLine 0.35s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes otLine {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: none; }
+}
+/* a number that has just changed (remounted by its key) */
+.ot-bump { display: inline-block; animation: otBump 0.3s cubic-bezier(0.34, 1.6, 0.64, 1); }
+@keyframes otBump {
+  from { transform: scale(1.35); }
+  to { transform: none; }
+}
+
+/* the photo on its way to the bill */
+.ot-fly {
+  position: fixed;
+  z-index: 90;
+  pointer-events: none;
+  object-fit: cover;
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px #e6bd5e, 0 14px 24px -8px rgba(0, 0, 0, 0.6);
+}
+
+/* ── Order sent: the bill gets its stamp ── */
+.ot-paper-in { animation: otPaperIn 0.5s cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes otPaperIn {
+  from { opacity: 0; transform: translateY(-40px); }
+  to { opacity: 1; transform: none; }
+}
+.ot-stamp { transform: rotate(-9deg); animation: otStamp 0.35s 0.4s cubic-bezier(0.3, 1.4, 0.6, 1) both; }
+@keyframes otStamp {
+  from { opacity: 0; transform: rotate(-20deg) scale(2.2); }
+  to { opacity: 1; transform: rotate(-9deg) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ot-wall-out, .ot-line, .ot-bump, .ot-paper-in, .ot-stamp { animation-duration: 0.01s; animation-delay: 0s; }
+  .ot-window *, .ot-item { transition: none !important; }
+}
