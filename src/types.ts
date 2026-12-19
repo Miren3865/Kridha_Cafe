@@ -85,6 +85,7 @@ export interface Order {
   customerPhone?: string;  // table QR orders only
   qrRequestId?: string;    // customerOrders document this order came from
   paidOnline?: boolean;    // table QR order already paid by UPI before it was placed
+  checkPayment?: boolean;  // Google Pay on the customer's phone said paid: staff check the money came
   waiterId: string;
   waiterName: string;
   items: OrderItem[];
@@ -161,6 +162,7 @@ export interface CreateOrderParams {
   customerPhone?: string;
   qrRequestId?: string;
   paidOnline?: boolean;
+  checkPayment?: boolean;
   tableId: string;
   items: OrderItem[];
   customerName?: string;

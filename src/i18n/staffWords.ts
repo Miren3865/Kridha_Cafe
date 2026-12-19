@@ -123,6 +123,8 @@ Available | ઉપલબ્ધ | उपलब्ध
 Not Available | ઉપલબ્ધ નથી | उपलब्ध नहीं
 MENU MANAGEMENT | મેનુ મેનેજમેન્ટ | मेन्यू मैनेजमेंट
 Configure catalog prices and categories | ભાવ અને કેટેગરી ગોઠવો | दाम और कैटेगरी सेट करें
+Check UPI | UPI તપાસો | UPI जांचें
+QR order from ~. Check ₹^ came in your UPI app. | ~ નો QR ઓર્ડર. તમારી UPI એપમાં ₹^ આવ્યા કે નહીં તપાસો. | ~ का QR ऑर्डर। अपने UPI ऐप में ₹^ आए या नहीं जांचें।
 Add Category | કેટેગરી ઉમેરો | कैटेगरी जोड़ें
 Category Name * | કેટેગરીનું નામ * | कैटेगरी का नाम *
 e.g. PIZZA | દા.ત. PIZZA | जैसे PIZZA

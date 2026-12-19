@@ -64,7 +64,8 @@ const ageOf = (request: CustomerOrder) => Date.now() - (request.createdAt?.toMil
 /**
  * Runs on logged-in PC screens: turns orders sent from table QR codes into normal orders.
  * Orders paid online wait in "Payment pending" until the payment is confirmed: automatically
- * on the Auto-Print Station (Paytm for Business), or by staff with Mark Paid.
+ * on the Auto-Print Station (Paytm for Business), when Google Pay tells the customer's phone it is done,
+ * or by staff with Mark Paid.
  */
 export function useCustomerOrderStation(options: Options) {
   const latest = useRef(options);
@@ -100,7 +101,7 @@ export function useCustomerOrderStation(options: Options) {
     });
 
   /** Places a paid request as a real order and prints it. Returns an error text, or null. */
-  const placePaid = useCallback(async (request: CustomerOrder, paidVia: 'auto' | 'manual', paymentRef: string | null) => {
+  const placePaid = useCallback(async (request: CustomerOrder, paidVia: 'auto' | 'manual' | 'customer', paymentRef: string | null) => {
     const { tables, menuItems } = latest.current;
     const table = tables.find((t) => t.id === request.tableId);
     const items = toOrderItems(request, menuItems, true);
@@ -121,10 +122,13 @@ export function useCustomerOrderStation(options: Options) {
       printedHere: true,
       paymentMethod: 'upi',
       paidOnline: true,
+      checkPayment: paidVia === 'customer',
     });
     latest.current.onPlaced(order);
     void saveVisit(order, request.createdAt?.toMillis());
-    latest.current.addToast(`Paid QR order received from ${table.name}`, 'success');
+    if (paidVia === 'customer')
+      latest.current.addToast(`QR order from ${table.name}. Check ₹${totalOf(items)} came in your UPI app.`, 'info');
+    else latest.current.addToast(`Paid QR order received from ${table.name}`, 'success');
     await updateDoc(doc(db, CUSTOMER_ORDERS, request.id), {
       orderNumber: order.orderNumber,
       tokenNumber: order.tokenNumber ?? null,
@@ -173,6 +177,17 @@ export function useCustomerOrderStation(options: Options) {
       });
     };
 
+    // Google Pay told the customer's phone it is done: placed when the right amount was asked for.
+    const placeReported = async (request: CustomerOrder) => {
+      if (!latest.current.isStation) await new Promise((resolve) => setTimeout(resolve, 4000));
+      const items = toOrderItems(request, latest.current.menuItems, true);
+      if (!items || !samePaise(request.amount ?? 0, totalOf(items))) {
+        note(request.id, 'The amount does not match the order. Check the payment and use Mark Paid or Not Paid.');
+        return;
+      }
+      await placePaid(request, 'customer', null);
+    };
+
     // Paid online: ask Paytm; place only when the right amount was paid for this order.
     const checkAwaiting = async (request: CustomerOrder) => {
       // Already handled (on this or another PC)? Ask the server, not the cache, and clear it here.
@@ -217,6 +232,10 @@ export function useCustomerOrderStation(options: Options) {
         }
       }
 
+      if (tooOld && request.customerPaidAt) {
+        note(request.id, 'Google Pay said it is paid. Check the payment and use Mark Paid or Not Paid.');
+        return;
+      }
       if (tooOld) {
         await claim(request.id, 'awaiting_payment', 'expired');
         drop(request.id);
@@ -236,6 +255,15 @@ export function useCustomerOrderStation(options: Options) {
           }
           if (request.status === 'awaiting_payment') {
             awaitingRef.current.set(id, request);
+            // an old one (the PC was off) is left to the staff
+            if (request.customerPaidAt && !handled.current.has(id) && ageOf(request) < PAYMENT_WINDOW_MS) {
+              handled.current.add(id);
+              placeReported(request).catch((err) => {
+                handled.current.delete(id);
+                console.error(err);
+                note(id, 'The order could not be placed. Check the payment and use Mark Paid.');
+              });
+            }
             return;
           }
           awaitingRef.current.delete(id); // moved on (paid / removed) while still in the cached result

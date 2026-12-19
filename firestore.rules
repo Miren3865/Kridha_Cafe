@@ -31,7 +31,7 @@ service cloud.firestore {
 
     // Orders sent from a table QR code. A customer can send one and watch that one only.
     // 'pending' = pay at the counter. 'awaiting_payment' = paid by UPI; only staff (the counter
-    // PC) can move it on to 'accepted' after the payment is confirmed, never the customer.
+    // PC) can move it on to 'accepted' after the payment; the customer's phone can only say Google Pay reported it paid.
     match /customerOrders/{orderId} {
       allow get: if true;
       allow create: if request.resource.data.keys().hasOnly(['tableId', 'code', 'sessionId', 'phone', 'name', 'items', 'status', 'createdAt', 'amount'])
@@ -63,7 +63,13 @@ service cloud.firestore {
         && request.resource.data.items is list
         && request.resource.data.items.size() > 0
         && request.resource.data.items.size() <= 40;
-      allow list, update, delete: if isStaff();
+      // a phone told by Google Pay that the payment is done may say so, once, and change nothing else
+      allow update: if isStaff()
+        || (resource.data.status == 'awaiting_payment'
+            && !('customerPaidAt' in resource.data)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['customerPaidAt'])
+            && request.resource.data.customerPaidAt == request.time);
+      allow list, delete: if isStaff();
     }
 
     // Every table QR order, kept for good under the customer's mobile number (written by the

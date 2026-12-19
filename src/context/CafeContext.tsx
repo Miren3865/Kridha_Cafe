@@ -586,7 +586,7 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   // Order Actions
-  const createOrder = async ({ tableId, items, customerName, notes, waiterId, waiterName, paymentMethod, customerPhone, qrRequestId, paidOnline, printedHere }: CreateOrderParams): Promise<Order> => {
+  const createOrder = async ({ tableId, items, customerName, notes, waiterId, waiterName, paymentMethod, customerPhone, qrRequestId, paidOnline, checkPayment, printedHere }: CreateOrderParams): Promise<Order> => {
     const table = tables.find((t) => t.id === tableId);
     const tableNumStr = table ? table.name : 'Table';
 
@@ -622,6 +622,7 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
         customerPhone,
         qrRequestId,
         paidOnline: paidOnline || undefined,
+        checkPayment: checkPayment || undefined,
         waiterId: waiterId || currentUser?.id || 'u-waiter-1',
         waiterName: waiterName || currentUser?.name || 'Rahul Sharma',
         items: items.map(i => ({

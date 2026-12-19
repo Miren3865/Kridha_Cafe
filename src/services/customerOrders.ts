@@ -23,7 +23,8 @@ export const PAYMENT_WINDOW_MS = 15 * 60 * 1000;
 /**
  * pending: pay at the counter, the counter places it at once.
  * awaiting_payment: paid online; placed only after the payment is confirmed
- * (automatically on the counter PC, or by staff with "Mark Paid").
+ * (automatically on the counter PC, by staff with "Mark Paid", or when Google Pay tells the
+ * customer's phone it is done: see googlePay.ts).
  */
 export type CustomerOrderStatus = 'pending' | 'awaiting_payment' | 'accepted' | 'rejected' | 'expired';
 
@@ -67,7 +68,9 @@ export interface CustomerOrder {
   /** The amount the customer was asked to pay (online payment only). */
   amount?: number;
   /** Set by the counter when an online payment is accepted. */
-  paidVia?: 'auto' | 'manual';
+  paidVia?: 'auto' | 'manual' | 'customer';
+  /** Set by the customer's phone when Google Pay reports the payment done (see googlePay.ts). */
+  customerPaidAt?: { toMillis: () => number } | null;
   paymentRef?: string | null;
 }
 

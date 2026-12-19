@@ -478,6 +478,7 @@ const CustomerScreens: React.FC<{ code: string }> = ({ code }) => {
           tableName={table.name}
           startedAt={request?.createdAt?.toMillis() ?? sentAt}
           onBack={leavePayment}
+          reported={request?.customerPaidAt !== undefined}
         />
       );
     }

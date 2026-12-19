@@ -58,6 +58,11 @@ Your order is ready. | તમારો ઓર્ડર તૈયાર છે. |
 Your order is complete. Thank you for visiting Kridha. | તમારો ઓર્ડર પૂરો થયો છે. Kridha માં પધારવા બદલ આભાર. | आपका ऑर्डर पूरा हो गया है। Kridha में आने के लिए धन्यवाद।
 Token number ^. | ટોકન નંબર ^. | टोकन नंबर ^।
 Notify me when my order moves on | મારા ઓર્ડરની જાણ મને કરો | मेरे ऑर्डर की सूचना मुझे दें
+Placing your order… | તમારો ઓર્ડર મૂકાઈ રહ્યો છે… | आपका ऑर्डर लगाया जा रहा है…
+Please wait a moment. | કૃપા કરી થોડી વાર રાહ જુઓ. | कृपया थोड़ा इंतज़ार करें।
+Pay with Google Pay | Google Pay થી ચૂકવો | Google Pay से भुगतान करें
+Pay with another UPI app | બીજી UPI એપથી ચૂકવો | दूसरे UPI ऐप से भुगतान करें
+Payment was not completed. Please try again. | ચૂકવણી પૂરી થઈ નથી. ફરી પ્રયાસ કરો. | भुगतान पूरा नहीं हुआ। फिर कोशिश करें।
 Please pay at the counter. | કૃપા કરી કાઉન્ટર પર ચૂકવો. | कृपया काउंटर पर भुगतान करें।
 Add note | નોંધ ઉમેરો | नोट जोड़ें
 Remove note | નોંધ કાઢો | नोट हटाएं

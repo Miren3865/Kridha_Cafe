@@ -503,6 +503,11 @@ export const AdminOrders: React.FC = () => {
                       </td>
                       <td className="px-5 py-4 uppercase text-[11px] font-mono text-stone-500">
                         {ord.paymentMethod || '—'}
+                        {ord.checkPayment && ord.status !== 'cancelled' && (
+                          <div className="mt-1 w-fit whitespace-nowrap rounded-md border border-rose-200 bg-rose-50 px-1.5 py-0.5 font-sans text-[10px] font-bold normal-case text-rose-700">
+                            Check UPI
+                          </div>
+                        )}
                       </td>
                       <td className={`px-5 py-4 font-bold font-mono text-right ${ord.status === 'cancelled' ? 'text-stone-400 line-through' : 'text-stone-900'}`}>
                         ₹{ord.total}
