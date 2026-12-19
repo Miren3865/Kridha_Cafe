@@ -66,7 +66,7 @@ addWords(CUSTOMER_WORDS);
 /* ───────── menu item names ───────── */
 
 /** Gujarati and Hindi letters sit in the same order, 0x180 apart. */
-const toHindi = (gu: string) =>
+export const toHindi = (gu: string) =>
   gu
     .replace(/[\u0A81-\u0AEF]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x180))
     .replace(/ळ/g, 'ल')

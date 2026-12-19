@@ -7,6 +7,7 @@ import { BoardStage } from '../../utils/boardStages';
 import { OrderTracker } from './OrderTracker';
 import { Stage3D } from './Stage3D';
 import { playSuccess } from './sounds';
+import { NotifyButton } from './StatusAlerts';
 import { DownloadBillButton } from './DownloadBillButton';
 import { BillPdfInput } from './billPdf';
 
@@ -131,6 +132,7 @@ export const OrderPlacedScreen: React.FC<{
     )}
 
     <motion.div {...fadeUp(0.85)} className="w-full space-y-3">
+      {stage !== 'completed' && <NotifyButton />}
       {bill && orderNumber && <DownloadBillButton {...bill} />}
       <Actions onMore={onMore} onOrders={onOrders} />
     </motion.div>

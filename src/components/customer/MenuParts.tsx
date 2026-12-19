@@ -364,7 +364,7 @@ export const CartSheet: React.FC<SheetProps> = ({
       <motion.div
         role="dialog"
         aria-label="Your order"
-        className="relative w-full max-w-md max-h-[88vh] flex flex-col bg-[#faf5ea] rounded-t-[2.25rem] shadow-2xl"
+        className="relative w-full max-w-md max-h-[88vh] flex flex-col bg-[#faf5ea] text-[#10201a] rounded-t-[2.25rem] shadow-2xl"
         initial={{ y: '100%', rotateX: -38 }}
         animate={{ y: 0, rotateX: 0 }}
         exit={{ y: '100%', rotateX: -38 }}

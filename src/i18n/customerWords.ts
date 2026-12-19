@@ -52,6 +52,12 @@ The kitchen will start on it soon. | કિચન જલ્દી જ બના�
 We are making it fresh for you. | તમારા માટે તાજું બની રહ્યું છે. | आपके लिए ताज़ा बन रहा है।
 Just a moment, it is ready for you! | બસ એક મિનિટ, તમારો ઓર્ડર તૈયાર છે! | बस एक मिनट, आपका ऑर्डर तैयार है!
 Enjoy! Thank you for visiting Kridha. | મજા માણો! Kridha માં પધારવા બદલ આભાર. | आनंद लें! Kridha में आने के लिए धन्यवाद।
+We have received your order. | તમારો ઓર્ડર અમને મળી ગયો છે. | आपका ऑर्डर हमें मिल गया है।
+Your order is being prepared. | તમારો ઓર્ડર તૈયાર થઈ રહ્યો છે. | आपका ऑर्डर तैयार हो रहा है।
+Your order is ready. | તમારો ઓર્ડર તૈયાર છે. | आपका ऑर्डर तैयार है।
+Your order is complete. Thank you for visiting Kridha. | તમારો ઓર્ડર પૂરો થયો છે. Kridha માં પધારવા બદલ આભાર. | आपका ऑर्डर पूरा हो गया है। Kridha में आने के लिए धन्यवाद।
+Token number ^. | ટોકન નંબર ^. | टोकन नंबर ^।
+Notify me when my order moves on | મારા ઓર્ડરની જાણ મને કરો | मेरे ऑर्डर की सूचना मुझे दें
 Please pay at the counter. | કૃપા કરી કાઉન્ટર પર ચૂકવો. | कृपया काउंटर पर भुगतान करें।
 Add note | નોંધ ઉમેરો | नोट जोड़ें
 Remove note | નોંધ કાઢો | नोट हटाएं

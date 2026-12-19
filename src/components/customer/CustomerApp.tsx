@@ -27,6 +27,7 @@ import { MOST_LOVED_ID } from '../../services/mostLoved';
 import { CAFE_FRONT, PhoneGate } from './PhoneGate';
 import { CafeHome } from './CafeHome';
 import { LiveOrderBar, customerStage, useLiveOrders } from './OrderTracker';
+import { StatusBanner } from './StatusAlerts';
 import { MyOrders } from './MyOrders';
 import { prepareBillPdf } from './billPdf';
 import { PayScreen } from './PayScreen';
@@ -53,7 +54,14 @@ const FOLLOW_MAX = 5;
 const LAYOUT_KEY = 'kridha_menu_layout';
 
 /** The menu a customer sees after scanning the QR code on a table. No login. */
-export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
+export const CustomerApp: React.FC<{ code: string }> = ({ code }) => (
+  <>
+    <CustomerScreens code={code} />
+    <StatusBanner />
+  </>
+);
+
+const CustomerScreens: React.FC<{ code: string }> = ({ code }) => {
   const [session, setSession] = useState<CustomerSession | null>(loadSession);
   const [history, setHistory] = useState(loadHistory);
   /** This mobile number's orders of the last 24 hours, kept by the café (also those placed from other phones). */
@@ -219,10 +227,13 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
   const myOrders = [...byId.values()].sort((a, b) => b.placedAt - a.placedAt);
 
   // orders still on their way; one that is ready comes first
+  // (orders sent from this phone are followed, and spoken, also after the visit's 10 minutes are over)
+  const followed = [...new Map([...history, ...myOrders].map((o) => [o.id, o])).values()].sort((a, b) => b.placedAt - a.placedAt);
   const onTheWay = useLiveOrders(
-    myOrders.filter((o) => Date.now() - o.placedAt < FOLLOW_MS).slice(0, FOLLOW_MAX).map((o) => o.id)
+    followed.filter((o) => Date.now() - o.placedAt < FOLLOW_MS).slice(0, FOLLOW_MAX).map((o) => o.id)
   )
     .flatMap((order) => {
+      if (!byId.has(order.id)) return [];
       const stage = customerStage(order);
       return stage && stage !== 'completed' ? [{ order, stage }] : [];
     })

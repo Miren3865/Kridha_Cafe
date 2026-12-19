@@ -7,7 +7,7 @@ import { db } from '../../firebase';
 import { useLang } from '../../i18n';
 import { CUSTOMER_ORDERS, CustomerOrder } from '../../services/customerOrders';
 import { BoardStage, STAGES, Stage } from '../../utils/boardStages';
-import { playSuccess } from './sounds';
+import { announceStage } from './orderVoice';
 import { DISPLAY_FONT } from './ui';
 
 const SHORT: Record<BoardStage, string> = { new: 'Received', preparing: 'Preparing', ready: 'Ready', completed: 'Complete' };
@@ -27,7 +27,7 @@ export const customerStage = (order: CustomerOrder | null | undefined): BoardSta
   return status === 'preparing' || status === 'ready' ? status : 'new';
 };
 
-const StageName: React.FC<{ stage: Stage; className: string; style?: React.CSSProperties }> = ({ stage, className, style }) => {
+export const StageName: React.FC<{ stage: Stage; className: string; style?: React.CSSProperties }> = ({ stage, className, style }) => {
   const gu = useLang() === 'gu' && stage.titleGu;
   return (
     <p key={gu ? 'gu' : 'word'} translate={gu ? 'no' : undefined} className={className} style={style}>
@@ -137,10 +137,32 @@ export const LiveOrderBar: React.FC<{ order: CustomerOrder; stage: BoardStage; m
   );
 };
 
-/** Follows these orders live (newest first). A chime and a short buzz when one becomes ready. */
+/** The last stage told to the customer, by order id: kept on the phone, as paying in a UPI app can reload the page. */
+const TOLD_KEY = 'kridha_order_stages';
+type Told = Record<string, BoardStage | null>;
+const loadTold = (): Told => {
+  try {
+    return JSON.parse(localStorage.getItem(TOLD_KEY) || '{}') ?? {};
+  } catch {
+    return {};
+  }
+};
+const saveTold = (told: Told) => {
+  try {
+    localStorage.setItem(TOLD_KEY, JSON.stringify(Object.fromEntries(Object.entries(told).slice(-20))));
+  } catch {
+    // storage blocked: just for this visit
+  }
+};
+const place = (stage: BoardStage | null) => STAGES.findIndex((s) => s.id === stage);
+
+/** Follows these orders live (newest first). Every step forward is spoken and notified in the chosen language. */
 export const useLiveOrders = (ids: string[]): CustomerOrder[] => {
   const [found, setFound] = useState<Record<string, CustomerOrder>>({});
-  const last = useRef<Record<string, BoardStage | null>>({});
+  const last = useRef<Told | null>(null);
+  last.current ??= loadTold();
+  /** Orders heard from since the page opened. */
+  const heard = useRef(new Set<string>());
   const key = ids.join(',');
   useEffect(() => {
     const stops = (key ? key.split(',') : []).map((id) =>
@@ -150,12 +172,16 @@ export const useLiveOrders = (ids: string[]): CustomerOrder[] => {
           if (!snap.exists()) return;
           const order = { ...(snap.data() as CustomerOrder), id };
           const stage = customerStage(order);
-          const before = last.current[id];
-          if (stage === 'ready' && before && before !== 'ready') {
-            playSuccess();
-            navigator.vibrate?.([200, 100, 200]);
+          const told = last.current!;
+          const before = told[id];
+          // not for an order seen for the first time, nor one that finished while the page was closed
+          const missed = stage === 'completed' && !heard.current.has(id);
+          if (stage && before !== undefined && place(stage) > place(before) && !missed) announceStage(id, stage, order.tokenNumber);
+          heard.current.add(id);
+          if (before !== stage) {
+            told[id] = stage;
+            saveTold(told);
           }
-          last.current[id] = stage;
           setFound((prev) => ({ ...prev, [id]: order }));
         },
         () => {}
