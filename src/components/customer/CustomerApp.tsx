@@ -31,13 +31,13 @@ import { MyOrders } from './MyOrders';
 import { prepareBillPdf } from './billPdf';
 import { PayScreen } from './PayScreen';
 import { playAdd, playRemove } from './sounds';
-import { CartBar, CartSheet, CategoryTile, MenuItemBox, MenuItemCard, MenuSkeleton } from './MenuParts';
+import { CartBar, CartSheet, CategoryBoard, MenuItemBox, MenuItemCard, MenuSkeleton } from './MenuParts';
 import { customerImage } from './effects';
 import { OrderFailedScreen, OrderPlacedScreen, SendingScreen } from './StatusScreens';
 import { Stage3D } from './Stage3D';
 import { categoryView } from './three/views';
 import './customer3d.css';
-import { DISPLAY_FONT, GlowBlobs, LogoBadge, Shell, TableChip, Wordmark, spring } from './ui';
+import { DISPLAY_FONT, LogoBadge, Shell, TableChip, Wordmark } from './ui';
 
 // a new visit starts on the welcome screen: its picture loads while the table is looked up
 if (!loadSession()) new Image().src = CAFE_FRONT;
@@ -552,11 +552,12 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
   const ItemView = layout === 'grid' ? MenuItemBox : MenuItemCard;
   const shownCategory = query ? visible[0]?.category : activeCategory;
 
+  const sign = query ? `Results for “${search.trim()}”` : showingAll ? 'Our menu' : (activeCategory || '').toLowerCase();
+
   return page(
-    <>
-      <header className="relative bg-gradient-to-br from-[#14251f] via-[#1a3128] to-[#10201a] text-white px-5 pt-6 pb-6 rounded-b-[2.25rem] overflow-hidden">
-        <GlowBlobs />
-        <div className="relative flex items-start justify-between">
+    <div className="flex-1 flex flex-col bg-[#10201a] text-white">
+      <header>
+        <div className="flex items-center justify-between gap-2 px-5 pt-5">
           <div className="flex items-center gap-3">
             <button
               aria-label="Home"
@@ -565,181 +566,153 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
                 setAtHome(true);
                 toTop();
               }}
-              className="w-11 h-11 shrink-0 rounded-full bg-white/10 ring-1 ring-white/15 flex items-center justify-center text-[#f4d58d]"
+              className="w-11 h-11 shrink-0 rounded-lg bg-white/10 flex items-center justify-center text-[#ffe2ae]"
             >
               <House className="w-5 h-5" />
             </button>
-            <Wordmark className="text-4xl max-[379px]:text-3xl leading-none" />
+            <Wordmark className="text-3xl leading-none" />
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
             <TableChip name={table.name} />
             <LanguageSwitch shortOnPhone className="h-8!" />
           </div>
         </div>
-        {/* the category's product in 3D: it slides in from the side of the tapped tab and turns with the finger */}
-        <div className="relative h-32 flex flex-col items-start justify-center gap-2 text-xs">
+
+        {/* the open category as a lit sign, its product standing on the counter; it turns with the finger */}
+        <div className="relative h-44 px-5">
+          <span aria-hidden className="absolute right-8 bottom-2 h-32 w-32 rounded-full bg-[#ffcf87]/20 blur-3xl" />
           <Stage3D
             view={categoryView(shownCategory)}
             order={categories.indexOf(shownCategory ?? '')}
             ready={menu !== null}
-            className="absolute -right-3 -top-3 w-44 h-[9rem] [mask-image:linear-gradient(90deg,transparent,#000_16%,#000_84%,transparent)]"
+            className="absolute right-0 inset-y-0 w-[44%]"
             fallback={
               shownCategory && (
                 // a still of the same product
-                <img src={`/images/icons/${categoryView(shownCategory)}.webp`} alt="" className="c3d-float w-full h-full object-contain" />
+                <img src={`/images/icons/${categoryView(shownCategory)}.webp`} alt="" className="h-full w-full object-contain" />
               )
             }
           />
-          {/* a personal welcome on the left, the product on the right */}
-          <div className="relative max-w-[58%] min-w-0">
-            <p className="text-2xl font-semibold leading-tight text-white" style={DISPLAY_FONT}>
-              What are you craving today?
-            </p>
+          <div className="relative flex h-full w-[58%] flex-col justify-center">
+            <motion.h1
+              key={query ? 'search' : sign}
+              initial={{ opacity: 0.2 }}
+              animate={{ opacity: [0.2, 1, 0.5, 1] }}
+              transition={{ duration: 0.5 }}
+              className={`cafe-sign font-semibold leading-tight break-words ${query ? 'text-2xl' : 'text-[2rem] capitalize'}`}
+              style={DISPLAY_FONT}
+            >
+              {sign}
+            </motion.h1>
+            {menu !== null && (
+              <p className="mt-2 text-sm font-semibold text-[#c6d3cb]">
+                {showingAll ? `${categories.length} categories` : `${visible.length} ${visible.length === 1 ? 'item' : 'items'}`}
+              </p>
+            )}
           </div>
+        </div>
+        <div className="cafe-light mx-5" />
+
+        <div className="flex items-stretch gap-3 px-5 pt-5">
+          <label className="cafe-step flex flex-1 min-w-0 items-center gap-3 rounded-lg px-4">
+            <Search className="w-5 h-5 shrink-0 text-[#ffcf87]" />
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search shakes, coffee, snacks…"
+              className="flex-1 min-w-0 bg-transparent py-3 text-base outline-none placeholder:text-[#8fa79b]"
+            />
+            {search && (
+              <button type="button" aria-label="Clear search" onClick={() => setSearch('')} className="-mr-1 shrink-0 p-1 text-[#c6d3cb]">
+                <X className="w-5 h-5" />
+              </button>
+            )}
+          </label>
           <button
+            aria-label="My orders"
             onClick={() => setShowOrders(true)}
-            className="relative c3d-key [--c3d-edge:#8a6119] flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#d4a441] text-[#10201a] font-extrabold"
+            className="relative w-12 shrink-0 rounded-lg bg-white/10 flex items-center justify-center text-[#ffe2ae]"
           >
-            <ClipboardList className="w-3.5 h-3.5" />
-            My orders
+            <ClipboardList className="w-5 h-5" />
             {myOrders.length > 0 && (
-              <span className="min-w-4 h-4 px-1 rounded-full bg-[#10201a] text-[#f4d58d] text-[10px] flex items-center justify-center">
+              <span className="absolute -top-1.5 -right-1.5 min-w-5 h-5 px-1 rounded-full bg-[#ffcf87] text-[#10201a] text-xs font-black flex items-center justify-center">
                 {myOrders.length}
               </span>
             )}
           </button>
         </div>
-        <div className="relative mt-3">
-          <Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-[#8fa79b]" />
-          <input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search shakes, coffee, snacks…"
-            className="w-full pl-11 pr-10 py-3 rounded-2xl bg-white/10 ring-1 ring-white/10 text-sm text-white placeholder-[#8fa79b] outline-none focus:bg-white/15 focus:ring-[#d4a441]/60 transition"
-          />
-          <AnimatePresence>
-            {search && (
-              <motion.button
-                initial={{ scale: 0 }}
-                animate={{ scale: 1 }}
-                exit={{ scale: 0 }}
-                aria-label="Clear search"
-                onClick={() => setSearch('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-white/15 flex items-center justify-center"
-              >
-                <X className="w-3.5 h-3.5" />
-              </motion.button>
-            )}
-          </AnimatePresence>
-        </div>
       </header>
 
-      {liveBar}
+      {liveBar && <div className="flex flex-col px-1 pt-2">{liveBar}</div>}
 
       {!query && (
-        <nav className="sticky top-0 z-10 bg-[#faf5ea]/90 backdrop-blur-md flex items-center gap-2 pl-4 py-3">
+        // the name plates on the café's front, the open one lit
+        <nav className="sticky top-0 z-10 mt-2 bg-[#10201a]/95 backdrop-blur-md flex items-center gap-2.5 pl-5 py-3">
           {/* ALL stays put on the left; only the categories beside it scroll */}
           {categories.length > 1 && (
-            <button
-              onClick={openAll}
-              className={`relative shrink-0 whitespace-nowrap px-4 py-2 rounded-full text-xs font-extrabold transition-colors ${
-                browseAll ? 'text-[#10201a]' : 'text-[#6f7d75] bg-[#efe6d0]/70'
-              }`}
-            >
-              {browseAll && (
-                <motion.span
-                  layoutId="category-pill"
-                  className="absolute inset-0 rounded-full bg-gradient-to-b from-[#e6bd62] to-[#d4a441] shadow-[0_3px_0_#946a1f,0_8px_14px_-6px_rgba(16,32,26,0.5)]"
-                  transition={spring}
-                />
-              )}
-              <span className="relative flex items-center gap-1.5">
-                <Layers className="w-3.5 h-3.5" />
-                ALL
-              </span>
+            <button onClick={openAll} aria-pressed={browseAll} className="cafe-plate shrink-0 flex items-center gap-1.5">
+              <Layers className="w-4 h-4" />
+              <span>ALL</span>
             </button>
           )}
-          {categories.length > 1 && <span className="shrink-0 w-px h-6 bg-[#d9ccb0]" />}
-          <div className="flex-1 min-w-0 flex gap-2 overflow-x-auto no-scrollbar pr-4 py-1 -my-1">
-          {categories.map((c) => {
-            const active = !browseAll && c === activeCategory;
-            const inCart = items.some((i) => i.category === c && cart[i.id] > 0);
-            return (
-              <button
-                key={c}
-                ref={(el) => {
-                  if (active && el) el.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
-                }}
-                onClick={() => pickCategory(c)}
-                className={`relative whitespace-nowrap px-4 py-2 rounded-full text-xs font-extrabold transition-colors ${
-                  active ? 'text-[#10201a]' : 'text-[#6f7d75] bg-[#efe6d0]/70'
-                }`}
-              >
-                {active && (
-                  <motion.span
-                    layoutId="category-pill"
-                    className="absolute inset-0 rounded-full bg-gradient-to-b from-[#e6bd62] to-[#d4a441] shadow-[0_3px_0_#946a1f,0_8px_14px_-6px_rgba(16,32,26,0.5)]"
-                    transition={spring}
-                  />
-                )}
-                <span className="relative flex items-center gap-1.5">
-                  {c}
-                  {inCart && <span className={`w-1.5 h-1.5 rounded-full ${active ? 'bg-[#10201a]' : 'bg-[#d4a441]'}`} />}
-                </span>
-              </button>
-            );
-          })}
+          <div className="flex-1 min-w-0 flex gap-2.5 overflow-x-auto no-scrollbar pr-5 py-2 -my-2">
+            {categories.map((c) => {
+              const active = !browseAll && c === activeCategory;
+              const inCart = items.some((i) => i.category === c && cart[i.id] > 0);
+              return (
+                <button
+                  key={c}
+                  ref={(el) => {
+                    if (active && el) el.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
+                  }}
+                  onClick={() => pickCategory(c)}
+                  aria-pressed={active}
+                  className="cafe-plate shrink-0 flex items-center gap-1.5"
+                >
+                  <span>{c}</span>
+                  {inCart && <span className={`w-2 h-2 rounded-full ${active ? 'bg-[#10201a]' : 'bg-[#ffcf87]'}`} />}
+                </button>
+              );
+            })}
           </div>
         </nav>
       )}
 
       {/* room under the list only while the cart bar covers the bottom */}
-      <main className={`flex-1 px-4 pt-2 ${count > 0 ? 'pb-32' : 'pb-6'}`}>
-        {!loadError && menu !== null && (
-          <div className="flex items-center justify-between gap-3 px-1 mb-3">
-            <h2 className="text-xl font-semibold capitalize min-w-0 truncate" style={DISPLAY_FONT}>
-              {query ? `Results for “${search.trim()}”` : showingAll ? 'All categories' : (activeCategory || '').toLowerCase()}
-            </h2>
-            <div className="flex items-center gap-2 shrink-0">
-              <span className="text-xs font-bold text-[#8a968f]">
-                {showingAll ? `${categories.length} categories` : `${visible.length} items`}
-              </span>
-              {!showingAll && visible.length > 0 && (
-                // list or boxes
-                <div className="flex p-0.5 rounded-full bg-[#efe6d0]/80">
-                  {(
-                    [
-                      ['list', Rows3, 'Show as list'],
-                      ['grid', LayoutGrid, 'Show as boxes'],
-                    ] as const
-                  ).map(([value, Icon, label]) => (
-                    <button
-                      key={value}
-                      aria-label={label}
-                      aria-pressed={layout === value}
-                      onClick={() => chooseLayout(value)}
-                      className={`w-8 h-7 rounded-full flex items-center justify-center transition-colors ${
-                        layout === value ? 'bg-[#14251f] text-[#f4d58d] shadow' : 'text-[#6f7d75]'
-                      }`}
-                    >
-                      <Icon className="w-3.5 h-3.5" />
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
+      <main className={`flex-1 px-5 pt-3 ${count > 0 ? 'pb-32' : 'pb-8'}`}>
+        {!loadError && !showingAll && visible.length > 0 && (
+          // list or boxes
+          <div className="mb-3 flex justify-end gap-1">
+            {(
+              [
+                ['list', Rows3, 'Show as list'],
+                ['grid', LayoutGrid, 'Show as boxes'],
+              ] as const
+            ).map(([value, Icon, label]) => (
+              <button
+                key={value}
+                aria-label={label}
+                aria-pressed={layout === value}
+                onClick={() => chooseLayout(value)}
+                className={`w-10 h-9 rounded-lg flex items-center justify-center transition-colors ${
+                  layout === value ? 'bg-white/15 text-[#ffcf87]' : 'text-[#8fa79b]'
+                }`}
+              >
+                <Icon className="w-5 h-5" />
+              </button>
+            ))}
           </div>
         )}
         {loadError ? (
-          <p className="text-center text-sm text-rose-600 py-12">Menu could not be loaded. Please order at the counter.</p>
+          <p className="text-center text-sm text-[#ffb4a2] py-12">Menu could not be loaded. Please order at the counter.</p>
         ) : menu === null ? (
           <MenuSkeleton />
         ) : showingAll ? (
-          <div className="grid grid-cols-2 gap-3">
+          <div className="space-y-5">
             {categories.map((c, index) => {
               const inside = items.filter((i) => i.category === c);
               return (
-                <CategoryTile
+                <CategoryBoard
                   key={c}
                   name={c}
                   image={customerImage(inside[0])}
@@ -752,26 +725,20 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code }) => {
             })}
           </div>
         ) : visible.length === 0 ? (
-          <div className="text-center py-16 space-y-2">
-            <div className="text-5xl">🔍</div>
-            <p className="text-sm font-bold text-[#6f7d75]">No items found.</p>
+          <div className="text-center py-16">
+            <Search className="mx-auto mb-3 w-10 h-10 text-[#8fa79b]" />
+            <p className="text-base font-bold text-[#c6d3cb]">No items found.</p>
           </div>
         ) : (
           <div key={`${query || activeCategory}-${layout}`} className={layout === 'grid' ? 'grid grid-cols-2 gap-3' : 'space-y-3'}>
             {visible.map((item, index) => (
-              <ItemView
-                key={item.id}
-                item={item}
-                index={index}
-                qty={cart[item.id] || 0}
-                onChange={changeItem}
-              />
+              <ItemView key={item.id} item={item} index={index} qty={cart[item.id] || 0} onChange={changeItem} />
             ))}
           </div>
         )}
       </main>
 
       {cartParts}
-    </>
+    </div>
   );
 };

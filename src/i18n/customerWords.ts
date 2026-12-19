@@ -114,6 +114,7 @@ Most loved at Kridha | Kridha ની સૌથી વધુ પસંદ | Kridh
 What our guests order the most | અમારા ગ્રાહકો સૌથી વધુ મંગાવે છે | हमारे ग्राहक सबसे ज़्यादा यही मंगाते हैं
 Good to start with | અહીંથી શરૂ કરો | यहाँ से शुरू करें
 Everything we make | અમારે ત્યાં બધું જ | हमारे यहाँ सब कुछ
+Our menu | અમારું મેનુ | हमारा मेन्यू
 See full menu | આખું મેનુ જુઓ | पूरा मेन्यू देखें
 Good food, happier mood | સારું ખાણું, ખુશ મન | अच्छा खाना, खुश मन
 Kridha Cafe, Katargam, Surat | Kridha Cafe, કતારગામ, સુરત | Kridha Cafe, कतारगाम, सूरत

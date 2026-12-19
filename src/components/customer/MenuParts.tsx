@@ -83,11 +83,8 @@ export const MenuItemCard: React.FC<CardProps> = React.memo(({ item, qty, index,
       <article
         {...tiltHandlers}
         style={{ '--i': Math.min(index, 8) } as React.CSSProperties}
-        className={`c3d-tilt flex items-center gap-4 bg-white rounded-[1.6rem] p-3 pr-4 transition-shadow ${
-          qty > 0
-            ? 'shadow-[0_12px_30px_-18px_rgba(184,134,43,0.9)] ring-2 ring-[#d4a441]/60'
-            : 'shadow-[0_10px_30px_-22px_rgba(16,32,26,0.5)] ring-1 ring-black/[0.03]'
-        }`}
+        className={`c3d-tilt flex items-center gap-4 cafe-card rounded-2xl p-3 pr-4`}
+        data-added={qty > 0}
       >
         <div className="relative w-24 h-24 shrink-0">
           <img
@@ -105,7 +102,7 @@ export const MenuItemCard: React.FC<CardProps> = React.memo(({ item, qty, index,
                 animate={{ scale: 1 }}
                 exit={{ scale: 0 }}
                 transition={spring}
-                className="absolute -top-1.5 -left-1.5 min-w-6 h-6 px-1.5 rounded-full bg-[#d4a441] text-[#10201a] text-xs font-black flex items-center justify-center ring-2 ring-white"
+                className="absolute -top-1.5 -left-1.5 min-w-6 h-6 px-1.5 rounded-full bg-[#d4a441] text-[#10201a] text-xs font-black flex items-center justify-center ring-2 ring-[#182a23]"
               >
                 {qty}
               </motion.span>
@@ -115,10 +112,10 @@ export const MenuItemCard: React.FC<CardProps> = React.memo(({ item, qty, index,
         <div className="flex-1 min-w-0 self-stretch flex flex-col justify-between py-1">
           <div>
             <h3 className="text-[15px] font-extrabold leading-snug break-words">{item.name}</h3>
-            <ItemSubtitle item={item} className="text-xs text-[#8a968f] truncate mt-0.5" />
+            <ItemSubtitle item={item} className="text-xs text-[#a9beb2] truncate mt-0.5" />
           </div>
           <div className="flex items-center justify-between mt-2">
-            <span className="text-lg font-black text-[#10201a]">{rupees(item.price)}</span>
+            <span className="text-lg font-black text-[#ffe2ae]">{rupees(item.price)}</span>
             <Stepper item={item} qty={qty} onChange={change} />
           </div>
         </div>
@@ -140,11 +137,8 @@ export const MenuItemBox: React.FC<CardProps> = React.memo(({ item, qty, index, 
       <article
         {...tiltHandlers}
         style={{ '--i': Math.min(index, 8) } as React.CSSProperties}
-        className={`c3d-tilt h-full flex flex-col bg-white rounded-[1.4rem] p-2.5 transition-shadow ${
-          qty > 0
-            ? 'shadow-[0_12px_30px_-18px_rgba(184,134,43,0.9)] ring-2 ring-[#d4a441]/60'
-            : 'shadow-[0_10px_30px_-22px_rgba(16,32,26,0.5)] ring-1 ring-black/[0.03]'
-        }`}
+        className={`c3d-tilt h-full flex flex-col cafe-card rounded-2xl p-2.5`}
+        data-added={qty > 0}
       >
         <div className="relative aspect-square">
           <img
@@ -162,7 +156,7 @@ export const MenuItemBox: React.FC<CardProps> = React.memo(({ item, qty, index, 
                 animate={{ scale: 1 }}
                 exit={{ scale: 0 }}
                 transition={spring}
-                className="absolute -top-1.5 -left-1.5 min-w-6 h-6 px-1.5 rounded-full bg-[#d4a441] text-[#10201a] text-xs font-black flex items-center justify-center ring-2 ring-white"
+                className="absolute -top-1.5 -left-1.5 min-w-6 h-6 px-1.5 rounded-full bg-[#d4a441] text-[#10201a] text-xs font-black flex items-center justify-center ring-2 ring-[#182a23]"
               >
                 {qty}
               </motion.span>
@@ -171,9 +165,9 @@ export const MenuItemBox: React.FC<CardProps> = React.memo(({ item, qty, index, 
         </div>
         <div className="flex-1 flex flex-col px-1 pt-2.5">
           <h3 className="text-[13px] font-extrabold leading-snug line-clamp-2 break-words">{item.name}</h3>
-          <ItemSubtitle item={item} className="text-[11px] text-[#8a968f] truncate mt-0.5" />
+          <ItemSubtitle item={item} className="text-xs text-[#a9beb2] truncate mt-0.5" />
           <div className="mt-auto pt-2 flex flex-wrap items-center justify-between gap-1.5">
-            <span className="text-base font-black text-[#10201a]">{rupees(item.price)}</span>
+            <span className="text-base font-black text-[#ffe2ae]">{rupees(item.price)}</span>
             <Stepper item={item} qty={qty} onChange={change} small />
           </div>
         </div>
@@ -182,8 +176,8 @@ export const MenuItemBox: React.FC<CardProps> = React.memo(({ item, qty, index, 
   );
 });
 
-/** One category in the "all categories" view: its photo, name, how many items, and how many are in the cart. */
-export const CategoryTile: React.FC<{ name: string; image: string; count: number; inCart: number; index: number; onOpen: () => void }> = ({
+/** One category in the "all categories" view: a wide board with its photo on the right, lit from below. */
+export const CategoryBoard: React.FC<{ name: string; image: string; count: number; inCart: number; index: number; onOpen: () => void }> = ({
   name,
   image,
   count,
@@ -195,33 +189,40 @@ export const CategoryTile: React.FC<{ name: string; image: string; count: number
     initial={{ opacity: 0, y: 14 }}
     animate={{ opacity: 1, y: 0 }}
     transition={{ ...spring, delay: Math.min(index, 10) * 0.03 }}
-    whileTap={{ scale: 0.96 }}
+    whileTap={{ scale: 0.97 }}
     onClick={onOpen}
-    className="relative aspect-[4/5] rounded-[1.6rem] overflow-hidden text-left shadow-[0_12px_28px_-18px_rgba(16,32,26,0.7)] ring-1 ring-black/[0.04] bg-[#efe6d0]"
+    className="block w-full text-left"
   >
-    <img src={image} alt="" loading="lazy" decoding="async" className="absolute inset-0 w-full h-full object-cover" />
-    <span className="absolute inset-0 bg-gradient-to-t from-[#10201a]/90 via-[#10201a]/25 to-transparent" />
-    {inCart > 0 && (
-      <span className="absolute top-2.5 right-2.5 min-w-6 h-6 px-1.5 rounded-full bg-[#d4a441] text-[#10201a] text-xs font-black flex items-center justify-center ring-2 ring-white">
-        {inCart}
+    <span className="relative block h-32 overflow-hidden rounded-t-2xl bg-[#1b2e27]">
+      <img src={image} alt="" loading="lazy" decoding="async" className="absolute right-0 inset-y-0 h-full w-[62%] object-cover" />
+      <span aria-hidden className="absolute inset-0 bg-gradient-to-r from-[#1b2e27] from-38% via-[#1b2e27]/60 via-58% to-transparent" />
+      <span className="relative flex h-full w-[56%] flex-col justify-center pl-5">
+        <span className="text-[1.35rem] font-semibold capitalize leading-tight text-white break-words" style={DISPLAY_FONT}>
+          {name.toLowerCase()}
+        </span>
+        <span className="mt-1 text-sm font-semibold text-[#ffe2ae]">
+          {count} {count === 1 ? 'item' : 'items'}
+        </span>
       </span>
-    )}
-    <span className="absolute inset-x-0 bottom-0 p-3">
-      <span className="block text-[13px] font-extrabold leading-tight text-white break-words">{name}</span>
-      <span className="block text-[11px] font-bold text-[#f4d58d] mt-0.5">{count} items</span>
+      {inCart > 0 && (
+        <span className="absolute top-3 right-3 min-w-7 h-7 px-2 rounded-full bg-[#ffcf87] text-[#10201a] text-sm font-black flex items-center justify-center">
+          {inCart}
+        </span>
+      )}
     </span>
+    <span className="cafe-light block" />
   </motion.button>
 );
 
 export const MenuSkeleton: React.FC = () => (
   <div className="space-y-3">
     {[0, 1, 2, 3].map((i) => (
-      <div key={i} className="flex items-center gap-4 bg-white rounded-[1.6rem] p-3 animate-pulse">
-        <div className="w-24 h-24 rounded-2xl bg-[#efe6d0]" />
+      <div key={i} className="cafe-card flex items-center gap-4 rounded-2xl p-3 animate-pulse">
+        <div className="w-24 h-24 rounded-2xl bg-white/10" />
         <div className="flex-1 space-y-2">
-          <div className="h-4 w-3/4 rounded bg-[#efe6d0]" />
-          <div className="h-3 w-1/3 rounded bg-[#efe6d0]" />
-          <div className="h-5 w-1/4 rounded bg-[#efe6d0] mt-4" />
+          <div className="h-4 w-3/4 rounded bg-white/10" />
+          <div className="h-3 w-1/3 rounded bg-white/10" />
+          <div className="h-5 w-1/4 rounded bg-white/10 mt-4" />
         </div>
       </div>
     ))}

@@ -81,7 +81,7 @@ export const CafeHome: React.FC<Props> = ({
         )}
       </div>
 
-      {live && <div className="mt-4">{live}</div>}
+      {live && <div className="mt-2 flex flex-col px-1">{live}</div>}
 
       {loadError && <p className="px-5 py-12 text-center text-sm text-[#ffb4a2]">Menu could not be loaded. Please order at the counter.</p>}
 

@@ -120,3 +120,36 @@
 .cafe-product:active {
   transform: translateY(-6px) scale(1.05);
 }
+
+/* Halo-lit letters, like the name over the café's door. */
+.cafe-sign {
+  color: #fff3da;
+  text-shadow: 0 0 22px rgba(255, 190, 95, 0.6);
+}
+/* The name plates on the café's front; the open one is lit. */
+.cafe-plate {
+  padding: 0.6rem 0.9rem;
+  border-radius: 8px;
+  background: #263a32;
+  color: #f3ead6;
+  font-size: 0.8rem;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 4px 0 #070f0c;
+  transition: background 0.2s, color 0.2s, box-shadow 0.2s;
+}
+.cafe-plate[aria-pressed='true'] {
+  background: #ffd892;
+  color: #10201a;
+  box-shadow: 0 4px 0 #a77a30;
+}
+/* An item on the menu; its edge lights up once it is in the order. */
+.cafe-card {
+  background: linear-gradient(180deg, #20352d, #182a23);
+  border-bottom: 3px solid #31483e;
+  transition: border-color 0.25s, box-shadow 0.25s, transform 0.22s ease-out;
+}
+.cafe-card[data-added='true'] {
+  border-color: #ffcf87;
+  box-shadow: 0 10px 24px -8px rgba(255, 190, 95, 0.5);
+}
