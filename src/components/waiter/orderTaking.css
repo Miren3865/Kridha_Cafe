@@ -1,7 +1,7 @@
 /* The menu page of a table: a dark green café wall, category photos in arched windows,
    and the order as a paper bill on the right. Entrance and exit timing: index.css (.menu-*). */
 
-/* The wall. Its own layer, so it can fade to the map's cream at the end of the way back. */
+/* The wall. Its own layer: it grows out of the 3D map and melts back into it (utils/tableTransition). */
 .ot-wall {
   position: absolute;
   inset: 0;
@@ -9,11 +9,6 @@
     radial-gradient(55rem 26rem at 78% -8%, rgba(212, 164, 65, 0.2), transparent 62%),
     radial-gradient(46rem 30rem at 0% 108%, rgba(46, 125, 90, 0.3), transparent 62%),
     linear-gradient(165deg, #1a3426 0%, #14251f 48%, #0d1a14 100%);
-}
-.ot-wall-out { animation: otWallOut 0.25s 0.45s ease-in both; }
-@keyframes otWallOut {
-  from { opacity: 1; }
-  to { opacity: 0; }
 }
 
 .ot-scroll { scrollbar-width: thin; scrollbar-color: rgba(230, 189, 94, 0.35) transparent; }
@@ -123,6 +118,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ot-wall-out, .ot-line, .ot-bump, .ot-paper-in, .ot-stamp { animation-duration: 0.01s; animation-delay: 0s; }
+  .ot-line, .ot-bump, .ot-paper-in, .ot-stamp { animation-duration: 0.01s; animation-delay: 0s; }
   .ot-window *, .ot-item { transition: none !important; }
 }

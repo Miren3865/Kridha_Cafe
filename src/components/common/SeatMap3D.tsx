@@ -4,12 +4,13 @@
  * status above it and glows in its status colour on the floor; a click on it does what a click
  * on the 2D map does. Loaded only when shown (three.js is large).
  */
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { Eye, Map as MapIcon, RotateCcw } from 'lucide-react';
 import { Table, TableStatus } from '../../types';
+import { leaveMapPlace } from '../../utils/tableTransition';
 import { COUNTER, FLOOR, LAYOUT, QR_LABEL, QR_LIVE, QrMark, Rect } from './SeatMap';
 
 const STATUS: Record<TableStatus, { hex: string; label: string }> = {
@@ -35,6 +36,24 @@ type Props = { tables: Table[]; qr?: Map<string, QrMark>; onTableClick?: (t: Tab
 /** The table whose screen was opened from here: when the map shows again, the camera flies back out of it. */
 let returnFrom: { number: string; at: number } | null = null;
 
+/**
+ * The one 3D floor, kept (paused, off the page) while another screen is open. Building it takes
+ * over half a second; putting the ready one back takes a moment, so Back never shows an empty map.
+ */
+let kept: Engine | null = null;
+const takeEngine = () => {
+  const ready = kept;
+  kept = null;
+  if (ready && !ready.lost) return ready;
+  ready?.dispose();
+  return new Engine();
+};
+const keepEngine = (engine: Engine) => {
+  engine.detach();
+  if (kept || engine.lost) engine.dispose();
+  else kept = engine;
+};
+
 export default function SeatMap3D({ tables, qr, onTableClick, interactive = true }: Props) {
   const qrRef = useRef(qr);
   qrRef.current = qr;
@@ -43,16 +62,18 @@ export default function SeatMap3D({ tables, qr, onTableClick, interactive = true
   const clickRef = useRef(onTableClick);
   clickRef.current = interactive ? onTableClick : undefined;
   const [failed, setFailed] = useState(false);
-  /** 'in': going into a table (fades to cream); 'out': coming back out of one (cream clears). */
+  /** 'in': going into a table, the map turns into the menu's green wall. */
   const [fade, setFade] = useState<'in' | 'out' | null>(null);
   const tablesRef = useRef(tables);
   tablesRef.current = tables;
 
-  useEffect(() => {
+  // Before the browser paints: the first picture is already drawn when the page appears.
+  useLayoutEffect(() => {
     const el = mountRef.current;
     if (!el) return;
     try {
-      const engine = new Engine(
+      const engine = takeEngine();
+      engine.attach(
         el,
         (n) => {
           const t = tablesRef.current.find((x) => x.number === n);
@@ -66,10 +87,11 @@ export default function SeatMap3D({ tables, qr, onTableClick, interactive = true
       // back from a table's screen (within a few minutes): fly out of that table
       if (returnFrom && Date.now() - returnFrom.at < 10 * 60_000) engine.leaveTable(returnFrom.number);
       else returnFrom = null;
+      engine.drawNow();
       // Kept until the flight has ended: in development React mounts twice, and the second
       // mount (the one on screen) must still know which table to fly out of.
       return () => {
-        engine.dispose();
+        keepEngine(engine);
         engineRef.current = null;
       };
     } catch (err) {
@@ -92,7 +114,6 @@ export default function SeatMap3D({ tables, qr, onTableClick, interactive = true
     <div className="relative w-full overflow-hidden rounded-2xl bg-[radial-gradient(ellipse_at_top,#fffaf0_0%,#efe6d2_55%,#e3d7bd_100%)]">
       <div ref={mountRef} className="w-full touch-none" style={{ height: 'min(72vh, max(380px, 54vw))' }} />
       {fade === 'in' && <div className="table-enter-fade pointer-events-none absolute inset-0" />}
-      {fade === 'out' && <div className="table-leave-fade pointer-events-none absolute inset-0" />}
 
       <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3">
         <span className="rounded-full bg-white/80 px-3 py-1.5 text-[11px] font-semibold text-stone-600 shadow-sm ring-1 ring-stone-200 backdrop-blur">
@@ -157,7 +178,7 @@ class Engine {
   private flyTo: THREE.Vector3 | null = null;
   private spinLeft = 0;
   private disposables: { dispose: () => void }[] = [];
-  private ro: ResizeObserver;
+  private ro?: ResizeObserver;
   private down: { x: number; y: number } | null = null;
   private ray = new THREE.Raycaster();
   private mats: Record<string, THREE.Material> = {};
@@ -167,7 +188,12 @@ class Engine {
   /** Something changed: draw the next frame. Nothing is drawn while the picture stands still. */
   private dirty = true;
   private visible = true;
-  private io: IntersectionObserver;
+  private io?: IntersectionObserver;
+  private el: HTMLElement | null = null;
+  private onPick: (number: string) => void = () => {};
+  private onEnter: (state: 'in' | 'out' | null) => void = () => {};
+  private size = '';
+  private lastTables: Table[] = [];
   private lastMove: PointerEvent | null = null;
   /** How far the user zoomed: 1 = the whole box just fits. Kept while the view turns round. */
   private zoom = 1;
@@ -190,11 +216,7 @@ class Engine {
     ms: number;
   } | null = null;
 
-  constructor(
-    private el: HTMLElement,
-    private onPick: (number: string) => void,
-    private onEnter: (state: 'in' | 'out' | null) => void = () => {}
-  ) {
+  constructor() {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     MAX_ANISO = this.renderer.capabilities.getMaxAnisotropy();
@@ -205,7 +227,6 @@ class Engine {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.shadowMap.autoUpdate = false; // the room stands still: shadows are drawn when tables change
-    el.appendChild(this.renderer.domElement);
 
     this.camera = new THREE.PerspectiveCamera(34, 1, 0.1, 200);
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
@@ -232,7 +253,31 @@ class Engine {
     c.addEventListener('pointermove', this.onMove);
     c.addEventListener('pointerleave', this.onLeave);
 
-    this.ro = new ResizeObserver(() => this.resize());
+    // the badges are drawn text: draw them again once the brand font has arrived
+    document.fonts
+      ?.load('800 40px Outfit')
+      .then((got) => {
+        if (!got.length) return;
+        for (const p of this.parts.values()) p.status = undefined;
+        this.setTables(this.lastTables);
+      })
+      .catch(() => {});
+  }
+
+  /** The graphics card dropped this picture (sleep, driver restart): a new one is needed. */
+  get lost() {
+    return this.renderer.getContext().isContextLost();
+  }
+
+  /** Puts the floor on a page, in its starting view. */
+  attach(el: HTMLElement, onPick: (number: string) => void, onEnter: (state: 'in' | 'out' | null) => void) {
+    this.el = el;
+    this.onPick = onPick;
+    this.onEnter = onEnter;
+    el.appendChild(this.renderer.domElement);
+    this.ro = new ResizeObserver(() => {
+      if (this.resize()) this.drawNow(); // a new size empties the picture: fill it in the same frame
+    });
     this.ro.observe(el);
     // nothing is drawn while the map is scrolled out of sight
     this.io = new IntersectionObserver(([e]) => {
@@ -240,10 +285,50 @@ class Engine {
       this.dirty = true;
     });
     this.io.observe(el);
+    this.visible = true;
+    this.zoom = 1;
+    this.lastDist = 0;
+    this.size = '';
     this.resize();
+    // stop any turn left over from last time
+    this.controls.enableDamping = false;
+    this.controls.update();
+    this.controls.enableDamping = true;
+    this.controls.target.copy(TARGET);
     this.camera.position.copy(this.home);
     this.controls.update();
-    this.loop();
+    this.raf = requestAnimationFrame(this.loop);
+  }
+
+  /** Takes the floor off the page, ready to be put back. */
+  detach() {
+    cancelAnimationFrame(this.raf);
+    this.ro?.disconnect();
+    this.io?.disconnect();
+    this.dive = null;
+    this.flyTo = null;
+    this.spinLeft = 0;
+    this.hovered = null;
+    this.down = null;
+    this.lastMove = null;
+    for (const p of this.parts.values()) p.top.position.y = 0;
+    this.renderer.domElement.remove();
+    this.renderer.domElement.style.cursor = 'grab';
+    this.el = null;
+    this.onPick = () => {};
+    this.onEnter = () => {};
+  }
+
+  /** Draws the present view at once, without waiting for the next frame. */
+  drawNow() {
+    if (this.dive) {
+      this.stepDive();
+      return;
+    }
+    this.keepInFrame();
+    this.updateLabelSize();
+    this.dirty = false;
+    this.renderer.render(this.scene, this.camera);
   }
 
   /* materials and textures */
@@ -645,7 +730,7 @@ class Engine {
   private updateLabelSize() {
     // how big the café is on screen: the box width in pixels, from the camera distance
     const dist = this.camera.position.distanceTo(this.controls.target);
-    const h = this.el.clientHeight || 1;
+    const h = this.el?.clientHeight || 1;
     const pxPerMetre = h / (2 * dist * Math.tan(THREE.MathUtils.degToRad(this.camera.fov) / 2));
     const boxPx = BOX_W * pxPerMetre;
     // the closest tables (5 and 6) are about 13% of the box apart; the full badge is 3 badges wide.
@@ -661,6 +746,7 @@ class Engine {
 
   /** Status colours, labels and chairs from the live tables. */
   setTables(tables: Table[]) {
+    this.lastTables = tables;
     const byNumber = new Map(tables.map((t) => [t.number, t]));
     this.dirty = true;
     this.renderer.shadowMap.needsUpdate = true; // chairs may have changed
@@ -701,10 +787,13 @@ class Engine {
     this.spinLeft = Math.PI * 2;
   }
 
+  /** Fits the picture to its place on the page; true when the size changed. */
   private resize() {
-    const w = this.el.clientWidth;
-    const h = this.el.clientHeight;
-    if (!w || !h) return;
+    const w = this.el?.clientWidth ?? 0;
+    const h = this.el?.clientHeight ?? 0;
+    const size = `${w}x${h}@${window.devicePixelRatio}`;
+    if (!w || !h || size === this.size) return false;
+    this.size = size;
     // Drawn at least 1.75× the screen's pixels and shrunk to fit: sharp, clean edges even on a
     // plain 1080p screen or TV; checked again on every resize (browser zoom changes it too)
     this.renderer.setPixelRatio(Math.min(2, Math.max(1.75, window.devicePixelRatio)));
@@ -729,6 +818,7 @@ class Engine {
     this.controls.maxDistance = 500;
     this.lastDist = 0; // fit again at the new size
     this.dirty = true;
+    return true;
   }
 
   /** The box corners: floor and wall tops. */
@@ -857,11 +947,13 @@ class Engine {
       return;
     }
     returnFrom = { number: d.number, at: Date.now() };
+    leaveMapPlace(this.el);
     this.onPick(d.number);
     // if this view is still on screen (a dialog opened over it), step back out to where it was
     setTimeout(() => {
       if (this.dive !== d) return;
       returnFrom = null; // still here: a dialog opened over the map, nothing to fly back from
+      leaveMapPlace(null);
       this.camera.position.copy(d.fromPos);
       this.controls.target.copy(d.fromTarget);
       this.camera.lookAt(this.controls.target);
@@ -963,10 +1055,7 @@ class Engine {
   };
 
   dispose() {
-    cancelAnimationFrame(this.raf);
-    this.dive = null;
-    this.ro.disconnect();
-    this.io.disconnect();
+    this.detach();
     const c = this.renderer.domElement;
     c.removeEventListener('pointerdown', this.onDown);
     c.removeEventListener('pointerup', this.onUp);
@@ -983,7 +1072,6 @@ class Engine {
     this.qrTextures.forEach((t) => t.dispose());
     this.disposables.forEach((d) => d.dispose());
     this.renderer.dispose();
-    c.remove();
   }
 }
 

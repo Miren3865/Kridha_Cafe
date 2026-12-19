@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, useRef } from 'react';
+import React, { useState, useMemo, useEffect, useLayoutEffect, useRef } from 'react';
 import { useCafe } from '../../context/CafeContext';
 import { Table, MenuItemCategory, MENU_CATEGORIES, Order, OrderItem, PaymentMethod } from '../../types';
 import {
@@ -19,6 +19,7 @@ import {
   Trash2,
   LayoutGrid,
 } from 'lucide-react';
+import { meltWall, takeMapInset } from '../../utils/tableTransition';
 import './orderTaking.css';
 import { useModalClose } from '../../hooks/useModalClose';
 import { menuMatcher } from '../../utils/menuSearch';
@@ -73,9 +74,22 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
   useEffect(() => {
     if (!leaving) return;
     const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    const timer = setTimeout(() => onBackRef.current(), still ? 0 : LEAVE_SPREAD_MS + LEAVE_BOX_MS);
+    const timer = setTimeout(() => {
+      meltWall(wallRef.current); // stays over the map for a moment, so nothing empty shows between
+      onBackRef.current();
+    }, still ? 0 : LEAVE_SPREAD_MS + LEAVE_BOX_MS);
     return () => clearTimeout(timer);
   }, [leaving]);
+
+  // Opened from the 3D map: the wall grows out of the map's place on the screen (else it fades in).
+  const wallRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const wall = wallRef.current;
+    if (!wall || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const inset = takeMapInset(wall);
+    if (inset) wall.animate([{ clipPath: inset }, { clipPath: 'inset(0px round 0px)' }], { duration: 420, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+    else wall.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' });
+  }, []);
 
   // PC keyboard ergonomics: auto-focus search, '/' or Ctrl+K to search, Esc to clear or go back
   useEffect(() => {
@@ -383,9 +397,8 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
   }
 
   return (
-    // opens with a short zoom in, as if walking up to the table
     <div className={`table-enter flex flex-1 flex-col lg:flex-row h-full relative min-h-0 overflow-hidden ${leaving ? 'pointer-events-none' : ''}`}>
-      <div className={`ot-wall ${leaving ? 'ot-wall-out' : ''}`} aria-hidden />
+      <div ref={wallRef} className="ot-wall" aria-hidden />
 
       {/* Left Column: Menu Selection */}
       <div className="relative flex-1 flex flex-col min-w-0 min-h-0">

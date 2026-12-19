@@ -461,24 +461,17 @@ div:has(> table) {
 .kds-scroll::-webkit-scrollbar { width: 6px; }
 .kds-scroll::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 999px; }
 
-/* Entering a table: the 3D floor fades to cream as the camera arrives, the menu comes in close */
+/* Entering a table: the 3D floor turns into the menu page's green wall as the camera arrives */
 .table-enter-fade {
-  background: radial-gradient(circle at 50% 50%, rgba(251, 247, 238, 0.4) 0%, #fbf7ee 70%);
+  background: linear-gradient(165deg, #1a3426 0%, #14251f 48%, #0d1a14 100%);
   animation: tableEnterFade 0.75s ease-in forwards;
 }
 @keyframes tableEnterFade {
   0%, 35% { opacity: 0; }
   100% { opacity: 1; }
 }
-.table-enter {
-  animation: tableEnter 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-@keyframes tableEnter {
-  from { opacity: 0; transform: scale(1.06); filter: blur(6px); }
-  to { opacity: 1; transform: none; filter: none; }
-}
 @media (prefers-reduced-motion: reduce) {
-  .table-enter, .table-enter-fade { animation-duration: 0.01s; }
+  .table-enter-fade { animation-duration: 0.01s; }
 }
 
 /* The menu of a table: the header drops in, the boxes pop in one after another, the cart slides in */
@@ -518,17 +511,8 @@ div:has(> table) {
   from { opacity: 1; transform: none; }
   to { opacity: 0; transform: translateY(-14px); }
 }
-/* coming back out of a table: the floor starts cream and clears as the camera flies back */
-.table-leave-fade {
-  background: #fbf7ee;
-  animation: tableLeaveFade 0.7s ease-out forwards;
-}
-@keyframes tableLeaveFade {
-  from { opacity: 1; }
-  to { opacity: 0; }
-}
 @media (prefers-reduced-motion: reduce) {
-  .menu-drop, .menu-pop, .menu-rise, .menu-slide-in, .menu-pop-out, .menu-slide-out, .menu-drop-out, .table-leave-fade { animation-duration: 0.01s; animation-delay: 0s !important; }
+  .menu-drop, .menu-pop, .menu-rise, .menu-slide-in, .menu-pop-out, .menu-slide-out, .menu-drop-out { animation-duration: 0.01s; animation-delay: 0s !important; }
 }
 
 /* 2D seat map: a table where a customer is ordering by QR right now */
