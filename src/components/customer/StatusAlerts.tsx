@@ -29,7 +29,7 @@ export const StatusBanner: React.FC = () => {
             initial={{ opacity: 0, y: -60 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -60 }}
-            className="pointer-events-auto flex w-full items-center gap-3 rounded-2xl bg-[#14231c] p-3 text-left text-white shadow-[0_18px_40px_-12px_rgba(0,0,0,0.7)]"
+            className="pointer-events-auto flex w-full items-center gap-3 rounded-2xl bg-night-247 p-3 text-left text-white shadow-[0_18px_40px_-12px_rgba(0,0,0,0.7)]"
           >
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[#14231c]" style={{ background: stage.color }}>
               {stage.icon}

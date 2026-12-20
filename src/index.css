@@ -612,11 +612,15 @@ html:is([lang='gu'], [lang='hi']) .truncate {
   line-height: 1.5;
 }
 
-/* Language pop-up: three café windows, the chosen one has its light on */
+/* Language pop-up: three café windows, the chosen one has its light on.
+   Its colours follow the customer theme; staff screens have none and keep the Default. */
 .lang-veil {
   animation: lang-fade 0.2s ease-out both;
 }
 .lang-box {
+  background:
+    radial-gradient(120% 70% at 100% 0%, rgba(var(--kc-light, 230, 189, 94), 0.2), transparent 55%),
+    linear-gradient(160deg, var(--color-night-291) 0%, var(--color-night-247) 45%, var(--color-night-196) 100%);
   box-shadow: 0 40px 80px -20px rgba(0, 0, 0, 0.8);
   animation: lang-rise 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
 }
@@ -628,23 +632,23 @@ html:is([lang='gu'], [lang='hi']) .truncate {
   padding-top: 30px;
   border-radius: 50% 50% 20px 20px / 34% 34% 20px 20px;
   background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.03));
-  box-shadow: inset 0 0 0 1.5px rgba(230, 189, 94, 0.35);
-  color: #f8efd9;
+  box-shadow: inset 0 0 0 1.5px rgba(var(--kc-light, 230, 189, 94), 0.35);
+  color: var(--color-paper-953);
   cursor: pointer;
   outline: none;
   transition: background 0.2s, box-shadow 0.2s, color 0.2s;
   animation: lang-rise 0.4s ease-out both;
 }
 .lang-window:hover {
-  box-shadow: inset 0 0 0 2px rgba(230, 189, 94, 0.8);
+  box-shadow: inset 0 0 0 2px rgba(var(--kc-light, 230, 189, 94), 0.8);
 }
 .lang-window:focus-visible {
-  box-shadow: 0 0 0 3px #14231c, 0 0 0 5px #f4d58d;
+  box-shadow: 0 0 0 3px var(--color-night-247), 0 0 0 5px var(--color-glow-883);
 }
 .lang-window.is-on {
-  background: radial-gradient(circle at 50% 30%, #fff6dc, #f4d58d 55%, #d4a441);
-  box-shadow: 0 0 0 2px #f4d58d, 0 0 38px rgba(244, 213, 141, 0.45);
-  color: #14231c;
+  background: radial-gradient(circle at 50% 30%, var(--color-glow-967), var(--color-glow-883) 55%, var(--color-glow-745));
+  box-shadow: 0 0 0 2px var(--color-glow-883), 0 0 38px rgba(var(--kc-light, 230, 189, 94), 0.45);
+  color: var(--color-night-247);
 }
 .lang-letter {
   height: 60px;
@@ -668,8 +672,8 @@ html:is([lang='gu'], [lang='hi']) .truncate {
   background: rgba(0, 0, 0, 0.28);
 }
 .lang-window.is-on .lang-sill {
-  background: #14231c;
-  color: #f4d58d;
+  background: var(--color-night-247);
+  color: var(--color-glow-883);
 }
 .lang-sill b,
 .lang-sill small {
@@ -694,9 +698,9 @@ html:is([lang='gu'], [lang='hi']) .truncate {
   height: 26px;
   margin-left: -13px;
   border-radius: 50%;
-  background: #14231c;
-  box-shadow: 0 0 0 2px #f4d58d;
-  color: #f4d58d;
+  background: var(--color-night-247);
+  box-shadow: 0 0 0 2px var(--color-glow-883);
+  color: var(--color-glow-883);
 }
 @keyframes lang-fade {
   from { opacity: 0; }

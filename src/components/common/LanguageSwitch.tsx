@@ -76,24 +76,24 @@ const LanguagePopup: React.FC<{ lang: Lang; onClose: () => void }> = ({ lang, on
         e.stopPropagation();
         if (e.target === e.currentTarget) onClose();
       }}
-      className="lang-veil fixed inset-0 z-[300] flex items-center justify-center bg-[#050d0a]/75 p-4 backdrop-blur-sm"
+      className="lang-veil fixed inset-0 z-[300] flex items-center justify-center bg-night-159/75 p-4 backdrop-blur-sm"
     >
       <div
         ref={box}
         role="dialog"
         aria-modal="true"
         aria-label="Language · ભાષા · भाषा"
-        className="lang-box kridha-night relative w-full max-w-[460px] overflow-hidden rounded-[32px] px-4 pb-6 pt-7 text-center ring-1 ring-[#e6bd5e]/40 sm:px-7 sm:pb-7"
+        className="lang-box relative w-full max-w-[460px] overflow-hidden rounded-[32px] px-4 pb-6 pt-7 text-center ring-1 ring-glow-791/40 sm:px-7 sm:pb-7"
       >
         <button
           type="button"
           onClick={onClose}
           aria-label="Close"
-          className="absolute right-4 top-4 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-white/10 text-paper-953 hover:bg-white/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#e6bd5e]"
+          className="absolute right-4 top-4 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-white/10 text-paper-953 hover:bg-white/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-glow-791"
         >
           <X className="h-4 w-4" />
         </button>
-        <img src="/logo-round.png" alt="" className="mx-auto h-14 w-14 rounded-full ring-2 ring-[#e6bd5e]/70" />
+        <img src="/logo-round.png" alt="" className="mx-auto h-14 w-14 rounded-full ring-2 ring-glow-791/70" />
         <h2 className="mt-3 font-display text-2xl font-bold text-glow-883">Choose your language</h2>
         <p className="mt-1 text-sm font-medium text-paper-953/75">ભાષા પસંદ કરો · भाषा चुनें</p>
 

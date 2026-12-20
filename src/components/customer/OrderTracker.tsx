@@ -51,7 +51,7 @@ export const OrderTracker: React.FC<{ stage: BoardStage; className?: string }> =
           initial={{ scale: 0.5, rotate: -25 }}
           animate={{ scale: 1, rotate: 0 }}
           transition={{ type: 'spring', stiffness: 300, damping: 14 }}
-          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#14231c]"
+          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-night-247"
           style={{ color: now.color }}
         >
           {now.icon}
@@ -65,7 +65,7 @@ export const OrderTracker: React.FC<{ stage: BoardStage; className?: string }> =
         {/* the line behind the circles, filled up to where the order is */}
         <li aria-hidden className="absolute left-[12.5%] right-[12.5%] top-[13px] h-1.5 overflow-hidden rounded-full bg-white">
           <motion.span
-            className="block h-full rounded-full bg-[#14231c]"
+            className="block h-full rounded-full bg-night-247"
             initial={{ width: 0 }}
             animate={{ width: `${(at / (STAGES.length - 1)) * 100}%` }}
             transition={{ duration: 0.8, ease: 'easeOut' }}
@@ -119,7 +119,7 @@ export const LiveOrderBar: React.FC<{ order: CustomerOrder; stage: BoardStage; m
       className="mx-4 mt-3 flex items-center gap-3 rounded-2xl p-2.5 text-left text-[#14231c] shadow-[0_12px_24px_-16px_rgba(16,32,26,0.7)] transition-colors duration-500"
       style={{ background: now.tint }}
     >
-      <span className="flex h-12 min-w-12 shrink-0 flex-col items-center justify-center rounded-xl bg-[#14231c] px-2">
+      <span className="flex h-12 min-w-12 shrink-0 flex-col items-center justify-center rounded-xl bg-night-247 px-2">
         <span className="text-[10px] font-bold leading-3 text-paper-953">Token</span>
         <span className="text-xl font-black leading-6 text-[#ffd34d]">{order.tokenNumber ?? '…'}</span>
       </span>

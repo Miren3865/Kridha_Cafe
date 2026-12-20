@@ -125,7 +125,7 @@ export const PayScreen: React.FC<Props> = ({ settings, amount, orderId, tableNam
             type="button"
             onClick={startGooglePay}
             disabled={paying}
-            className="c3d-key [--c3d-edge:#0a1511] w-full py-4 rounded-2xl bg-night-247 text-glow-883 text-sm font-extrabold tracking-wide flex items-center justify-center gap-2 disabled:opacity-60"
+            className="c3d-key [--c3d-edge:var(--color-night-180)] w-full py-4 rounded-2xl bg-night-247 text-glow-883 text-sm font-extrabold tracking-wide flex items-center justify-center gap-2 disabled:opacity-60"
           >
             <Smartphone className="w-5 h-5" />
             <span>Pay with Google Pay</span>
