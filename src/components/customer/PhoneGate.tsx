@@ -41,7 +41,7 @@ const DoorLeaf: React.FC<{ from: number; to: number; hinge: 'left' | 'right'; de
         backgroundPosition: `${(from / (100 - width)) * 100}% ${(DOORWAY.top / (100 - DOORWAY.height)) * 100}%`,
       }}
       initial={{ rotateY: 0 }}
-      animate={{ rotateY: hinge === 'left' ? 82 : -82 }}
+      animate={{ rotateY: hinge === 'left' ? 90 : -90 }} // fully open: seen edge-on, so nothing of it is left at the sides
       transition={{ duration: 0.85, delay, ease: [0.4, 0, 0.3, 1] }}
     />
   );

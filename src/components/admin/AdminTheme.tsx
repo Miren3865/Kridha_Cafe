@@ -30,7 +30,7 @@ const PhonePreview: React.FC<{ theme: CustomerTheme }> = ({ theme }) => (
     </div>
     <div className="space-y-4 px-4 pb-5">
       <div>
-        <FestiveGreeting theme={theme} className="text-sm" />
+        <FestiveGreeting theme={theme} className="pt-3 text-sm" />
         <p className="text-2xl font-semibold text-glow-924" style={SERIF}>Welcome!</p>
         <p className="text-xs text-night-855">What are you craving today?</p>
       </div>

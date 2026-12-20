@@ -7,10 +7,17 @@ import { Stepper } from './MenuParts';
 import { CAFE_FRONT } from './PhoneGate';
 import { FestiveGreeting, FestiveScene, FestiveSky } from './Festive';
 import { Stage3D } from './Stage3D';
-import { categoryView } from './three/views';
+import { ProductKind, categoryView } from './three/views';
 import { DISPLAY_FONT, TableChip, rupees } from './ui';
 
 const still = (category?: string) => `/images/icons/${categoryView(category)}.webp`;
+
+/** The empty part under the product in its picture (share of the height), so that each one stands on the shelf. */
+const UNDER: Partial<Record<ProductKind, number>> = { brownie: 0.149, farali: 0.173, gelato: 0.125, salad: 0.173, softy: 0.125, sweet: 0.161 };
+const SHELF_SCALE = 1.35;
+const onShelf = (category: string): React.CSSProperties => ({
+  transform: `translateY(${(UNDER[categoryView(category)] ?? 0.098) * SHELF_SCALE * 100}%) scale(${SHELF_SCALE})`,
+});
 
 interface Props {
   tableName: string;
@@ -69,7 +76,7 @@ export const CafeHome: React.FC<Props> = ({
         </div>
       </header>
 
-      <FestiveGreeting className="px-5 pb-0.5 text-base" />
+      <FestiveGreeting className="px-5 pt-5 pb-1 text-base" />
       <div className="flex items-end justify-between gap-4 px-5">
         <div className="min-w-0">
           <h1 className="text-3xl font-semibold leading-tight text-glow-924 truncate" style={DISPLAY_FONT}>
@@ -163,7 +170,7 @@ export const CafeHome: React.FC<Props> = ({
               <div className="grid grid-cols-3 gap-2">
                 {shelf.map((c) => (
                   <button key={c} onClick={() => onCategory(c)} aria-label={c} className="cafe-product flex h-28 items-end justify-center">
-                    <img src={still(c)} alt="" loading="lazy" decoding="async" className="h-full w-full object-contain object-bottom origin-bottom scale-[1.35] translate-y-[14%]" />
+                    <img src={still(c)} alt="" width={320} height={248} loading="lazy" decoding="async" style={onShelf(c)} className="h-auto w-auto max-h-full max-w-full origin-bottom" />
                   </button>
                 ))}
               </div>
@@ -180,7 +187,8 @@ export const CafeHome: React.FC<Props> = ({
         </section>
       )}
 
-      <div className="px-5 pt-9 pb-32">
+      {/* room for the cart bar only when there is one */}
+      <div className={`px-5 pt-9 ${Object.keys(cart).some((id) => cart[id] > 0) ? 'pb-32' : 'pb-10'}`}>
         <button onClick={onMenu} className="cafe-step-go flex w-full items-center justify-center gap-2 rounded-lg py-4 text-lg font-extrabold text-night-227">
           <span>See full menu</span> <ArrowRight className="w-5 h-5" />
         </button>
