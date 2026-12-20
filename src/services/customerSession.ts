@@ -81,6 +81,16 @@ export const startSession = async (phone: string, name: string): Promise<Custome
   return session;
 };
 
+/** Starts a visit with the name and number given last time; null when this phone has none. Throws without an answer in 8 seconds. */
+export const startKnownSession = (): Promise<CustomerSession> | null => {
+  const { name, phone } = loadLastVisit();
+  if (!isValidName(name) || !PHONE_PATTERN.test(phone)) return null;
+  return Promise.race([
+    startSession(phone, name),
+    new Promise<never>((_, fail) => setTimeout(() => fail(new Error('No answer')), 8000)),
+  ]);
+};
+
 export const clearSession = () => write(SESSION_KEY, null);
 
 /** The last stage told to the customer, by order id (written by OrderTracker.tsx). */

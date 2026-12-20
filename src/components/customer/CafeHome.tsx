@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
-import { ArrowRight, ClipboardList } from 'lucide-react';
+import { ArrowRight, ClipboardList, QrCode, UserPen } from 'lucide-react';
 import { MenuItem } from '../../types';
 import { LanguageSwitch } from '../common/LanguageSwitch';
 import { Stepper } from './MenuParts';
@@ -37,6 +37,9 @@ interface Props {
   onCategory: (category: string) => void;
   onMenu: () => void;
   onOrders: () => void;
+  /** In the installed app, which does not ask for the name and number at every visit. */
+  onScan?: () => void;
+  onChangeNumber?: () => void;
 }
 
 /**
@@ -44,7 +47,7 @@ interface Props {
  * on a lit shelf. The full menu opens from here.
  */
 export const CafeHome: React.FC<Props> = ({
-  tableName, name, loved, fromSales, categories, ready, loadError, cart, orders, live, onChange, onCategory, onMenu, onOrders,
+  tableName, name, loved, fromSales, categories, ready, loadError, cart, orders, live, onChange, onCategory, onMenu, onOrders, onScan, onChangeNumber,
 }) => {
   const [picked, setPicked] = useState('');
   const at = Math.max(0, loved.findIndex((i) => i.id === picked));
@@ -91,6 +94,17 @@ export const CafeHome: React.FC<Props> = ({
           </button>
         )}
       </div>
+
+      {onScan && onChangeNumber && (
+        <div className="mt-3 flex flex-wrap gap-2 px-5 text-xs font-bold text-night-855">
+          <button onClick={onScan} className="flex items-center gap-1.5 rounded-lg bg-white/10 px-3 py-2.5">
+            <QrCode className="h-4 w-4 text-glow-881" /> <span>Scan another table</span>
+          </button>
+          <button onClick={onChangeNumber} className="flex items-center gap-1.5 rounded-lg bg-white/10 px-3 py-2.5">
+            <UserPen className="h-4 w-4 text-glow-881" /> <span>Change number</span>
+          </button>
+        </div>
+      )}
 
       {live && <div className="mt-2 flex flex-col px-1">{live}</div>}
 

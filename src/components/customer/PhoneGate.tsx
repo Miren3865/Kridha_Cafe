@@ -180,7 +180,7 @@ export const PhoneGate: React.FC<{
         <h1 className="text-center text-[2rem] leading-tight font-semibold text-glow-924" style={DISPLAY_FONT}>
           {greeting()}
         </h1>
-        <p className="mt-1 mb-5 text-center text-sm text-night-855">Tell us your name and mobile number to come in.</p>
+        <p className="mt-1 mb-5 text-center text-sm text-night-855">{onScan ? 'Tell us your name and mobile number, only this once.' : 'Tell us your name and mobile number to come in.'}</p>
 
         <div className="space-y-4">
           <Step htmlFor="name" width="88%" lit={nameOk} wrong={error?.field === 'name'}>

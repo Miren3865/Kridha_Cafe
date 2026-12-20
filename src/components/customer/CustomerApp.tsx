@@ -20,7 +20,7 @@ import {
   cleanNote,
 } from '../../services/customerOrders';
 import { MENU_CATEGORIES, MenuItem, Table } from '../../types';
-import { CustomerSession, FOLLOW_MS, HISTORY_MS, PastOrder, hasOpenOrder, isRecent, addToHistory, clearSession, removeFromHistory, loadHistory, loadSession, loadVisitTable, onVisitChanged, saveVisitTable } from '../../services/customerSession';
+import { CustomerSession, FOLLOW_MS, HISTORY_MS, PastOrder, hasOpenOrder, isRecent, addToHistory, clearSession, removeFromHistory, loadHistory, loadSession, loadVisitTable, onVisitChanged, saveVisitTable, startKnownSession, startSession } from '../../services/customerSession';
 import { loadVisits } from '../../services/customerHistory';
 import { startPresence } from '../../services/tablePresence';
 import { useOrderPush } from '../../services/orderPush';
@@ -79,7 +79,7 @@ const saveCart = (code: string, saved: SavedCart) => {
 };
 
 /** The installed app, opened again after this long, asks to scan: the customer may sit at another table now. */
-const NEW_VISIT_MS = 60 * 60 * 1000;
+const NEW_VISIT_MS = 15 * 60 * 1000;
 /** Back after this long: look whether the website was updated meanwhile. */
 const UPDATE_LOOK_MS = 10 * 60 * 1000;
 
@@ -170,7 +170,7 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code: linkCode }) => {
         return;
       }
       const away = leftAt ? Date.now() - leftAt : 0;
-      if (isInstalledApp() && away > NEW_VISIT_MS && !hasOpenOrder()) openTable('');
+      if (isInstalledApp() && away > NEW_VISIT_MS && !busyScreen.current && !hasOpenOrder()) openTable('');
       if (away > UPDATE_LOOK_MS && !busyScreen.current && !playingRef.current) void loadIfUpdated();
     };
     // a part of the page that is gone after an update
@@ -214,6 +214,28 @@ const CustomerScreens: React.FC<{
 }> = ({ code, visit, busyRef, playingRef, onPlay, onScan }) => {
   const { session, setSession, history, setHistory, readSaved, myOrders, onTheWay } = visit;
   const [showOrders, setShowOrders] = useState(false);
+  // undefined while the code is being checked, null if it is not a valid table code
+  const [table, setTable] = useState<Table | null | undefined>(undefined);
+  /** The installed app asks for the name and number once; after that a scanned table opens the home page at once. */
+  const inApp = isInstalledApp();
+  /** The name page is shown: nothing is known yet, it could not be used, or the customer wants another number. */
+  const [askName, setAskName] = useState(!inApp);
+  useEffect(() => {
+    if (!table || session || askName) return;
+    const start = startKnownSession();
+    if (!start) return setAskName(true);
+    let gone = false;
+    start.then(
+      (next) => !gone && setSession(next),
+      (err) => {
+        console.error(err);
+        if (!gone) setAskName(true);
+      }
+    );
+    return () => {
+      gone = true;
+    };
+  }, [table, session, askName]);
   /** A visit starts on the café's home page; the menu opens from there. */
   const [atHome, setAtHome] = useState(true);
   /** The phone's Back button goes from the menu, My orders and the cart to the home page, not out of the website. */
@@ -246,8 +268,6 @@ const CustomerScreens: React.FC<{
   }, []);
   /** Ids of the items that sell most, best first (worked out by the admin's screen). */
   const [lovedIds, setLovedIds] = useState<string[]>([]);
-  // undefined while the code is being checked, null if it is not a valid table code
-  const [table, setTable] = useState<Table | null | undefined>(undefined);
 
   const [menu, setMenu] = useState<MenuItem[] | null>(null);
   const [loadError, setLoadError] = useState(false);
@@ -396,7 +416,7 @@ const CustomerScreens: React.FC<{
     };
   }, [sending, requestId, busyRef]);
   useEffect(() => {
-    if (!session || busyOrdering) return;
+    if (!session || busyOrdering || inApp) return; // the app renews it with the next order
     const check = () => {
       if (Date.now() >= session.expiresAt) endSession();
     };
@@ -406,7 +426,7 @@ const CustomerScreens: React.FC<{
       clearTimeout(timer);
       document.removeEventListener('visibilitychange', check);
     };
-  }, [session, busyOrdering]);
+  }, [session, busyOrdering, inApp]);
 
   const items = useMemo(() => (menu ?? []).filter((i) => i.available && i.price > 0), [menu]);
 
@@ -469,7 +489,7 @@ const CustomerScreens: React.FC<{
 
   const placeOrder = async () => {
     if (!table || !session || !service || lines.length === 0 || sending) return;
-    if (Date.now() >= session.expiresAt) {
+    if (!inApp && Date.now() >= session.expiresAt) {
       endSession();
       return;
     }
@@ -480,10 +500,16 @@ const CustomerScreens: React.FC<{
     setSending(true);
     setSendError('');
     try {
+      let visitId = session.id;
+      if (Date.now() >= session.expiresAt) {
+        const next = await startSession(session.phone, session.name ?? '');
+        setSession(next);
+        visitId = next.id;
+      }
       const request = {
         tableId: table.id,
         code,
-        sessionId: session.id,
+        sessionId: visitId,
         phone: session.phone,
         items: lines.map((i) => {
           const note = cleanNote(itemNotes[i.id]);
@@ -584,7 +610,7 @@ const CustomerScreens: React.FC<{
   const centered = (children: React.ReactNode) =>
     page(<div className="flex-1 flex flex-col items-center justify-center text-center px-8 gap-3">{children}</div>);
 
-  if (table === undefined) {
+  if (table === undefined || (table && !session && !askName)) {
     return centered(
       <motion.div animate={{ scale: [1, 1.06, 1], opacity: [0.7, 1, 0.7] }} transition={{ duration: 1.6, repeat: Infinity }}>
         <LogoBadge className="w-28 h-28" />
@@ -609,7 +635,7 @@ const CustomerScreens: React.FC<{
   }
 
   if (!session) {
-    return screen('phone', <PhoneGate tableName={table.name} onStart={setSession} onScan={isInstalledApp() ? onScan : undefined} />);
+    return screen('phone', <PhoneGate tableName={table.name} onStart={setSession} onScan={inApp ? onScan : undefined} />);
   }
 
   if (showOrders) {
@@ -713,6 +739,16 @@ const CustomerScreens: React.FC<{
           cart={cart}
           orders={myOrders.length}
           live={liveBar}
+          onScan={inApp ? onScan : undefined}
+          onChangeNumber={
+            inApp
+              ? () => {
+                  clearSession();
+                  setAskName(true);
+                  setSession(null);
+                }
+              : undefined
+          }
           onChange={changeItem}
           onCategory={(c) => {
             setSearch('');

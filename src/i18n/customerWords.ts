@@ -15,11 +15,11 @@ Good evening | શુભ સાંજ | शुभ संध्या
 No internet. Please connect and try again. | ઇન્ટરનેટ નથી. કનેક્ટ કરીને ફરી પ્રયાસ કરો. | इंटरनेट नहीं है। कनेक्ट करके फिर कोशिश करें।
 Order could not be sent. Please order at the counter. | ઓર્ડર મોકલી શકાયો નથી. કૃપા કરી કાઉન્ટર પર ઓર્ડર આપો. | ऑर्डर भेजा नहीं जा सका। कृपया काउंटर पर ऑर्डर दें।
 Order with the Kridha app | Kridha એપથી ઓર્ડર કરો | Kridha ऐप से ऑर्डर करें
-Next time, open it and scan your table. It takes almost no space. | આવતી વખતે એપ ખોલો અને ટેબલ સ્કેન કરો. તે ફોનમાં ખૂબ ઓછી જગ્યા લે છે. | अगली बार ऐप खोलें और टेबल स्कैन करें। यह फ़ोन में बहुत कम जगह लेता है।
+Give your name and number just once. After that, scan your table in the app and the menu opens right away. | નામ અને નંબર ફક્ત એક જ વાર આપો. પછી એપમાં ટેબલ સ્કેન કરો એટલે સીધું મેનુ ખૂલશે. | नाम और नंबर सिर्फ़ एक बार दें। उसके बाद ऐप में टेबल स्कैन करते ही सीधे मेनू खुलेगा।
 Download app | એપ ડાઉનલોડ કરો | ऐप डाउनलोड करें
 Continue to order here | અહીં જ ઓર્ડર કરો | यहीं ऑर्डर करें
 The app is being added | એપ ઉમેરાઈ રહી છે | ऐप जोड़ा जा रहा है
-Open Kridha from your home screen, then scan the QR code on your table. | હોમ સ્ક્રીન પરથી Kridha ખોલો, પછી ટેબલ પરનો QR કોડ સ્કેન કરો. | होम स्क्रीन से Kridha खोलें, फिर टेबल का QR कोड स्कैन करें।
+Open Kridha from your home screen, then scan the QR code on your table. Your name and number are asked only the first time. | હોમ સ્ક્રીન પરથી Kridha ખોલો, પછી ટેબલ પરનો QR કોડ સ્કેન કરો. નામ અને નંબર ફક્ત પહેલી વાર પૂછાશે. | होम स्क्रीन से Kridha खोलें, फिर टेबल का QR कोड स्कैन करें। नाम और नंबर सिर्फ़ पहली बार पूछे जाएंगे।
 Tap the Share button of your browser | બ્રાઉઝરનું Share બટન દબાવો | ब्राउज़र का Share बटन दबाएं
 Choose "Add to Home Screen" | "Add to Home Screen" પસંદ કરો | "Add to Home Screen" चुनें
 Tap "Add" | "Add" દબાવો | "Add" दबाएं
@@ -169,7 +169,9 @@ Please enter your name. | કૃપા કરી તમારું નામ �
 Please enter a valid 10 digit mobile number. | કૃપા કરી સાચો 10 આંકડાનો મોબાઇલ નંબર લખો. | कृपया सही 10 अंकों का मोबाइल नंबर लिखें।
 Could not continue. Please order at the counter. | આગળ વધી શકાયું નથી. કૃપા કરી કાઉન્ટર પર ઓર્ડર આપો. | आगे नहीं बढ़ सके। कृपया काउंटर पर ऑर्डर दें।
 SHAKES · COFFEE · SNACKS | શેક · કોફી · નાસ્તો | शेक · कॉफी · स्नैक्स
-Tell us your name and mobile number to open the menu and track your order. | મેનુ ખોલવા અને ઓર્ડર જોવા માટે તમારું નામ અને મોબાઇલ નંબર લખો. | मेन्यू खोलने और ऑर्डर देखने के लिए अपना नाम और मोबाइल नंबर लिखें।
+Tell us your name and mobile number to come in. | અંદર આવવા માટે તમારું નામ અને મોબાઇલ નંબર લખો. | अंदर आने के लिए अपना नाम और मोबाइल नंबर लिखें।
+Tell us your name and mobile number, only this once. | તમારું નામ અને મોબાઇલ નંબર લખો, ફક્ત આ એક જ વાર. | अपना नाम और मोबाइल नंबर लिखें, सिर्फ़ इस एक बार।
+Change number | નંબર બદલો | नंबर बदलें
 Your name | તમારું નામ | आपका नाम
 Mobile number | મોબાઇલ નંબર | मोबाइल नंबर
 Opening menu… | મેનુ ખૂલે છે… | मेन्यू खुल रहा है…

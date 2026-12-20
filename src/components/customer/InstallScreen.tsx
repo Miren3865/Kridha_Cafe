@@ -55,12 +55,12 @@ export const InstallScreen: React.FC<{ onContinue: () => void }> = ({ onContinue
           {done ? (
             <div role="status" className="space-y-2">
               <h1 className="text-3xl font-semibold leading-tight text-glow-924" style={DISPLAY_FONT}>The app is being added</h1>
-              <p className="text-sm text-night-855">Open Kridha from your home screen, then scan the QR code on your table.</p>
+              <p className="text-sm text-night-855">Open Kridha from your home screen, then scan the QR code on your table. Your name and number are asked only the first time.</p>
             </div>
           ) : (
             <div className="space-y-2">
               <h1 className="text-3xl font-semibold leading-tight text-glow-924" style={DISPLAY_FONT}>Order with the Kridha app</h1>
-              <p className="text-sm text-night-855">Next time, open it and scan your table. It takes almost no space.</p>
+              <p className="text-sm text-night-855">Give your name and number just once. After that, scan your table in the app and the menu opens right away.</p>
             </div>
           )}
 
