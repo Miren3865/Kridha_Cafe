@@ -3,14 +3,18 @@
  * Phones only allow sound after a tap, which is exactly when these play.
  */
 
+import { isIPhone } from '../../services/customerPwa';
+
 let ctx: AudioContext | null = null;
 
 const audio = () => {
   try {
     const Ctor = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!Ctor) return null;
+    if (ctx?.state === 'closed') ctx = null;
     ctx ??= new Ctor();
-    if (ctx.state === 'suspended') void ctx.resume();
+    // 'suspended', or 'interrupted' on an iPhone after a call or another app
+    if (ctx.state !== 'running') ctx.resume().catch(() => {});
     return ctx;
   } catch {
     return null;
@@ -62,6 +66,15 @@ export const playSuccess = () => {
   buzz([20, 60, 30]);
 };
 
+/** True once sound can be heard. Phones hold it back until a tap (the installed Android app does not). */
+export const soundRuns = async (): Promise<boolean> => {
+  const ac = audio();
+  if (!ac) return false;
+  if (ac.state !== 'running')
+    await Promise.race([ac.resume().catch(() => {}), new Promise((resolve) => setTimeout(resolve, 600))]);
+  return (ac.state as AudioContextState) === 'running';
+};
+
 let playing: AudioBufferSourceNode | null = null;
 /** Plays a sound file, cutting off the one before it. False if it could not be played. */
 export const playFile = async (url: string): Promise<boolean> => {
@@ -72,7 +85,7 @@ export const playFile = async (url: string): Promise<boolean> => {
     if (!res.ok) return false;
     const data = await res.arrayBuffer();
     const sound = await new Promise<AudioBuffer>((done, fail) => void ac.decodeAudioData(data, done, fail));
-    if (ac.state !== 'running') return false;
+    if (!(await soundRuns())) return false;
     playing?.stop();
     playing = ac.createBufferSource();
     playing.buffer = sound;
@@ -84,5 +97,20 @@ export const playFile = async (url: string): Promise<boolean> => {
   }
 };
 
+/** An iPhone can leave the sound dead after the app was in the background, though it says it is running. */
+let stale = false;
+if (typeof document !== 'undefined')
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stale = isIPhone();
+    else if (ctx) audio();
+  });
+
 /** Call from a tap: sound may then also play later, by itself. */
-export const wakeSound = () => void audio();
+export const wakeSound = () => {
+  if (stale && ctx) {
+    ctx.close().catch(() => {});
+    ctx = null;
+  }
+  stale = false;
+  audio();
+};

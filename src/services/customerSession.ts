@@ -83,8 +83,22 @@ export const startSession = async (phone: string, name: string): Promise<Custome
 
 export const clearSession = () => write(SESSION_KEY, null);
 
-/** The table of the visit still going on, so the app opens on it again without a new scan. '' when there is none. */
-export const loadVisitTable = (): string => (loadSession() && read<string>(TABLE_KEY)) || '';
+/** The last stage told to the customer, by order id (written by OrderTracker.tsx). */
+export const TOLD_KEY = 'kridha_order_stages';
+/** Orders from this long ago are no longer followed on the menu. */
+export const FOLLOW_MS = 3 * 60 * 60 * 1000;
+/** An order placed from this phone that is not complete yet, as far as this phone knows. */
+export const hasOpenOrder = (): boolean => {
+  const told = read<Record<string, string | null>>(TOLD_KEY) ?? {};
+  return loadHistory().some((o) => {
+    const age = Date.now() - o.placedAt;
+    // no stage yet: just sent, or never placed
+    return told[o.id] ? told[o.id] !== 'completed' && age < FOLLOW_MS : age < SESSION_MS;
+  });
+};
+
+/** The table of the visit or order still going on, so the app opens on it again without a new scan. '' when there is none. */
+export const loadVisitTable = (): string => ((loadSession() || hasOpenOrder()) && read<string>(TABLE_KEY)) || '';
 export const saveVisitTable = (code: string) => write(TABLE_KEY, code || null);
 
 /** Tells when the app or a website tab on this phone changed the visit or its orders. They share one storage (not on iPhone). */

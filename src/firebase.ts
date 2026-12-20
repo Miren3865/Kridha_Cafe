@@ -1,6 +1,6 @@
 import { initializeApp } from "firebase/app";
 import { getAuth } from "firebase/auth";
-import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager } from "firebase/firestore";
+import { initializeFirestore, memoryLocalCache, persistentLocalCache, persistentMultipleTabManager } from "firebase/firestore";
 
 // Your web app's Firebase configuration
 const firebaseConfig = {
@@ -16,9 +16,16 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
 
+// The installed customer app keeps its own data. It shares the phone's storage with the website's tab in the
+// browser, and a tab the phone has put to sleep could hold up the app's order status.
+const query = new URLSearchParams(window.location.search);
+const isCustomerApp =
+  (import.meta.env.VITE_CUSTOMER_ONLY === 'true' || ['t', 'table', 'app'].some((name) => query.has(name))) &&
+  window.matchMedia('(display-mode: standalone)').matches;
+
 // Enable offline persistence to drastically reduce Firestore reads
 export const db = initializeFirestore(app, {
-  localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() })
+  localCache: isCustomerApp ? memoryLocalCache() : persistentLocalCache({ tabManager: persistentMultipleTabManager() })
 });
 
 // Secondary app for creating users without logging out the current admin

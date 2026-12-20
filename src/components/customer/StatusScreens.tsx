@@ -1,17 +1,16 @@
 /** What the customer sees after sending an order: placed, not placed, or still sending. */
-import React, { Suspense, lazy, useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import { motion } from 'motion/react';
-import { ClipboardList, Gamepad2, Plus, XCircle } from 'lucide-react';
+import { ClipboardList, Plus, XCircle } from 'lucide-react';
 import { ActionButton, DISPLAY_FONT } from './ui';
 import { BoardStage } from '../../utils/boardStages';
 import { OrderTracker } from './OrderTracker';
 import { Stage3D } from './Stage3D';
 import { playSuccess } from './sounds';
 import { NotifyButton } from './StatusAlerts';
+import { GamesCard } from './Games';
 import { DownloadBillButton } from './DownloadBillButton';
 import { BillPdfInput } from './billPdf';
-
-const Games = lazy(() => import('./Games'));
 
 const Actions: React.FC<{ onMore: () => void; onOrders: () => void }> = ({ onMore, onOrders }) => (
   <div className="w-full grid grid-cols-2 gap-3 mt-2">
@@ -85,10 +84,11 @@ export const OrderPlacedScreen: React.FC<{
   stage: BoardStage | null;
   onMore: () => void;
   onOrders: () => void;
+  /** Opens the games; missing once the order is complete. */
+  onPlay?: () => void;
   /** The order as this phone remembers it, for the PDF bill. */
   bill?: BillPdfInput;
-}> = ({ tableName, paid, tokenNumber, orderNumber, stage, onMore, onOrders, bill }) => {
-  const [playing, setPlaying] = useState(false);
+}> = ({ tableName, paid, tokenNumber, orderNumber, stage, onMore, onOrders, onPlay, bill }) => {
   // the chime plays with the tick animation
   useEffect(() => {
     const timer = setTimeout(playSuccess, 250);
@@ -136,24 +136,7 @@ export const OrderPlacedScreen: React.FC<{
 
     <motion.div {...fadeUp(0.85)} className="w-full space-y-3">
       {stage !== 'completed' && <NotifyButton />}
-      <button
-        type="button"
-        onClick={() => setPlaying(true)}
-        className="flex w-full items-center gap-3 rounded-2xl bg-night-247 p-3.5 text-left text-white active:scale-[0.98]"
-      >
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-glow-881 text-night-227">
-          <Gamepad2 className="h-6 w-6" />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-sm font-extrabold text-glow-881">Play while you wait</span>
-          <span className="block text-xs font-semibold text-night-855">4 quick games</span>
-        </span>
-      </button>
-      {playing && (
-        <Suspense fallback={null}>
-          <Games stage={stage} token={tokenNumber} onClose={() => setPlaying(false)} />
-        </Suspense>
-      )}
+      {onPlay && <GamesCard onPlay={onPlay} />}
       {bill && orderNumber && <DownloadBillButton {...bill} />}
       <Actions onMore={onMore} onOrders={onOrders} />
     </motion.div>

@@ -6,6 +6,7 @@ import { Check, ChevronRight } from 'lucide-react';
 import { db } from '../../firebase';
 import { useLang } from '../../i18n';
 import { CUSTOMER_ORDERS, CustomerOrder } from '../../services/customerOrders';
+import { TOLD_KEY } from '../../services/customerSession';
 import { BoardStage, STAGES, Stage } from '../../utils/boardStages';
 import { announceStage } from './orderVoice';
 import { DISPLAY_FONT } from './ui';
@@ -137,8 +138,7 @@ export const LiveOrderBar: React.FC<{ order: CustomerOrder; stage: BoardStage; m
   );
 };
 
-/** The last stage told to the customer, by order id: kept on the phone, as paying in a UPI app can reload the page. */
-const TOLD_KEY = 'kridha_order_stages';
+/** The last stage told to the customer, by order id: kept on the phone (TOLD_KEY), as paying in a UPI app can reload the page. */
 type Told = Record<string, BoardStage | null>;
 const loadTold = (): Told => {
   try {

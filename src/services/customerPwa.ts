@@ -58,6 +58,18 @@ export const startCustomerPwa = () => {
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('/order-sw.js').catch(console.error);
 };
 
+/** An installed app can stay open for days: after an update of the website it loads the new one. */
+export const loadIfUpdated = async () => {
+  try {
+    const page = await (await fetch('/', { cache: 'no-store' })).text();
+    const newest = /\/assets\/index-(?!legacy)[\w-]+\.js/.exec(page)?.[0];
+    const running = [...document.scripts].some((s) => /\/assets\/index-/.test(s.src));
+    if (newest && running && ![...document.scripts].some((s) => s.src.endsWith(newest))) window.location.reload();
+  } catch {
+    // no internet: next time
+  }
+};
+
 /** True inside the installed app, false in a browser tab. */
 export const isInstalledApp = () =>
   window.matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;

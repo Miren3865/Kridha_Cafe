@@ -118,6 +118,20 @@ service cloud.firestore {
       allow read: if isStaff();
     }
 
+    // Where a customer's phone gets notifications about its order while the app is closed.
+    // The phone writes it for an order that exists; only staff can read it (rule below).
+    match /pushSubscriptions/{orderId} {
+      allow create, update: if request.resource.data.keys().hasOnly(['endpoint', 'p256dh', 'auth', 'lang', 'at'])
+        && request.resource.data.endpoint is string
+        && request.resource.data.endpoint.matches('https://.*')
+        && request.resource.data.endpoint.size() <= 1000
+        && request.resource.data.p256dh is string && request.resource.data.p256dh.size() <= 200
+        && request.resource.data.auth is string && request.resource.data.auth.size() <= 100
+        && request.resource.data.lang in ['en', 'gu', 'hi']
+        && request.resource.data.at == request.time
+        && exists(/databases/$(database)/documents/customerOrders/$(orderId));
+    }
+
     // Everything else is for staff only.
     match /{collection}/{document=**} {
       allow read, write: if collection != 'users' && collection != 'tableCodes'

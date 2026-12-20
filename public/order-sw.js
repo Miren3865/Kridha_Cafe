@@ -15,6 +15,54 @@ self.addEventListener('notificationclick', (e) => {
   );
 });
 
+// A status sent by the café (api/push.js): it arrives also when the app and the page are closed.
+const TEXTS = {
+  en: {
+    token: 'Token number # .',
+    preparing: ['Preparing', 'Your order is being prepared.'],
+    ready: ['Ready to serve', 'Your order is ready.'],
+    completed: ['Complete', 'Your order is complete. Thank you for visiting Kridha.'],
+  },
+  gu: {
+    token: 'ટોકન નંબર # .',
+    preparing: ['આપનો ઓર્ડર તૈયાર થઈ રહ્યો છે', 'તમારો ઓર્ડર તૈયાર થઈ રહ્યો છે.'],
+    ready: ['આપનો ઓર્ડર પીરસવા માટે તૈયાર છે', 'તમારો ઓર્ડર તૈયાર છે.'],
+    completed: ['ઓર્ડર પૂરો થયો', 'તમારો ઓર્ડર પૂરો થયો છે. Kridha માં પધારવા બદલ આભાર.'],
+  },
+  hi: {
+    token: 'टोकन नंबर # .',
+    preparing: ['ऑर्डर तैयार हो रहा है', 'आपका ऑर्डर तैयार हो रहा है।'],
+    ready: ['ऑर्डर तैयार है', 'आपका ऑर्डर तैयार है।'],
+    completed: ['ऑर्डर पूरा हुआ', 'आपका ऑर्डर पूरा हो गया है। Kridha में आने के लिए धन्यवाद।'],
+  },
+};
+self.addEventListener('push', (e) => {
+  let order = {};
+  try {
+    order = e.data.json();
+  } catch {
+    // shown without details: a push must always show something
+  }
+  const lang = TEXTS[order.lang] ? order.lang : 'en';
+  const [title, text] = TEXTS[lang][order.stage] || ['Kridha', ''];
+  const tag = `order-${order.orderId}`; // the same as the page's own notification (orderVoice.ts): one per order
+  e.waitUntil(
+    self.registration.getNotifications({ tag }).then((shown) => {
+      // the open page has already told this step: replace it without a second ring
+      const again = shown.some((n) => n.data && n.data.stage === order.stage);
+      return self.registration.showNotification(title, {
+        body: [order.token == null ? '' : TEXTS[lang].token.replace('# ', order.token), text].filter(Boolean).join(' '),
+        lang,
+        icon: '/logo-round.png',
+        tag,
+        renotify: !again,
+        data: { url: '/?app=1', stage: order.stage },
+        ...(!again && { vibrate: [200, 100, 200] }),
+      });
+    })
+  );
+});
+
 // Nothing is saved on the phone, so customers always get the newest menu. Without internet the
 // installed app shows this page instead of the browser's error.
 const OFFLINE = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Kridha</title>

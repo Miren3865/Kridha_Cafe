@@ -1,11 +1,12 @@
 /**
  * Tells the customer their order moved on: spoken aloud, and as a phone notification,
- * both in the language chosen on this phone. Works while the page is open (also behind other apps,
- * as long as the phone keeps the page running).
+ * both in the language chosen on this phone. Works while the page runs; once the phone has stopped or
+ * closed it, the notification comes from the café instead (orderPush.ts, public/order-sw.js).
  */
 import { getLang, t, toHindi } from '../../i18n';
 import { BoardStage, STAGES } from '../../utils/boardStages';
-import { playFile, playSuccess, wakeSound } from './sounds';
+import { worker } from '../../services/orderPush';
+import { playFile, playSuccess, soundRuns, wakeSound } from './sounds';
 
 const MESSAGE: Record<BoardStage, string> = {
   new: 'We have received your order.',
@@ -99,18 +100,17 @@ const speakNow = async (stage: BoardStage) => {
   sayFirst(waysToSay(stage));
 };
 
-const speak = (stage: BoardStage) => {
-  if (unlocked) void speakNow(stage);
+const speak = async (stage: BoardStage) => {
+  if (unlocked || (await soundRuns())) void speakNow(stage);
   else waiting = stage; // phones allow a voice only after the first tap
 };
 
-/** Phones allow a voice only after a tap: the first tap on the page turns it on. */
+/** Phones allow a voice only after a tap: the first tap on the page turns it on, later ones keep it awake. */
 export const unlockVoiceOnTap = () => {
-  if (unlocked) return () => {};
   const unlock = () => {
-    stop();
-    unlocked = true;
     wakeSound();
+    if (unlocked) return;
+    unlocked = true;
     if (waiting) void speakNow(waiting);
     else if (synth) {
       const silent = new SpeechSynthesisUtterance(' ');
@@ -128,21 +128,7 @@ export const unlockVoiceOnTap = () => {
 
 const supported = typeof window !== 'undefined' && 'Notification' in window && 'serviceWorker' in navigator;
 
-/** True while this phone has not yet said yes or no to notifications. */
-export const canAskToNotify = () => supported && Notification.permission === 'default';
-
-const worker = () => navigator.serviceWorker.register('/order-sw.js').then(() => navigator.serviceWorker.ready);
-
-/** Call from a tap. */
-export const askToNotify = async () => {
-  try {
-    if ((await Notification.requestPermission()) === 'granted') await worker();
-  } catch (err) {
-    console.error(err);
-  }
-};
-
-const notify = async (orderId: string, title: string, body: string) => {
+const notify = async (orderId: string, stage: BoardStage, title: string, body: string) => {
   if (!supported || Notification.permission !== 'granted') return;
   try {
     const options: NotificationOptions & { renotify?: boolean; vibrate?: number[] } = {
@@ -151,10 +137,13 @@ const notify = async (orderId: string, title: string, body: string) => {
       icon: '/logo-round.png',
       tag: `order-${orderId}`, // one per order: the new status takes the old one's place
       renotify: true,
-      data: { url: location.href },
+      data: { url: location.href, stage },
       vibrate: [200, 100, 200],
     };
-    await (await worker()).showNotification(title, options);
+    const sw = await worker();
+    const shown = await sw.getNotifications({ tag: options.tag });
+    if (shown.some((n) => n.data?.stage === stage)) return; // the café's own came first
+    await sw.showNotification(title, options);
   } catch (err) {
     console.error(err);
   }
@@ -180,6 +169,6 @@ export const announceStage = (orderId: string, stage: BoardStage, token?: number
     navigator.vibrate?.([200, 100, 200]);
   }
   showBanner({ key: Date.now(), stage, token });
-  setTimeout(() => speak(stage), 900); // after the chime; the token number is only shown, not spoken
-  void notify(orderId, (getLang() === 'gu' && info.titleGu) || t(info.title), text);
+  setTimeout(() => void speak(stage), 900); // after the chime; the token number is only shown, not spoken
+  void notify(orderId, stage, (getLang() === 'gu' && info.titleGu) || t(info.title), text);
 };

@@ -1,7 +1,10 @@
-/** Four small games to pass the time while the kitchen makes the order. Loaded only when opened. */
+/**
+ * Four small games to pass the time while the kitchen makes the order. Part of the page itself, not loaded
+ * on opening: an app left open across an update would look for a file that is gone.
+ */
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowLeft, RotateCcw, X } from 'lucide-react';
+import { ArrowLeft, Gamepad2, RotateCcw, X } from 'lucide-react';
 import { BoardStage, STAGES } from '../../utils/boardStages';
 import { StageName } from './OrderTracker';
 import { playAdd, playRemove, playSuccess } from './sounds';
@@ -445,6 +448,34 @@ const Join2048: React.FC = () => {
   );
 };
 
+/* ───────── the ways in ───────── */
+
+/** On the order's own pages. */
+export const GamesCard: React.FC<{ onPlay: () => void }> = ({ onPlay }) => (
+  <button type="button" onClick={onPlay} className="flex w-full items-center gap-3 rounded-2xl bg-night-247 p-3.5 text-left text-white active:scale-[0.98]">
+    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-glow-881 text-night-227">
+      <Gamepad2 className="h-6 w-6" />
+    </span>
+    <span className="min-w-0 flex-1">
+      <span className="block text-sm font-extrabold text-glow-881">Play while you wait</span>
+      <span className="block text-xs font-semibold text-night-855">4 quick games</span>
+    </span>
+  </button>
+);
+
+/** On every other page, while an order is on its way. */
+export const GamesButton: React.FC<{ onPlay: () => void; at?: 'top' | 'bottom' | 'aboveCart' }> = ({ onPlay, at = 'bottom' }) => (
+  <div className={`pointer-events-none fixed inset-x-0 z-10 mx-auto flex max-w-md justify-end px-4 transition-[bottom] duration-300 ${at === 'top' ? 'top-[40%]' : at === 'aboveCart' ? 'bottom-28' : 'bottom-4'}`}>
+    <button
+      type="button"
+      onClick={onPlay}
+      className="pointer-events-auto flex items-center gap-2 rounded-full bg-glow-881 px-4 py-3 text-sm font-extrabold text-night-227 shadow-[0_14px_30px_-10px_rgba(0,0,0,0.7)] active:scale-95"
+    >
+      <Gamepad2 className="h-5 w-5" /> <span>Games</span>
+    </button>
+  </div>
+);
+
 /* ───────── the games page ───────── */
 
 const GAMES = [
@@ -459,17 +490,31 @@ const Games: React.FC<{ stage: BoardStage | null; token?: number; onClose: () =>
   const game = GAMES.find((g) => g.id === id);
   const now = STAGES.find((s) => s.id === stage);
 
-  // the phone's Back button closes the games
-  const close = useRef(onClose);
-  close.current = onClose;
+  // the phone's Back button goes from a game to the list, and from the list out of the games (not out of the app)
+  const closing = useRef(false);
+  const goBack = useRef(onClose);
+  goBack.current = () => {
+    if (!id || closing.current) return onClose();
+    window.history.pushState({ kridhaGames: true }, '');
+    setId(null);
+  };
+  const leave = () => {
+    if (!window.history.state?.kridhaGames) return onClose();
+    closing.current = true;
+    window.history.back();
+  };
   useEffect(() => {
-    const back = () => close.current();
+    if (!window.history.state?.kridhaGames) window.history.pushState({ kridhaGames: true }, '');
+    const back = (e: PopStateEvent) => {
+      e.stopImmediatePropagation(); // the page under the games stays where it is
+      goBack.current();
+    };
     const before = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    window.addEventListener('popstate', back);
+    window.addEventListener('popstate', back, true);
     return () => {
       document.body.style.overflow = before;
-      window.removeEventListener('popstate', back);
+      window.removeEventListener('popstate', back, true);
     };
   }, []);
 
@@ -486,7 +531,7 @@ const Games: React.FC<{ stage: BoardStage | null; token?: number; onClose: () =>
           <h1 className="min-w-0 flex-1 text-2xl font-semibold leading-tight text-glow-881" style={DISPLAY_FONT}>
             {game ? game.name : 'Play while you wait'}
           </h1>
-          <button type="button" aria-label="Close" onClick={onClose} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/10">
+          <button type="button" aria-label="Close" onClick={leave} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/10">
             <X className="h-5 w-5" />
           </button>
         </header>

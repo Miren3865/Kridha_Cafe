@@ -9,6 +9,8 @@ import { OrderTracker, customerStage } from './OrderTracker';
 import { Stage3D } from './Stage3D';
 import { useRollIn } from './effects';
 import { ActionButton, DISPLAY_FONT, GlowBlobs, rupees } from './ui';
+import { GamesCard } from './Games';
+import { NotifyButton } from './StatusAlerts';
 import { DownloadBillButton } from './DownloadBillButton';
 
 const STATUS: Record<string, string> = {
@@ -141,7 +143,7 @@ const OrderCard: React.FC<{ order: PastOrder; index: number }> = ({ order, index
 };
 
 /** This mobile number's orders of the last 24 hours, newest first. */
-export const MyOrders: React.FC<{ orders: PastOrder[]; onBack: () => void }> = ({ orders, onBack }) => {
+export const MyOrders: React.FC<{ orders: PastOrder[]; onBack: () => void; onPlay?: () => void }> = ({ orders, onBack, onPlay }) => {
   const [shown, setShown] = useState(PAGE);
   return (
     <>
@@ -168,6 +170,12 @@ export const MyOrders: React.FC<{ orders: PastOrder[]; onBack: () => void }> = (
         </div>
       </header>
       <main className="flex-1 p-4 space-y-3">
+        {onPlay && (
+          <>
+            <NotifyButton />
+            <GamesCard onPlay={onPlay} />
+          </>
+        )}
         {orders.length === 0 ? (
           <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="text-center py-16 space-y-4">
             <Stage3D view="cup" className="relative w-64 h-48 mx-auto" fallback={<span className="c3d-float text-7xl">☕</span>} />

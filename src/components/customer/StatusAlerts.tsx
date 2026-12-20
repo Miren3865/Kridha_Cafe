@@ -1,10 +1,11 @@
 /** The banner that drops in when an order's status changes, and the button that turns on phone notifications. */
 import React, { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { BellRing } from 'lucide-react';
+import { BellOff, BellRing } from 'lucide-react';
 import { STAGES } from '../../utils/boardStages';
 import { StageName } from './OrderTracker';
-import { StatusAlert, askToNotify, canAskToNotify, onStatusAlert, stageMessage, tokenLine, unlockVoiceOnTap } from './orderVoice';
+import { askToNotify, useNotifyPermission } from '../../services/orderPush';
+import { StatusAlert, onStatusAlert, stageMessage, tokenLine, unlockVoiceOnTap } from './orderVoice';
 
 const SHOWN_MS = 7000;
 
@@ -48,14 +49,21 @@ export const StatusBanner: React.FC = () => {
   );
 };
 
-/** Only while the phone has not been asked yet. */
+/** While the phone has not been asked yet; and how to turn them on again where they were refused. */
 export const NotifyButton: React.FC = () => {
-  const [ask, setAsk] = useState(canAskToNotify);
-  if (!ask) return null;
+  const permission = useNotifyPermission();
+  if (permission === 'denied')
+    return (
+      <p className="flex w-full items-center gap-3 rounded-2xl bg-night-247 px-4 py-3 text-left text-xs font-semibold text-night-855">
+        <BellOff className="h-4 w-4 shrink-0 text-glow-881" />
+        <span>Notifications are off. Allow them for Kridha in your phone settings.</span>
+      </p>
+    );
+  if (permission !== 'default') return null;
   return (
     <button
       type="button"
-      onClick={() => askToNotify().then(() => setAsk(canAskToNotify()))}
+      onClick={askToNotify}
       className="flex w-full items-center justify-center gap-2 rounded-2xl bg-glow-881 px-4 py-3 text-sm font-extrabold text-night-227"
     >
       <BellRing className="h-4 w-4 shrink-0" />

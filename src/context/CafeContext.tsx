@@ -35,6 +35,7 @@ import { saveVisit } from '../services/customerHistory';
 import { registerMenu } from '../i18n';
 import { KitchenStage, itemStage, orderStatusFromItems, withStage } from '../utils/kitchenStages';
 import { orderStage } from '../utils/boardStages';
+import { pushStatus } from '../services/pushStatus';
 
 
 interface CafeContextType {
@@ -283,6 +284,7 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
         orderStatus: change.type === 'removed' ? 'cancelled' : order.status,
         stage: orderStage(order),
       }).catch(saveFailed);
+      if (change.type === 'modified' && order.status !== 'cancelled') void pushStatus(order.qrRequestId, orderStage(order), order.tokenNumber);
     });
   };
 

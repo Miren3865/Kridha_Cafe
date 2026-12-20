@@ -8,6 +8,7 @@ import { LanguageSwitch } from '../common/LanguageSwitch';
 import { INITIAL_TABLES } from '../../data/initialData';
 import {
   CUSTOMER_ORDERS,
+  CUSTOMER_ORDER_MAX_AGE_MS,
   CustomerOrder,
   PAYMENT_SETTINGS_ID,
   PUBLIC_SETTINGS,
@@ -19,10 +20,11 @@ import {
   cleanNote,
 } from '../../services/customerOrders';
 import { MENU_CATEGORIES, MenuItem, Table } from '../../types';
-import { CustomerSession, HISTORY_MS, PastOrder, isRecent, addToHistory, clearSession, removeFromHistory, loadHistory, loadSession, loadVisitTable, onVisitChanged, saveVisitTable } from '../../services/customerSession';
+import { CustomerSession, FOLLOW_MS, HISTORY_MS, PastOrder, hasOpenOrder, isRecent, addToHistory, clearSession, removeFromHistory, loadHistory, loadSession, loadVisitTable, onVisitChanged, saveVisitTable } from '../../services/customerSession';
 import { loadVisits } from '../../services/customerHistory';
 import { startPresence } from '../../services/tablePresence';
-import { isInstalledApp, rememberTable, shouldOfferApp } from '../../services/customerPwa';
+import { useOrderPush } from '../../services/orderPush';
+import { isInstalledApp, loadIfUpdated, rememberTable, shouldOfferApp } from '../../services/customerPwa';
 import { followTheme } from '../../services/customerTheme';
 import { menuMatcher } from '../../utils/menuSearch';
 import { MOST_LOVED_ID } from '../../services/mostLoved';
@@ -31,7 +33,8 @@ import { InstallScreen } from './InstallScreen';
 import { TableScanner } from './TableScanner';
 import { CafeHome } from './CafeHome';
 import { LiveOrderBar, customerStage, useLiveOrders } from './OrderTracker';
-import { StatusBanner } from './StatusAlerts';
+import { NotifyButton, StatusBanner } from './StatusAlerts';
+import Games, { GamesButton } from './Games';
 import { MyOrders } from './MyOrders';
 import { prepareBillPdf } from './billPdf';
 import { PayScreen } from './PayScreen';
@@ -52,8 +55,6 @@ if (!loadSession()) new Image().src = CAFE_FRONT;
 const LOVED_MAX = 6;
 const MAX_QTY = 20;
 const MAX_LINES = 40;
-/** Orders from this long ago are no longer followed on the menu. */
-const FOLLOW_MS = 3 * 60 * 60 * 1000;
 const FOLLOW_MAX = 5;
 /** List or box view of the menu, kept on this phone. */
 const LAYOUT_KEY = 'kridha_menu_layout';
@@ -79,43 +80,14 @@ const saveCart = (code: string, saved: SavedCart) => {
 
 /** The installed app, opened again after this long, asks to scan: the customer may sit at another table now. */
 const NEW_VISIT_MS = 60 * 60 * 1000;
+/** Back after this long: look whether the website was updated meanwhile. */
+const UPDATE_LOOK_MS = 10 * 60 * 1000;
 
-/** The menu a customer sees after scanning the QR code on a table. No login. `code` is empty until a table is scanned. */
-export const CustomerApp: React.FC<{ code: string }> = ({ code: linkCode }) => {
-  // the app's icon has no table in its link: a visit still going on opens at its own table, like the website does
-  const [code, setCode] = useState(() => linkCode || (isInstalledApp() ? loadVisitTable() : ''));
-  const [offerApp, setOfferApp] = useState(shouldOfferApp);
-  const openTable = (next: string) => {
-    rememberTable(next);
-    if (!next) saveVisitTable('');
-    setCode(next);
-  };
-
-  // before the first screen is painted, so it opens in the theme's colours
-  useLayoutEffect(followTheme, []);
-
-  useEffect(() => {
-    if (!isInstalledApp()) return;
-    let leftAt = 0;
-    const look = () => {
-      if (document.hidden) leftAt = Date.now();
-      else if (leftAt && Date.now() - leftAt > NEW_VISIT_MS) openTable('');
-    };
-    document.addEventListener('visibilitychange', look);
-    return () => document.removeEventListener('visibilitychange', look);
-  }, []);
-
-  if (!code) return <TableScanner onTable={openTable} />;
-  if (offerApp) return <InstallScreen onContinue={() => setOfferApp(false)} />;
-  return (
-    <>
-      <CustomerScreens key={code} code={code} onScan={() => openTable('')} />
-      <StatusBanner />
-    </>
-  );
-};
-
-const CustomerScreens: React.FC<{ code: string; onScan: () => void }> = ({ code, onScan }) => {
+/**
+ * The customer's number and orders on this phone. Kept above every screen: an order on its way is followed, spoken
+ * and notified also on the table scanner and the name page, where the installed app opens after a while.
+ */
+const useVisit = () => {
   const [session, setSession] = useState<CustomerSession | null>(loadSession);
   const [history, setHistory] = useState(loadHistory);
   // logged in or ordered in the app: the open website tab has it too, and the other way round
@@ -130,16 +102,141 @@ const CustomerScreens: React.FC<{ code: string; onScan: () => void }> = ({ code,
   );
   /** This mobile number's orders of the last 24 hours, kept by the café (also those placed from other phones). */
   const [saved, setSaved] = useState<PastOrder[]>([]);
+  const [reads, setReads] = useState(0);
+  const readSaved = useCallback(() => setReads((n) => n + 1), []);
+  const phone = session?.phone;
+  useEffect(() => {
+    if (!phone) return;
+    let gone = false;
+    loadVisits(phone, undefined, Date.now() - HISTORY_MS).then((list) => !gone && setSaved(list));
+    return () => {
+      gone = true;
+    };
+  }, [phone, reads]);
+
+  // this phone's own list (also orders the counter has not placed yet) joined with the café's list
+  const byId = new Map<string, PastOrder>();
+  history.filter((o) => o.phone === phone && isRecent(o)).forEach((o) => byId.set(o.id, o));
+  saved.filter((o) => o.phone === phone && isRecent(o)).forEach((o) => byId.set(o.id, { ...byId.get(o.id), ...o }));
+  const myOrders = [...byId.values()].sort((a, b) => b.placedAt - a.placedAt);
+
+  // (orders sent from this phone are followed, and spoken, also after the visit's 10 minutes are over)
+  const followed = [...new Map([...history, ...myOrders].map((o) => [o.id, o])).values()].sort((a, b) => b.placedAt - a.placedAt);
+  /** Orders not complete yet; one that is ready comes first. No stage: the counter is about to take it. */
+  const open = useLiveOrders(
+    followed.filter((o) => Date.now() - o.placedAt < FOLLOW_MS).slice(0, FOLLOW_MAX).map((o) => o.id)
+  )
+    .flatMap((order) => {
+      const stage = customerStage(order);
+      const sent = order.status === 'pending' && Date.now() - (order.createdAt?.toMillis() ?? Date.now()) < CUSTOMER_ORDER_MAX_AGE_MS;
+      return (stage && stage !== 'completed') || sent ? [{ order, stage }] : [];
+    })
+    .sort((a, b) => Number(b.stage === 'ready') - Number(a.stage === 'ready'));
+  useOrderPush(open.map((o) => o.order.id));
+
+  /** This number's orders in the kitchen, for the bar on the menu. */
+  const onTheWay = open.flatMap(({ order, stage }) => (stage && byId.has(order.id) ? [{ order, stage }] : []));
+  return { session, setSession, history, setHistory, readSaved, myOrders, open, onTheWay };
+};
+type Visit = ReturnType<typeof useVisit>;
+
+/** The menu a customer sees after scanning the QR code on a table. No login. `code` is empty until a table is scanned. */
+export const CustomerApp: React.FC<{ code: string }> = ({ code: linkCode }) => {
+  // the app's icon has no table in its link: a visit still going on opens at its own table, like the website does
+  const [code, setCode] = useState(() => linkCode || loadVisitTable());
+  const visit = useVisit();
+  /** The games stay open over any screen; they can be opened until every order is complete. */
+  const [playing, setPlaying] = useState(false);
+  const play = visit.open.length > 0 ? () => setPlaying(true) : undefined;
+  /** An order is being sent or paid, or a game is on: not the moment to load the page again. */
+  const busyScreen = useRef(false);
+  const playingRef = useRef(false);
+  playingRef.current = playing;
+  const [offerApp, setOfferApp] = useState(shouldOfferApp);
+  const openTable = (next: string) => {
+    rememberTable(next);
+    if (!next) saveVisitTable('');
+    setCode(next);
+  };
+
+  // before the first screen is painted, so it opens in the theme's colours
+  useLayoutEffect(followTheme, []);
+
+  useEffect(() => {
+    let leftAt = 0;
+    const look = () => {
+      if (document.hidden) {
+        leftAt = Date.now();
+        return;
+      }
+      const away = leftAt ? Date.now() - leftAt : 0;
+      if (isInstalledApp() && away > NEW_VISIT_MS && !hasOpenOrder()) openTable('');
+      if (away > UPDATE_LOOK_MS && !busyScreen.current && !playingRef.current) void loadIfUpdated();
+    };
+    // a part of the page that is gone after an update
+    const missing = () => void loadIfUpdated();
+    document.addEventListener('visibilitychange', look);
+    window.addEventListener('vite:preloadError', missing);
+    return () => {
+      document.removeEventListener('visibilitychange', look);
+      window.removeEventListener('vite:preloadError', missing);
+    };
+  }, []);
+
+  return (
+    <>
+      {!code ? (
+        <>
+          <TableScanner onTable={openTable} />
+          {play && <GamesButton onPlay={play} />}
+        </>
+      ) : offerApp ? (
+        <InstallScreen onContinue={() => setOfferApp(false)} />
+      ) : (
+        <CustomerScreens key={code} code={code} visit={visit} busyRef={busyScreen} playingRef={playingRef} onPlay={play} onScan={() => openTable('')} />
+      )}
+      {playing && <Games stage={visit.open[0]?.stage ?? null} token={visit.open[0]?.order.tokenNumber} onClose={() => setPlaying(false)} />}
+      <StatusBanner />
+    </>
+  );
+};
+
+const CustomerScreens: React.FC<{
+  code: string;
+  visit: Visit;
+  /** Told when an order is being sent, paid or shown. */
+  busyRef: React.RefObject<boolean>;
+  /** True while the games are open over the page. */
+  playingRef: React.RefObject<boolean>;
+  /** Opens the games; missing when no order is on its way. */
+  onPlay?: () => void;
+  onScan: () => void;
+}> = ({ code, visit, busyRef, playingRef, onPlay, onScan }) => {
+  const { session, setSession, history, setHistory, readSaved, myOrders, onTheWay } = visit;
   const [showOrders, setShowOrders] = useState(false);
   /** A visit starts on the café's home page; the menu opens from there. */
   const [atHome, setAtHome] = useState(true);
-  /** The phone's Back button goes from the menu to the home page, not out of the website. */
-  const leaveHome = () => {
+  /** The phone's Back button goes from the menu, My orders and the cart to the home page, not out of the website. */
+  const catchBack = () => {
     if (!window.history.state?.kridhaMenu) window.history.pushState({ kridhaMenu: true }, '');
+  };
+  const leaveHome = () => {
+    catchBack();
     setAtHome(false);
   };
+  const openOrders = () => {
+    catchBack();
+    setShowOrders(true);
+    toTop();
+  };
+  const closeOrders = () => {
+    if (atHome && window.history.state?.kridhaMenu) window.history.back();
+    setShowOrders(false);
+  };
+  const backFromOrder = useRef(() => false);
   useEffect(() => {
     const back = () => {
+      if (playingRef.current || backFromOrder.current()) return; // the games close by themselves
       setAtHome(true);
       setShowOrders(false);
       setShowCart(false);
@@ -252,15 +349,9 @@ const CustomerScreens: React.FC<{ code: string; onScan: () => void }> = ({ code,
   );
 
   // read again each time My orders opens, so an order the counter just placed is there
-  const phone = session?.phone;
   useEffect(() => {
-    if (!phone) return;
-    let gone = false;
-    loadVisits(phone, undefined, Date.now() - HISTORY_MS).then((list) => !gone && setSaved(list));
-    return () => {
-      gone = true;
-    };
-  }, [phone, showOrders]);
+    if (showOrders) readSaved();
+  }, [showOrders, readSaved]);
 
   useEffect(() => {
     if (!TABLE_CODE_PATTERN.test(code)) {
@@ -294,29 +385,16 @@ const CustomerScreens: React.FC<{ code: string; onScan: () => void }> = ({ code,
     setPayAmount(null);
   };
 
-  // this phone's own list (also orders the counter has not placed yet) joined with the café's list
-  const byId = new Map<string, PastOrder>();
-  history.filter((o) => o.phone === phone && isRecent(o)).forEach((o) => byId.set(o.id, o));
-  saved.filter((o) => o.phone === phone && isRecent(o)).forEach((o) => byId.set(o.id, { ...byId.get(o.id), ...o }));
-  const myOrders = [...byId.values()].sort((a, b) => b.placedAt - a.placedAt);
-
-  // orders still on their way; one that is ready comes first
-  // (orders sent from this phone are followed, and spoken, also after the visit's 10 minutes are over)
-  const followed = [...new Map([...history, ...myOrders].map((o) => [o.id, o])).values()].sort((a, b) => b.placedAt - a.placedAt);
-  const onTheWay = useLiveOrders(
-    followed.filter((o) => Date.now() - o.placedAt < FOLLOW_MS).slice(0, FOLLOW_MAX).map((o) => o.id)
-  )
-    .flatMap((order) => {
-      if (!byId.has(order.id)) return [];
-      const stage = customerStage(order);
-      return stage && stage !== 'completed' ? [{ order, stage }] : [];
-    })
-    .sort((a, b) => Number(b.stage === 'ready') - Number(a.stage === 'ready'));
-
   // Ask for the number again after 10 minutes, also when the page was left in the background.
   // Never while an order is being sent, paid or shown: only once the customer leaves that screen.
   // Nor while My orders is open with an order on its way: the customer is watching it.
   const busyOrdering = sending || !!requestId || (showOrders && onTheWay.length > 0);
+  useEffect(() => {
+    busyRef.current = sending || !!requestId;
+    return () => {
+      busyRef.current = false;
+    };
+  }, [sending, requestId, busyRef]);
   useEffect(() => {
     if (!session || busyOrdering) return;
     const check = () => {
@@ -438,6 +516,7 @@ const CustomerScreens: React.FC<{ code: string; onScan: () => void }> = ({ code,
       setPayAmount(payOnline ? total : null);
       setSentAt(Date.now());
       setRequestId(ref.id);
+      catchBack();
       sentCart.current = cart;
       sentNotes.current = itemNotes;
       setCart({});
@@ -460,6 +539,17 @@ const CustomerScreens: React.FC<{ code: string; onScan: () => void }> = ({ code,
     setPayAmount(null);
   };
 
+  // the phone's Back button: a finished order screen gives way to the home page; one being sent or paid stays
+  backFromOrder.current = () => {
+    if (!requestId || showOrders) return false;
+    if (!request || request.status === 'pending' || request.status === 'awaiting_payment') {
+      catchBack();
+      return true;
+    }
+    startAgain();
+    return false;
+  };
+
   /**
    * Back from the Pay screen: the order is not placed, so the cart comes back as it was and the
    * order leaves My orders. If the money did go, the counter still finds it and places it, and it
@@ -474,7 +564,14 @@ const CustomerScreens: React.FC<{ code: string; onScan: () => void }> = ({ code,
     setShowCart(true);
   };
 
-  const page = (children: React.ReactNode) => <Shell>{children}</Shell>;
+  const placed = request?.status === 'accepted';
+  const page = (children: React.ReactNode) => (
+    <Shell>
+      {children}
+      {/* the order's own pages have a card for it; not while paying */}
+      {onPlay && !showOrders && !placed && !(requestId && payAmount !== null) && <GamesButton onPlay={onPlay} at={!session ? 'top' : !requestId && count > 0 ? 'aboveCart' : 'bottom'} />}
+    </Shell>
+  );
 
   /** Every screen except the menu swings in; `name` tells one screen from the next. */
   const screen = (name: string, children: React.ReactNode) =>
@@ -516,13 +613,13 @@ const CustomerScreens: React.FC<{ code: string; onScan: () => void }> = ({ code,
   }
 
   if (showOrders) {
-    return screen('orders', <MyOrders orders={myOrders} onBack={() => setShowOrders(false)} />);
+    return screen('orders', <MyOrders orders={myOrders} onBack={closeOrders} onPlay={onPlay} />);
   }
 
   if (requestId) {
-    const openOrders = () => {
+    const toOrders = () => {
       startAgain();
-      setShowOrders(true);
+      openOrders();
     };
     if (request?.status === 'accepted') {
       return screen(
@@ -534,7 +631,8 @@ const CustomerScreens: React.FC<{ code: string; onScan: () => void }> = ({ code,
           orderNumber={request.orderNumber}
           stage={customerStage(request)}
           onMore={startAgain}
-          onOrders={openOrders}
+          onOrders={toOrders}
+          onPlay={onPlay}
           bill={(() => {
             const past = history.find((o) => o.id === requestId);
             return past ? { order: past, live: request } : undefined;
@@ -543,7 +641,7 @@ const CustomerScreens: React.FC<{ code: string; onScan: () => void }> = ({ code,
       );
     }
     if (request?.status === 'rejected' || request?.status === 'expired') {
-      return screen('failed', <OrderFailedScreen paidOnline={!!request.amount} onMore={startAgain} onOrders={openOrders} />);
+      return screen('failed', <OrderFailedScreen paidOnline={!!request.amount} onMore={startAgain} onOrders={toOrders} />);
     }
     const amountToPay = request?.amount ?? payAmount;
     if (payment && amountToPay && (request?.status ?? 'awaiting_payment') === 'awaiting_payment' && payAmount !== null) {
@@ -560,7 +658,7 @@ const CustomerScreens: React.FC<{ code: string; onScan: () => void }> = ({ code,
         />
       );
     }
-    return screen('sending', <SendingScreen slow={slow} onMore={startAgain} onOrders={openOrders} />);
+    return screen('sending', <SendingScreen slow={slow} onMore={startAgain} onOrders={toOrders} />);
   }
 
   const cartParts = (
@@ -593,15 +691,12 @@ const CustomerScreens: React.FC<{ code: string; onScan: () => void }> = ({ code,
   );
 
   const liveBar = onTheWay.length > 0 && (
-    <LiveOrderBar
-      order={onTheWay[0].order}
-      stage={onTheWay[0].stage}
-      more={onTheWay.length - 1}
-      onOpen={() => {
-        setShowOrders(true);
-        toTop();
-      }}
-    />
+    <>
+      <LiveOrderBar order={onTheWay[0].order} stage={onTheWay[0].stage} more={onTheWay.length - 1} onOpen={openOrders} />
+      <div className="mx-4 mt-2 empty:hidden">
+        <NotifyButton />
+      </div>
+    </>
   );
 
   if (atHome) {
@@ -628,10 +723,7 @@ const CustomerScreens: React.FC<{ code: string; onScan: () => void }> = ({ code,
             leaveHome();
             openAll();
           }}
-          onOrders={() => {
-            setShowOrders(true);
-            toTop();
-          }}
+          onOrders={openOrders}
         />
         {cartParts}
       </>
@@ -721,7 +813,7 @@ const CustomerScreens: React.FC<{ code: string; onScan: () => void }> = ({ code,
           </label>
           <button
             aria-label="My orders"
-            onClick={() => setShowOrders(true)}
+            onClick={openOrders}
             className="relative w-12 shrink-0 rounded-lg bg-white/10 flex items-center justify-center text-glow-924"
           >
             <ClipboardList className="w-5 h-5" />
