@@ -1,5 +1,6 @@
 import React, { useMemo, createContext, useContext, useState, useEffect, useRef } from 'react';
-import { onAuthStateChanged } from 'firebase/auth';
+import { onAuthStateChanged, type User as FirebaseUser } from 'firebase/auth';
+import { isLoginOver, logoutUser } from '../services/auth';
 import { auth } from '../firebase';
 import { ConfirmModal } from '../components/common/ConfirmModal';
 import { CollectPaymentModal } from '../components/common/CollectPaymentModal';
@@ -127,6 +128,8 @@ const STORAGE_KEY = 'brew_and_bite_cafe_state_v1';
 
 const CafeContext = createContext<CafeContextType | undefined>(undefined);
 
+const LOGIN_OVER = 'Your login of 7 days is over. Please log in again.';
+
 export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   // Load initial or stored state
   const loadSavedState = () => {
@@ -211,7 +214,9 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Restore login session on refresh via Firebase Auth state
   useEffect(() => {
-    const unsubAuth = onAuthStateChanged(auth, async (firebaseUser) => {
+    let retry: ReturnType<typeof setTimeout> | undefined;
+    const restore = async (firebaseUser: FirebaseUser | null) => {
+      clearTimeout(retry);
       if (firebaseUser) {
         try {
           const userDoc = await getDoc(doc(db, 'users', firebaseUser.uid));
@@ -221,6 +226,10 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
               import('../services/auth').then(({ logoutUser }) => logoutUser());
               setIsLoggedIn(false);
               setCurrentUser(null);
+            } else if (await isLoginOver(data.role)) {
+              await logoutUser(); // comes back here without a user
+              addToast(LOGIN_OVER, 'info');
+              return;
             } else {
               const restoredUser: User = {
                 id: firebaseUser.uid,
@@ -240,6 +249,8 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
           }
         } catch (err) {
           console.error('Failed to restore session:', err);
+          // still logged in, e.g. a TV that starts before its internet does: try again by itself
+          retry = setTimeout(() => auth.currentUser && restore(auth.currentUser), 5000);
         }
       } else {
         // No Firebase session — ensure logged-out state
@@ -248,8 +259,12 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
       // Auth check is complete — allow UI to render
       setIsAuthLoading(false);
-    });
-    return () => unsubAuth();
+    };
+    const unsubAuth = onAuthStateChanged(auth, restore);
+    return () => {
+      clearTimeout(retry);
+      unsubAuth();
+    };
   }, []);
 
   // Copies an order's progress to the customer's QR request, for their "My Orders" screen.
@@ -404,6 +419,18 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
     }
   }, [users, currentUser]);
+
+  // Staff log in again every 7 days, also on a screen that is never closed; the TV never has to
+  const loginRole = users.find((u) => u.id === auth.currentUser?.uid)?.role ?? currentUser?.role;
+  useEffect(() => {
+    if (!isLoggedIn || !loginRole || loginRole === 'tv') return;
+    const timer = setInterval(async () => {
+      if (!(await isLoginOver(loginRole))) return;
+      await logoutUser();
+      addToast(LOGIN_OVER, 'info');
+    }, 5 * 60 * 1000);
+    return () => clearInterval(timer);
+  }, [isLoggedIn, loginRole]);
 
   // Self-heal stuck tables on load (runs once after 5 seconds to ensure DB is initialized)
   useEffect(() => {

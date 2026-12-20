@@ -92,6 +92,24 @@ export const loginUser = async (email: string, password: string): Promise<ApiRes
   }
 };
 
+/** How long a staff login lasts. The TV stays logged in until someone logs it out. */
+const LOGIN_DAYS = 7;
+
+/**
+ * Has this device's login run out? Both times come from Firebase's own token, so a wrong clock on the
+ * device changes nothing. The token is renewed every hour, so a screen left open notices within the hour.
+ * Offline it cannot tell and says no; the next check does.
+ */
+export const isLoginOver = async (role: UserRole): Promise<boolean> => {
+  if (role === 'tv' || !auth.currentUser) return false;
+  try {
+    const { authTime, issuedAtTime } = await auth.currentUser.getIdTokenResult();
+    return Date.parse(issuedAtTime) - Date.parse(authTime) >= LOGIN_DAYS * 24 * 60 * 60 * 1000;
+  } catch {
+    return false;
+  }
+};
+
 export const logoutUser = async () => {
   await signOut(auth);
 };

@@ -397,6 +397,7 @@ Weak (Easy to crack) | નબળો (સહેલો) | कमज़ोर (आ�
 Medium | મધ્યમ | मध्यम
 Strong | મજબૂત | मज़बूत
 Passwords do not match. | બંને પાસવર્ડ સરખા નથી. | दोनों पासवर्ड एक जैसे नहीं हैं।
+Your login of 7 days is over. Please log in again. | તમારું 7 દિવસનું લોગિન પૂરું થયું. ફરી લોગિન કરો. | आपका 7 दिन का लॉगिन पूरा हुआ। फिर से लॉगिन करें।
 Session expired. | સેશન પૂરું થયું. | सेशन खत्म हुआ।
 This password is already in use by another user. Please choose a different password. | આ પાસવર્ડ બીજો યુઝર વાપરે છે. બીજો પાસવર્ડ પસંદ કરો. | यह पासवर्ड दूसरा यूज़र इस्तेमाल करता है। दूसरा पासवर्ड चुनें।
 Password updated successfully! | પાસવર્ડ બદલાઈ ગયો! | पासवर्ड बदल गया!
