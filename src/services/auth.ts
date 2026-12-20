@@ -5,7 +5,7 @@ import {
   signOut,
   User as FirebaseUser
 } from 'firebase/auth';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { doc, getDocFromServer, getDocFromCache, setDoc } from 'firebase/firestore';
 import { UserRole, ApiResponse } from '../types';
 
 export interface AppUser {
@@ -15,6 +15,50 @@ export interface AppUser {
   role: UserRole;
   requiresPasswordChange?: boolean;
 }
+
+/** What users/{uid} says about a staff member. */
+export interface StaffRecord {
+  name: string;
+  role: UserRole;
+  status?: 'active' | 'inactive';
+  requiresPasswordChange?: boolean;
+}
+
+/** The same record over a plain request: works also while the database's live connection is stuck. */
+const askStaffRecord = async (user: FirebaseUser): Promise<StaffRecord | null> => {
+  const path = `projects/${db.app.options.projectId}/databases/(default)/documents/users/${user.uid}`;
+  const res = await fetch(`https://firestore.googleapis.com/v1/${path}`, {
+    cache: 'no-store',
+    headers: { Authorization: `Bearer ${await user.getIdToken()}` },
+  });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`users: ${res.status}`);
+  const fields: Record<string, { stringValue?: string; booleanValue?: boolean }> = (await res.json()).fields ?? {};
+  return Object.fromEntries(Object.entries(fields).map(([key, v]) => [key, v.stringValue ?? v.booleanValue])) as unknown as StaffRecord;
+};
+
+/**
+ * The record of the person logged in, null if there is none. Throws only when neither the live connection
+ * (given 4 seconds), nor a plain request, nor this device's own copy has an answer.
+ */
+export const readStaffRecord = async (user: FirebaseUser): Promise<StaffRecord | null> => {
+  const ref = doc(db, 'users', user.uid);
+  try {
+    const snap = await Promise.race([
+      getDocFromServer(ref),
+      new Promise<never>((_, fail) => setTimeout(() => fail(new Error('users: no answer')), 4000)),
+    ]);
+    return snap.exists() ? (snap.data() as StaffRecord) : null;
+  } catch {
+    try {
+      return await askStaffRecord(user);
+    } catch (err) {
+      const saved = await getDocFromCache(ref).catch(() => null);
+      if (saved?.exists()) return saved.data() as StaffRecord;
+      throw err;
+    }
+  }
+};
 
 const getFriendlyErrorMessage = (code: string) => {
   switch (code) {
@@ -37,9 +81,8 @@ export const loginUser = async (email: string, password: string): Promise<ApiRes
     const user = userCredential.user;
     
     // Fetch role from Firestore
-    const userDoc = await getDoc(doc(db, 'users', user.uid));
-    if (userDoc.exists()) {
-      const data = userDoc.data();
+    const data = await readStaffRecord(user);
+    if (data) {
       if (data.status === 'inactive') {
         await signOut(auth);
         throw {
@@ -49,7 +92,7 @@ export const loginUser = async (email: string, password: string): Promise<ApiRes
         };
       }
 
-      if (data.role === 'cook') {
+      if ((data.role as string) === 'cook') {
         await signOut(auth);
         throw {
           message: 'Cook / Kitchen login is disabled. Please contact admin.',

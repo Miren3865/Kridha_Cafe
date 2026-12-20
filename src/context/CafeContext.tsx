@@ -1,6 +1,6 @@
 import React, { useMemo, createContext, useContext, useState, useEffect, useRef } from 'react';
 import { onAuthStateChanged, type User as FirebaseUser } from 'firebase/auth';
-import { isLoginOver, logoutUser } from '../services/auth';
+import { isLoginOver, logoutUser, readStaffRecord } from '../services/auth';
 import { auth } from '../firebase';
 import { ConfirmModal } from '../components/common/ConfirmModal';
 import { CollectPaymentModal } from '../components/common/CollectPaymentModal';
@@ -22,7 +22,7 @@ import {
 } from '../types';
 import { INITIAL_USERS, INITIAL_TABLES } from '../data/initialData';
 import { db, registerNewUser } from '../firebase';
-import { doc, collection, onSnapshot, setDoc, updateDoc, deleteDoc, deleteField, getDoc, getDocs, query, where } from 'firebase/firestore';
+import { doc, collection, onSnapshot, setDoc, updateDoc, deleteDoc, deleteField, getDocs, query, where } from 'firebase/firestore';
 import { getYesterdayDate, getCalendarDate } from '../utils/dateUtils';
 import { getCategoryImageUrl, getMenuItemImage, getOrderItemImage } from '../utils/menuImages';
 import { KotData, BillData } from '../utils/kotGenerator';
@@ -111,6 +111,7 @@ interface CafeContextType {
   // Settings
   settings: CafeSettings;
   updateSettings: (updates: Partial<CafeSettings>) => void;
+  settingsReady: boolean;
 
   // Kitchen Auto-Print Station (for automatic printing when any waiter orders from mobile)
   isAutoPrintStation: boolean;
@@ -187,6 +188,9 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
     autoPrintBill: true,
   });
 
+  /** true once the server, not this device's older copy, has given the settings. */
+  const [settingsReady, setSettingsReady] = useState(false);
+
   const [confirmConfig, setConfirmConfig] = useState<{
     isOpen: boolean;
     title: string;
@@ -219,9 +223,9 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
       clearTimeout(retry);
       if (firebaseUser) {
         try {
-          const userDoc = await getDoc(doc(db, 'users', firebaseUser.uid));
-          if (userDoc.exists()) {
-            const data = userDoc.data();
+          const data = await readStaffRecord(firebaseUser);
+          if (auth.currentUser?.uid !== firebaseUser.uid) return; // logged out meanwhile
+          if (data) {
             if (data.status === 'inactive') {
               import('../services/auth').then(({ logoutUser }) => logoutUser());
               setIsLoggedIn(false);
@@ -249,8 +253,11 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
           }
         } catch (err) {
           console.error('Failed to restore session:', err);
-          // still logged in, e.g. a TV that starts before its internet does: try again by itself
-          retry = setTimeout(() => auth.currentUser && restore(auth.currentUser), 5000);
+          // still logged in, e.g. a TV that starts before its internet does: not the login page, which
+          // looks like a logout, but the splash while it tries again by itself
+          setIsAuthLoading(true);
+          retry = setTimeout(() => restore(auth.currentUser), 3000);
+          return;
         }
       } else {
         // No Firebase session — ensure logged-out state
@@ -367,19 +374,24 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     }
 
-    const unsubSettings = onSnapshot(doc(db, 'settings', 'cafeProfile'), (snap) => {
+    const unsubSettings = onSnapshot(doc(db, 'settings', 'cafeProfile'), { includeMetadataChanges: true }, (snap) => {
+      const { fromCache } = snap.metadata;
+      if (!fromCache) setSettingsReady(true);
       if (snap.exists()) {
         const remote = snap.data() as CafeSettings;
         const isLegacyDefault = !remote.cafeAddress && (!remote.cafeName);
-        setSettings({
+        const next = {
           ...remote,
           cafeName: isLegacyDefault ? 'KRIDHA EMPIRE LLP' : remote.cafeName,
           cafeAddress: remote.cafeAddress || '51/54, Dharmanandan Farm, Dabholi Char Rasta, Ved Road, Surat',
           cafePhone: remote.cafePhone || '9723442203',
           gstNumber: remote.gstNumber || '24ABCFK6606M1Z7',
-        });
-      } else {
-        // Create initial settings document if it doesn't exist
+        };
+        // an unchanged answer must not undo what is being typed on the Settings page
+        setSettings((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next));
+      } else if (!fromCache) {
+        // Create the first settings, only when the server says there are none: an empty copy on this
+        // device (slow internet, cleared browser) must not overwrite the saved ones
         setDoc(doc(db, 'settings', 'cafeProfile'), settings).catch(saveFailed);
       }
     });
@@ -1307,8 +1319,9 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const updateSettings = (updates: Partial<CafeSettings>) => {
-    updateDoc(doc(db, 'settings', 'cafeProfile'), updates).catch(saveFailed);
-    addToast('Settings saved successfully!', 'success');
+    setDoc(doc(db, 'settings', 'cafeProfile'), updates, { merge: true })
+      .then(() => addToast('Settings saved successfully!', 'success'))
+      .catch(saveFailed);
   };
 
   return (
@@ -1331,6 +1344,7 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
         notifications,
         settings,
         updateSettings,
+        settingsReady,
         login,
         logout,
         switchRole,

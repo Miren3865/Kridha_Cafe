@@ -43,18 +43,25 @@ const loadTableCodes = async (tables: Table[]) => {
 };
 
 export const TableQrCodes: React.FC<{ tables: Table[] }> = ({ tables }) => {
-  const { settings, updateSettings } = useCafe();
+  const { settings, settingsReady, updateSettings } = useCafe();
   const savedUrl = settings?.customerMenuUrl || '';
-  const [baseUrl, setBaseUrl] = useState(() => savedUrl || fallbackBaseUrl());
+  const [baseUrl, setBaseUrl] = useState(savedUrl);
   const isSaved = !!savedUrl && cleanUrl(baseUrl) === cleanUrl(savedUrl);
   // The address is printed inside every code, so once saved it is locked against a slip of the keyboard.
   const [editing, setEditing] = useState(false);
   const locked = isSaved && !editing;
 
-  // The saved address arrives from the database after the screen opens.
+  // The saved address arrives from the database after the screen opens; it never replaces what is being typed.
+  // A guess is shown only when the database itself says that none is saved.
   useEffect(() => {
-    if (savedUrl) setBaseUrl(savedUrl);
-  }, [savedUrl]);
+    if (editing) return;
+    if (savedUrl) {
+      setBaseUrl(savedUrl);
+      if (settingsReady) localStorage.removeItem(STORAGE_KEY);
+    } else if (settingsReady) {
+      setBaseUrl((typed) => typed || fallbackBaseUrl());
+    }
+  }, [savedUrl, settingsReady]);
 
   const saveUrl = () => {
     const url = cleanUrl(baseUrl);
@@ -83,7 +90,7 @@ export const TableQrCodes: React.FC<{ tables: Table[] }> = ({ tables }) => {
   }, []);
 
   useEffect(() => {
-    if (!tableCodes) return;
+    if (!tableCodes || !baseUrl) return;
     let cancelled = false;
     const base = baseUrl.trim().replace(/\/+$/, '');
     Promise.all(
@@ -124,14 +131,18 @@ export const TableQrCodes: React.FC<{ tables: Table[] }> = ({ tables }) => {
           Customer menu website (inside the QR codes)
           <input
             value={baseUrl}
-            readOnly={locked}
-            onChange={(e) => setBaseUrl(e.target.value)}
+            readOnly={locked || !settingsReady}
+            placeholder={settingsReady ? undefined : t('Loading...')}
+            onChange={(e) => {
+              setEditing(true);
+              setBaseUrl(e.target.value);
+            }}
             className="mt-1 w-full px-3 py-2 border border-stone-300 rounded-xl text-sm font-medium text-stone-900 read-only:bg-stone-50 read-only:text-stone-600"
           />
         </label>
         <button
           onClick={locked ? unlock : saveUrl}
-          disabled={!/^https?:\/\/[^\s/]+/.test(cleanUrl(baseUrl))}
+          disabled={!settingsReady || !/^https?:\/\/[^\s/]+/.test(cleanUrl(baseUrl))}
           className="btn-interactive px-4 py-2.5 rounded-xl bg-stone-900 hover:bg-stone-800 disabled:opacity-50 text-white text-sm font-black flex items-center justify-center gap-2"
         >
           {locked ? <Pencil className="w-4 h-4" /> : <Check className="w-4 h-4" />}
@@ -149,7 +160,7 @@ export const TableQrCodes: React.FC<{ tables: Table[] }> = ({ tables }) => {
       <p className="text-xs text-stone-500">
         QR orders arrive while the counter PC is logged in, and that PC prints the KOT and bill.
       </p>
-      {!isSaved && (
+      {settingsReady && !isSaved && (
         <p className="text-xs font-bold text-amber-700">
           This address is not saved yet. Press Save Address so every PC uses it.
         </p>

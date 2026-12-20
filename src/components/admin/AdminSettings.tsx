@@ -80,8 +80,10 @@ export const AdminSettings: React.FC = () => {
 
   const handleSaveProfile = () => {
     setIsSaving(true);
+    // the website inside the QR codes is changed only on the QR Codes page
+    const { customerMenuUrl: _, ...rest } = profile;
     updateSettings({
-      ...profile,
+      ...rest,
       printerModel: 'TVS RP 3200 LITE',
       billPrinterName: profile.billPrinterName || 'BILL',
       kitchenPrinterName: profile.kitchenPrinterName || 'KITCHEN',

@@ -4,6 +4,7 @@ import { LanguageSwitch } from '../common/LanguageSwitch';
 import { Coffee, LogIn, Key, Mail, ShieldAlert, Eye, EyeOff } from 'lucide-react';
 import { signInWithEmailAndPassword } from 'firebase/auth';
 import { auth } from '../../firebase';
+import { readStaffRecord } from '../../services/auth';
 import { useCafe } from '../../context/CafeContext';
 
 export const LoginView: React.FC = () => {
@@ -27,6 +28,8 @@ export const LoginView: React.FC = () => {
         return 'Your account has been disabled. Contact admin.';
       case 'custom/cook-disabled':
         return 'Cook / Kitchen login has been disabled. Please contact admin.';
+      case 'auth/network-request-failed':
+        return 'No internet. Please connect and try again.';
       default:
         return 'An unexpected error occurred during login.';
     }
@@ -42,16 +45,14 @@ export const LoginView: React.FC = () => {
       const cred = await signInWithEmailAndPassword(auth, email, password);
       
       // Immediately check Firestore status
-      const { getDoc, doc } = await import('firebase/firestore');
-      const { db } = await import('../../firebase');
-      const userDoc = await getDoc(doc(db, 'users', cred.user.uid));
-      
-      if (userDoc.exists()) {
-        const userData = userDoc.data();
-        if (userData.status === 'inactive' || userData.role === 'cook') {
+      // (no answer is not a failed login: CafeContext keeps asking and then opens the app)
+      const userData = await readStaffRecord(cred.user).catch(() => null);
+
+      if (userData) {
+        if (userData.status === 'inactive' || (userData.role as string) === 'cook') {
           const { signOut } = await import('firebase/auth');
           await signOut(auth);
-          throw { code: userData.role === 'cook' ? 'custom/cook-disabled' : 'custom/user-inactive' };
+          throw { code: (userData.role as string) === 'cook' ? 'custom/cook-disabled' : 'custom/user-inactive' };
         }
       }
 
