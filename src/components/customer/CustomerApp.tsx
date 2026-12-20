@@ -19,7 +19,7 @@ import {
   cleanNote,
 } from '../../services/customerOrders';
 import { MENU_CATEGORIES, MenuItem, Table } from '../../types';
-import { CustomerSession, HISTORY_MS, PastOrder, isRecent, addToHistory, clearSession, removeFromHistory, loadHistory, loadSession } from '../../services/customerSession';
+import { CustomerSession, HISTORY_MS, PastOrder, isRecent, addToHistory, clearSession, removeFromHistory, loadHistory, loadSession, loadVisitTable, onVisitChanged, saveVisitTable } from '../../services/customerSession';
 import { loadVisits } from '../../services/customerHistory';
 import { startPresence } from '../../services/tablePresence';
 import { isInstalledApp, rememberTable, shouldOfferApp } from '../../services/customerPwa';
@@ -80,10 +80,12 @@ const NEW_VISIT_MS = 60 * 60 * 1000;
 
 /** The menu a customer sees after scanning the QR code on a table. No login. `code` is empty until a table is scanned. */
 export const CustomerApp: React.FC<{ code: string }> = ({ code: linkCode }) => {
-  const [code, setCode] = useState(linkCode);
+  // the app's icon has no table in its link: a visit still going on opens at its own table, like the website does
+  const [code, setCode] = useState(() => linkCode || (isInstalledApp() ? loadVisitTable() : ''));
   const [offerApp, setOfferApp] = useState(shouldOfferApp);
   const openTable = (next: string) => {
     rememberTable(next);
+    if (!next) saveVisitTable('');
     setCode(next);
   };
 
@@ -111,6 +113,16 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code: linkCode }) => {
 const CustomerScreens: React.FC<{ code: string; onScan: () => void }> = ({ code, onScan }) => {
   const [session, setSession] = useState<CustomerSession | null>(loadSession);
   const [history, setHistory] = useState(loadHistory);
+  // logged in or ordered in the app: the open website tab has it too, and the other way round
+  useEffect(
+    () =>
+      onVisitChanged(() => {
+        setHistory(loadHistory());
+        const live = loadSession();
+        if (live) setSession(live);
+      }),
+    []
+  );
   /** This mobile number's orders of the last 24 hours, kept by the café (also those placed from other phones). */
   const [saved, setSaved] = useState<PastOrder[]>([]);
   const [showOrders, setShowOrders] = useState(false);
@@ -177,6 +189,10 @@ const CustomerScreens: React.FC<{ code: string; onScan: () => void }> = ({ code,
   /** The cart as it was sent, given back if the customer leaves the Pay screen without paying. */
   const sentCart = useRef<Record<string, number>>({});
   const sentNotes = useRef<Record<string, string>>({});
+
+  useEffect(() => {
+    if (table && session) saveVisitTable(code);
+  }, [table, session, code]);
 
   // From the moment the customer is on the menu (name and number given) until an order is sent,
   // the café's seat map shows this table as "QR order". Paying by UPI keeps it there until paid.
@@ -260,6 +276,11 @@ const CustomerScreens: React.FC<{ code: string; onScan: () => void }> = ({ code,
 
   /** Back to the name and number screen. The cart and My orders stay as they were for after it. */
   const endSession = () => {
+    const live = loadSession();
+    if (live && live.id !== session?.id) {
+      setSession(live); // started again in the app or another tab meanwhile
+      return;
+    }
     clearSession();
     setAtHome(true);
     setSession(null);

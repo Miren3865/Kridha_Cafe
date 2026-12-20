@@ -21,6 +21,7 @@ export const isValidName = (name: string) => cleanName(name).length >= 2;
 
 const SESSION_KEY = 'kridha_customer_session';
 const HISTORY_KEY = 'kridha_customer_orders';
+const TABLE_KEY = 'kridha_customer_table'; // secret code of the table this visit is at
 const LAST_VISIT_KEY = 'kridha_customer_last'; // name and number, filled in on the next visit
 
 export interface CustomerSession {
@@ -81,6 +82,19 @@ export const startSession = async (phone: string, name: string): Promise<Custome
 };
 
 export const clearSession = () => write(SESSION_KEY, null);
+
+/** The table of the visit still going on, so the app opens on it again without a new scan. '' when there is none. */
+export const loadVisitTable = (): string => (loadSession() && read<string>(TABLE_KEY)) || '';
+export const saveVisitTable = (code: string) => write(TABLE_KEY, code || null);
+
+/** Tells when the app or a website tab on this phone changed the visit or its orders. They share one storage (not on iPhone). */
+export const onVisitChanged = (tell: () => void) => {
+  const look = (e: StorageEvent) => {
+    if (e.key === SESSION_KEY || e.key === HISTORY_KEY) tell();
+  };
+  window.addEventListener('storage', look);
+  return () => window.removeEventListener('storage', look);
+};
 
 export const isRecent = (order: PastOrder) => Date.now() - order.placedAt < HISTORY_MS;
 
