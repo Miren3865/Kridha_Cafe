@@ -24,6 +24,17 @@
 .kc-burst.kc-firework {
   animation-name: kc-firework;
 }
+.kc-burst.kc-kite {
+  animation-name: kc-kite;
+  animation-timing-function: ease-in-out;
+}
+.kc-burst.kc-twinkle {
+  animation-name: kc-glint;
+}
+/* many small pictures at once (the admin's list): they stand still */
+.kc-still * {
+  animation: none !important;
+}
 .kc-twinkle {
   animation: kc-twinkle 1.8s ease-in-out infinite alternate;
 }
@@ -74,6 +85,39 @@
   100% {
     opacity: 0;
     transform: translateY(10px) scale(1);
+  }
+}
+@keyframes kc-kite {
+  0% {
+    opacity: 0;
+    transform: translate(-20px, 46px) rotate(-16deg);
+  }
+  15% {
+    opacity: 1;
+  }
+  35% {
+    transform: translate(14px, 4px) rotate(14deg);
+  }
+  60% {
+    transform: translate(-16px, -12px) rotate(-12deg);
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(20px, -34px) rotate(10deg);
+  }
+}
+@keyframes kc-glint {
+  0%,
+  100% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
   }
 }
 @keyframes kc-sway {

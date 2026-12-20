@@ -5,7 +5,7 @@ import { MenuItem } from '../../types';
 import { LanguageSwitch } from '../common/LanguageSwitch';
 import { Stepper } from './MenuParts';
 import { CAFE_FRONT } from './PhoneGate';
-import { FestiveFalling, FestiveGarland, FestiveGreeting } from './Festive';
+import { FestiveGreeting, FestiveScene } from './Festive';
 import { Stage3D } from './Stage3D';
 import { categoryView } from './three/views';
 import { DISPLAY_FONT, TableChip, rupees } from './ui';
@@ -58,8 +58,7 @@ export const CafeHome: React.FC<Props> = ({
         <div className="relative aspect-[390/250] overflow-hidden">
           <img src={CAFE_FRONT} alt="Kridha Cafe" className="absolute max-w-none w-full left-0 top-0" />
           <span aria-hidden className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-night-227 to-transparent" />
-          <FestiveFalling />
-          <FestiveGarland />
+          <FestiveScene />
         </div>
         <div className="absolute inset-x-0 top-0 flex items-center justify-between p-4">
           <span className="rounded-full bg-night-227/80">

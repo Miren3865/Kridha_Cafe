@@ -1,6 +1,7 @@
 /** The decorations of a season or festival theme: what falls in the dark headers and what hangs from the top. */
 import React, { useState } from 'react';
-import { CustomerTheme, Falling } from '../../data/customerThemes';
+import { CustomerTheme, Falling, Sky } from '../../data/customerThemes';
+import { FestiveGround } from './FestiveGround';
 import { useCustomerTheme } from '../../services/customerTheme';
 import './festive.css';
 
@@ -24,8 +25,9 @@ const SHAPES: Record<Exclude<Falling, 'gulal'>, (colour: string) => React.ReactN
   drop: (c) => <path stroke={c} strokeWidth="1.6" strokeLinecap="round" d="M12 1v20" />,
   kite: (c) => (
     <>
-      <path fill={c} d="M12 0l8 8-8 9-8-9zM12 16l3 4H9z" />
-      <path stroke="#fff" strokeOpacity=".7" strokeWidth=".8" fill="none" d="M12 0v17M4 8q8-4 16 0" />
+      <path stroke="#fff" strokeOpacity=".55" strokeWidth=".35" fill="none" d="M12 9Q18 60 -10 130" />
+      <path fill={c} d="M12 0l9 9-9 10-9-10zM12 18l3.5 4.5h-7z" />
+      <path stroke="#fff" strokeOpacity=".8" strokeWidth=".7" fill="none" d="M12 0v19M3 9q9-5 18 0" />
     </>
   ),
   heart: (c) => <path fill={c} d="M12 21C2 14 1 9 3.5 5.5 6 2.5 10 3 12 7c2-4 6-4.5 8.5-1.5C23 9 22 14 12 21z" />,
@@ -49,13 +51,6 @@ const SHAPES: Record<Exclude<Falling, 'gulal'>, (colour: string) => React.ReactN
       <circle cx="12" cy="12" r="2.4" fill="#fff" opacity=".35" />
     </>
   ),
-  lotus: (c) => (
-    <g fill={c}>
-      <path opacity=".65" d="M12 20C4 20 1 15 1 10c5 0 9 4 11 10zM12 20c8 0 11-5 11-10-5 0-9 4-11 10z" />
-      <path opacity=".85" d="M12 20C6 17 5 11 6 6c4 2 6 8 6 14zM12 20c6-3 7-9 6-14-4 2-6 8-6 14z" />
-      <path d="M12 20c-4-6-4-12 0-17 4 5 4 11 0 17z" />
-    </g>
-  ),
   bel: (c) => (
     <>
       <path stroke={c} strokeWidth="1.3" d="M12 13v10" />
@@ -70,44 +65,9 @@ const SHAPES: Record<Exclude<Falling, 'gulal'>, (colour: string) => React.ReactN
       <path stroke="#000" strokeOpacity=".25" d="M3 21L17 7" />
     </>
   ),
-  rakhi: (c) => (
-    <>
-      <path stroke={c} strokeWidth="1.4" fill="none" d="M0 12q3-3 6 0M24 12q-3 3-6 0" />
-      {[0, 60, 120, 180, 240, 300].map((turn) => (
-        <circle key={turn} transform={`rotate(${turn} 12 12)`} cx="12" cy="7.5" r="2.6" fill={c} />
-      ))}
-      <circle cx="12" cy="12" r="3.6" fill="#fff6d6" />
-      <circle cx="12" cy="12" r="1.8" fill="#e63964" />
-    </>
-  ),
-  coin: (c) => (
-    <>
-      <circle cx="12" cy="12" r="10" fill={c} />
-      <circle cx="12" cy="12" r="7.5" fill="none" stroke="#8a5a00" strokeOpacity=".6" />
-      <path d="M8.5 8h7M8.5 10.5h7M9 8c5 0 5 5 0 5l5 4" fill="none" stroke="#8a5a00" strokeWidth="1.3" />
-    </>
-  ),
-  moon: (c) => <path fill={c} d="M16 2a10 10 0 1 0 6 15A9 9 0 0 1 16 2z" />,
-  wheat: (c) => (
-    <>
-      <path stroke={c} strokeWidth="1.2" d="M12 6v18" />
-      {[4, 8, 12].map((y) => (
-        <path key={y} fill={c} d={`M12 ${y + 4}c-5 0-5-4-4-6 3 1 4 3 4 6zM12 ${y + 4}c5 0 5-4 4-6-3 1-4 3-4 6z`} />
-      ))}
-      <path fill={c} d="M12 6c-2-2-2-4 0-6 2 2 2 4 0 6z" />
-    </>
-  ),
-  diya: (c) => (
-    <>
-      <circle cx="12" cy="9" r="8" fill={c} opacity=".3" />
-      <path d="M12 2c4 5 4 9 0 11-4-2-4-6 0-11z" fill="#ffe7a3" />
-      <path d="M1 13h22c-1 6-6 8-11 8S2 19 1 13z" fill="#c8552b" />
-      <path d="M1 13h22l-1 2.5H2z" fill={c} />
-    </>
-  ),
   confetti: (c) => <rect x="7" y="4" width="8" height="15" rx="1.5" fill={c} />,
   spark: (c) => <polygon fill={c} points={star(4, 3)} />,
-  star: (c) => <polygon fill={c} points={star(5, 4.6)} />,
+  twinkle: (c) => <polygon fill={c} points={star(4, 2.2)} />,
   feather: (c) => (
     <>
       <path stroke="#8fd9a8" strokeWidth="1.2" d="M12 12v12" />
@@ -119,10 +79,10 @@ const SHAPES: Record<Exclude<Falling, 'gulal'>, (colour: string) => React.ReactN
 };
 
 /** These go up instead of down. */
-const RISING: Falling[] = ['kite', 'spark', 'diya'];
-const SIZE: Partial<Record<Falling, number>> = {
-  kite: 26, feather: 22, confetti: 11, drop: 18, spark: 12, firework: 110, gulal: 150, marigold: 16, lotus: 22, bel: 20, rakhi: 24, coin: 16, wheat: 22, diya: 20,
-};
+const RISING: Falling[] = ['spark'];
+/** These come and go where they are. */
+const IN_PLACE: Falling[] = ['gulal', 'firework', 'kite', 'twinkle'];
+const SIZE: Partial<Record<Falling, number>> = { kite: 38, feather: 22, confetti: 11, drop: 18, spark: 10, twinkle: 13, firework: 120, gulal: 150, marigold: 16, bel: 20 };
 
 const between = (from: number, to: number) => from + Math.random() * (to - from);
 
@@ -141,15 +101,15 @@ const gulalCloud = (colour: string) => ({
 
 /** One flake, petal, kite, … Each time it is out of sight it comes back at a new random place. */
 const Piece: React.FC<{ kind: Falling; colours: string[]; index: number; count: number; behindText: boolean }> = ({ kind, colours, index, count, behindText }) => {
-  const burst = kind === 'gulal' || kind === 'firework';
+  const burst = IN_PLACE.includes(kind);
   const place = (left: number) => {
     const colour = colours[Math.floor(Math.random() * colours.length)];
-    return { left, top: between(-5, 75), colour, turn: between(0, 360), cloud: kind === 'gulal' ? gulalCloud(colour) : null };
+    return { left, top: kind === 'firework' ? between(2, 34) : kind === 'kite' || kind === 'twinkle' ? between(0, 50) : between(-5, 75), colour, turn: between(0, 360), cloud: kind === 'gulal' ? gulalCloud(colour) : null };
   };
   // the first time one in every part of the width, so they never start in a heap
   const [at, setAt] = useState(() => place(((index + Math.random()) / count) * 100));
   const [own] = useState(() => {
-    const time = kind === 'drop' ? between(0.9, 1.5) : burst ? between(3.5, 6.5) : between(8, 17);
+    const time = kind === 'drop' ? between(0.9, 1.5) : kind === 'kite' ? between(9, 15) : burst ? between(3.5, 6.5) : between(8, 17);
     return { time, wait: -between(0, time), size: (SIZE[kind] ?? 14) * between(0.65, 1.35), opacity: between(0.5, 0.95) };
   });
   const again = (e: React.AnimationEvent) => {
@@ -165,7 +125,7 @@ const Piece: React.FC<{ kind: Falling; colours: string[]; index: number; count: 
     const box = { width: own.size, height: own.size, marginLeft: -own.size / 2, top: `${at.top}%`, marginTop: -own.size / 4 };
     return (
       <span
-        className={`kc-burst ${kind === 'firework' ? 'kc-firework' : ''}`}
+        className={`kc-burst ${kind === 'gulal' ? '' : `kc-${kind}`}`}
         onAnimationIteration={again}
         style={{ ...style, ...box, background: at.cloud?.background, '--kc-strong': behindText ? 0.45 : 0.95 } as React.CSSProperties}
       >
@@ -174,8 +134,8 @@ const Piece: React.FC<{ kind: Falling; colours: string[]; index: number; count: 
             {at.cloud?.grains.map((g, i) => <circle key={i} cx={g.x} cy={g.y} r={g.r} fill={at.colour} />)}
           </svg>
         ) : (
-          <svg className="block h-full w-full" viewBox="0 0 24 24" style={{ transform: `rotate(${at.turn}deg)`, opacity: behindText ? 0.5 : 1 }}>
-            {SHAPES.firework(at.colour)}
+          <svg className="block h-full w-full overflow-visible" viewBox="0 0 24 24" style={{ transform: kind === 'firework' ? `rotate(${at.turn}deg)` : undefined, opacity: behindText ? 0.5 : 1 }}>
+            {kind !== 'gulal' && SHAPES[kind](at.colour)}
           </svg>
         )}
       </span>
@@ -205,7 +165,7 @@ export const FestiveFalling: React.FC<Props & { count?: number; behindText?: boo
   const theme = given ?? inUse;
   const kind = theme.falling;
   if (!kind) return null;
-  const pieces = kind === 'drop' ? count * 2 : kind === 'firework' ? Math.ceil(count / 2) : kind === 'gulal' ? Math.ceil(count * 0.7) : count;
+  const pieces = kind === 'drop' ? count * 2 : kind === 'firework' || kind === 'kite' ? Math.ceil(count / 2) : kind === 'gulal' ? Math.ceil(count * 0.7) : count;
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
       {Array.from({ length: pieces }, (_, i) => (
@@ -295,23 +255,6 @@ const Hanging: React.FC<{ theme: CustomerTheme }> = ({ theme }) => {
           ))}
         </>
       );
-    case 'diyas':
-      return (
-        <>
-          {along(42).map((x, i) => (
-            <circle key={x} cx={x} cy={onString(x)} r="5" fill={i % 2 ? '#ff9f1c' : '#ffcf33'} />
-          ))}
-          {[0.5, 1.5, 2.5].map((swag, i) => (
-            <g key={swag} transform={`translate(${swag * SWAG} ${onString(swag * SWAG) + 22})`}>
-              <path d="M0 -20V4" stroke="#ffcf33" strokeWidth="1.2" />
-              <circle cy="1" r="16" fill="#ffb52e" fillOpacity=".28" {...twinkle(i)} />
-              <path d="M0 -9c5 6 5 10 0 13-5-3-5-7 0-13z" fill="#ffe7a3" {...twinkle(i)} />
-              <path d="M-14 4H14C12 13 6 15 0 15S-12 13-14 4z" fill="#c8552b" />
-              <path d="M-14 4H14L12.5 7H-12.5z" fill="#ffc145" />
-            </g>
-          ))}
-        </>
-      );
     case 'bells':
       return (
         <>
@@ -328,17 +271,72 @@ const Hanging: React.FC<{ theme: CustomerTheme }> = ({ theme }) => {
           ))}
         </>
       );
-    case 'kites':
+    case 'kandil': // the paper sky lanterns of Diwali, between strings of lights
       return (
         <>
           {string}
-          {along(12).map((x, i) => (
-            <g key={x} transform={`translate(${x} ${onString(x)}) rotate(${[-14, 10, -4, 16][i % 4]})`}>
-              <path d="M0 0L11 11 0 24-11 11z" fill={colour(i)} />
-              <path d="M0 0V24M-11 11Q0 4 11 11" fill="none" stroke="#fff" strokeOpacity=".75" />
-              <path d="M0 23l5 6H-5z" fill={colour(i + 1)} />
+          {along(24).map((x, i) => (
+            <circle key={x} cx={x} cy={onString(x) + 3} r="3" fill={colour(i)} {...twinkle(i)} />
+          ))}
+          {[SWAG, SWAG * 2].map((x, i) => (
+            <g key={x} transform={`translate(${x} 4)`}>
+              <path d="M0 0v7" stroke="#fff" strokeOpacity=".7" />
+              <circle cy="22" r="24" fill="#ffb52e" fillOpacity=".3" {...twinkle(i)} />
+              <path d="M0 7L14 22 0 37-14 22z" fill={i ? '#ff3f7f' : '#ff7a1a'} />
+              <path d="M0 7L6 22 0 37-6 22z" fill="#ffe28a" {...twinkle(i + 2)} />
+              <path d="M-7 31l-3 15M-2 36l-1 15M3 36l1 15M8 30l3 15" stroke={i ? '#ffd23f' : '#ff3f7f'} strokeWidth="2.5" />
             </g>
           ))}
+        </>
+      );
+    case 'dhwaj': // saffron temple flags
+      return (
+        <>
+          {string}
+          {along(14).map((x, i) => (
+            <path key={x} transform={`translate(${x} ${onString(x)})`} d="M-10 0H10V24L0 15-10 24z" fill={i % 2 ? '#ff9933' : '#ff7a1a'} />
+          ))}
+        </>
+      );
+    case 'prayerFlags':
+      return (
+        <>
+          {string}
+          {along(17).map((x, i) => (
+            <g key={x} transform={`translate(${x} ${onString(x)})`}>
+              <path d="M-9 0H9V18H-9z" fill={['#3f7fe0', '#ffffff', '#e63946', '#3fa65a', '#ffd23f'][i % 5]} />
+              <path d="M-5 5H5M-5 9H5M-5 13H3" stroke="#000" strokeOpacity=".3" />
+            </g>
+          ))}
+        </>
+      );
+    case 'matki': // dahi handi: the pot of curd tied high on a rope
+      return (
+        <>
+          <path d="M0 6Q195 34 390 6" fill="none" stroke="#e0b878" strokeWidth="3" />
+          {along(26).map((x, i) => {
+            const t = x / WIDTH;
+            return <circle key={x} cx={x} cy={6 + 56 * t * (1 - t)} r="5" fill={colour(i % 2)} />;
+          })}
+          <g transform="translate(195 20)">
+            <path d="M0 0L-13 16M0 0L13 16" stroke="#e0b878" strokeWidth="2" />
+            <path d="M-12 18H12C30 26 26 50 10 52H-10C-26 50 -30 26 -12 18z" fill="#b5562d" />
+            <path d="M-15 13H15V19H-15z" fill="#cf7440" />
+            <path d="M-14 14Q-8 6 0 10 8 5 14 14 16 24 10 22 9 18 6 18H-14z" fill="#fffaf0" />
+            <path d="M-21 34l6 5 6-5 6 5 6-5 6 5 6-5 5 5" stroke="#fff3da" strokeWidth="2" fill="none" />
+          </g>
+        </>
+      );
+    case 'jhula': // the flower swing of Shravan
+      return (
+        <>
+          {along(42).map((x, i) => (
+            <circle key={x} cx={x} cy={onString(x)} r="5" fill={colour(i)} />
+          ))}
+          <path d="M160 0V88M230 0V88" stroke="#e0b878" strokeWidth="2.5" />
+          {[160, 230].flatMap((x) => [14, 26, 38, 50, 62, 74].map((y, i) => <circle key={`${x}${y}`} cx={x} cy={y} r="4.5" fill={colour(i)} />))}
+          <path d="M150 86H240V94H150z" fill="#b5743a" />
+          <path d="M156 80H234V87H156z" fill="#e0307a" />
         </>
       );
     case 'snowcap':
@@ -362,6 +360,49 @@ export const FestiveGarland: React.FC<Props> = ({ theme: given }) => {
     <svg aria-hidden viewBox={`0 0 ${WIDTH} 70`} className="pointer-events-none absolute inset-x-0 top-0 block w-full overflow-visible">
       <Hanging theme={theme} />
     </svg>
+  );
+};
+
+const SKY: Record<Sky, React.ReactNode> = {
+  sun: (
+    <>
+      <circle r="34" fill="#ffd23f" fillOpacity=".3" className="kc-twinkle" />
+      <circle r="19" fill="#ffc233" />
+    </>
+  ),
+  moon: (
+    <>
+      <circle r="38" fill="#fff6d6" fillOpacity=".22" className="kc-twinkle" />
+      <circle r="22" fill="#fff6d6" />
+      <path d="M-8 -8a5 5 0 1 0 .1 0M7 4a6 6 0 1 0 .1 0M4 -13a3 3 0 1 0 .1 0" fill="#e6d7a8" />
+    </>
+  ),
+  crescent: (
+    <>
+      <circle r="32" fill="#fff6d6" fillOpacity=".18" className="kc-twinkle" />
+      <path d="M6 -19a20 20 0 1 0 13 27A16 16 0 0 1 6 -19z" fill="#fff0bf" />
+    </>
+  ),
+};
+
+/** The whole decorated front of the café, over its photo: night and moon, what flies, what stands on the ground, what hangs. */
+export const FestiveScene: React.FC<Props & { count?: number; photo?: boolean }> = ({ theme: given, count, photo = true }) => {
+  const inUse = useCustomerTheme();
+  const theme = given ?? inUse;
+  return (
+    <>
+      {theme.dark && photo && (
+        <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -bottom-40 bg-gradient-to-b from-[#060a24]/90 via-[#060a24]/55 to-[#060a24]/40" />
+      )}
+      {theme.sky && (
+        <svg aria-hidden viewBox={`0 0 ${WIDTH} 110`} className="pointer-events-none absolute inset-x-0 top-0 block w-full overflow-visible">
+          <g transform="translate(250 46)">{SKY[theme.sky]}</g>
+        </svg>
+      )}
+      {count !== 0 && <FestiveFalling theme={theme} count={count} />}
+      {(theme.floor || theme.props) && <FestiveGround floor={theme.floor ?? []} props={theme.props ?? []} />}
+      <FestiveGarland theme={theme} />
+    </>
   );
 };
 

@@ -4,7 +4,7 @@ import { ArrowRight, Phone, QrCode, User } from 'lucide-react';
 import { CustomerSession, NAME_MAX, PHONE_PATTERN, cleanName, isValidName, loadLastVisit, startSession } from '../../services/customerSession';
 import { LanguageSwitch } from '../common/LanguageSwitch';
 import { lastNameOf } from '../../services/customerHistory';
-import { FestiveFalling, FestiveGarland, FestiveGreeting } from './Festive';
+import { FestiveGreeting, FestiveScene } from './Festive';
 import { DISPLAY_FONT, TableChip } from './ui';
 
 /** The café from the street. */
@@ -89,8 +89,10 @@ export const PhoneGate: React.FC<{
           <img src={CAFE_FRONT} alt="Kridha Cafe, Katargam, Surat" fetchPriority="high" className="block w-full aspect-[3/4] object-cover" />
           <span aria-hidden className="absolute inset-x-0 bottom-0 h-1/4 bg-gradient-to-t from-night-227 to-transparent" />
         </motion.div>
-        <FestiveFalling count={18} />
-        <FestiveGarland />
+        {/* reaches down to the steps of the café, so that what stands on the ground does */}
+        <div className="absolute inset-x-0 top-0 -bottom-11">
+          <FestiveScene count={18} />
+        </div>
       </div>
 
       <div className="absolute inset-x-0 top-0 z-10 flex items-center justify-between p-4">
