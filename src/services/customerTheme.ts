@@ -163,6 +163,15 @@ const show = (theme: CustomerTheme) => {
   listeners.forEach((tell) => tell());
 };
 
+/** The admin's choice, asked straight from the server: works even when the live connection is slow or stuck. */
+const askTheme = async (): Promise<string> => {
+  const path = `projects/${db.app.options.projectId}/databases/(default)/documents/${PUBLIC_SETTINGS}/${THEME_SETTINGS_ID}`;
+  const res = await fetch(`https://firestore.googleapis.com/v1/${path}`, { cache: 'no-store' });
+  if (res.status === 404) return DEFAULT_THEME.id; // never chosen yet
+  if (!res.ok) throw new Error(`theme: ${res.status}`);
+  return (await res.json()).fields?.id?.stringValue;
+};
+
 /** Customer website only: the theme of the last visit at once, then whatever the admin has chosen. */
 export const followTheme = () => {
   try {
@@ -170,14 +179,53 @@ export const followTheme = () => {
   } catch {
     // storage blocked: Default until the chosen theme arrives
   }
-  return watchTheme((id) => {
-    show(themeById(id));
+  /** Counts the answers of the server, so that a late one does not undo a newer one. */
+  let answers = 0;
+  let over = false;
+  let retry = 0;
+  const use = (id: unknown) => {
+    answers++;
+    const theme = themeById(id);
+    show(theme);
     try {
-      localStorage.setItem(KEY, id);
+      localStorage.setItem(KEY, theme.id);
     } catch {
       // storage blocked
     }
-  });
+  };
+  const ask = () => {
+    if (over || document.hidden) return;
+    clearTimeout(retry);
+    const before = answers;
+    askTheme().then(
+      (id) => {
+        if (!over && answers === before) use(id);
+      },
+      () => {
+        if (!over && answers === before) retry = window.setTimeout(ask, 5000);
+      }
+    );
+  };
+  ask();
+  // back on the page, or back online: the theme may have changed meanwhile
+  document.addEventListener('visibilitychange', ask);
+  window.addEventListener('online', ask);
+  const stop = onSnapshot(
+    doc(db, PUBLIC_SETTINGS, THEME_SETTINGS_ID),
+    { includeMetadataChanges: true },
+    // what the phone saved earlier may be old or empty: only the server's answer counts
+    (snap) => {
+      if (!snap.metadata.fromCache) use(snap.data()?.id);
+    },
+    (err) => console.warn('The theme could not be followed:', err)
+  );
+  return () => {
+    over = true;
+    clearTimeout(retry);
+    document.removeEventListener('visibilitychange', ask);
+    window.removeEventListener('online', ask);
+    stop();
+  };
 };
 
 export const useCustomerTheme = () =>
