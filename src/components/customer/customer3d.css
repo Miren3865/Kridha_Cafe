@@ -6,7 +6,7 @@
 /* Pushed-out photo with a golden side, turned a little; it faces the customer once the item is added. */
 .c3d-photo {
   transform: perspective(420px) rotateY(17deg) rotateX(5deg);
-  box-shadow: -1px 1px 0 #cfa14a, -2px 2px 0 #c3943e, -3px 3px 0 #b58733, -4px 4px 0 #a67a2b, -10px 14px 18px -8px rgba(16, 32, 26, 0.55);
+  box-shadow: -1px 1px 0 var(--color-glow-735), -2px 2px 0 var(--color-glow-695), -3px 3px 0 var(--color-glow-653), -4px 4px 0 var(--color-glow-609), -10px 14px 18px -8px rgba(16, 32, 26, 0.55);
   transition: transform 0.35s cubic-bezier(0.3, 1.5, 0.5, 1);
 }
 .c3d-photo.is-added {
@@ -21,12 +21,12 @@
 
 /* Raised buttons that go down when pressed. */
 .c3d-key {
-  box-shadow: 0 4px 0 var(--c3d-edge, #9a7024), 0 10px 16px -8px rgba(16, 32, 26, 0.5);
+  box-shadow: 0 4px 0 var(--c3d-edge, var(--color-glow-574)), 0 10px 16px -8px rgba(16, 32, 26, 0.5);
   transition: box-shadow 0.1s, translate 0.1s;
 }
 .c3d-key:active:not(:disabled) {
   translate: 0 3px;
-  box-shadow: 0 1px 0 var(--c3d-edge, #9a7024), 0 4px 8px -4px rgba(16, 32, 26, 0.5);
+  box-shadow: 0 1px 0 var(--c3d-edge, var(--color-glow-574)), 0 4px 8px -4px rgba(16, 32, 26, 0.5);
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -84,14 +84,14 @@
 
 /* The café front: dark stone steps with a strip of warm light under each one. */
 .cafe-step {
-  background: linear-gradient(180deg, #2a4037, #1b2e27);
-  border-bottom: 3px solid #7d6539;
+  background: linear-gradient(180deg, var(--color-night-350), var(--color-night-282));
+  border-bottom: 3px solid var(--color-glow-520);
   transition: border-color 0.3s, box-shadow 0.3s;
 }
 .cafe-step:focus-within,
 .cafe-step[data-state='lit'] {
-  border-color: #ffcf87;
-  box-shadow: 0 8px 22px -4px rgba(255, 190, 95, 0.55);
+  border-color: var(--color-glow-881);
+  box-shadow: 0 8px 22px -4px rgba(var(--kc-light, 255, 190, 95), 0.55);
 }
 .cafe-step[data-state='wrong'] {
   border-color: #ff8f78;
@@ -99,20 +99,20 @@
 }
 /* The last step, fully lit: the main button. */
 .cafe-step-go {
-  background: linear-gradient(180deg, #ffe2ae, #f2bd63);
-  box-shadow: 0 10px 30px -6px rgba(255, 190, 95, 0.65);
+  background: linear-gradient(180deg, var(--color-glow-924), var(--color-glow-829));
+  box-shadow: 0 10px 30px -6px rgba(var(--kc-light, 255, 190, 95), 0.65);
   transition: translate 0.1s, box-shadow 0.1s;
 }
 .cafe-step-go:active:not(:disabled) {
   translate: 0 2px;
-  box-shadow: 0 4px 14px -4px rgba(255, 190, 95, 0.65);
+  box-shadow: 0 4px 14px -4px rgba(var(--kc-light, 255, 190, 95), 0.65);
 }
 /* A shelf or counter edge, lit from below. */
 .cafe-light {
   height: 3px;
   border-radius: 3px;
-  background: linear-gradient(90deg, rgba(255, 207, 135, 0.25), #ffdfa8 50%, rgba(255, 207, 135, 0.25));
-  box-shadow: 0 5px 18px 1px rgba(255, 190, 95, 0.45);
+  background: linear-gradient(90deg, rgba(var(--kc-light, 255, 207, 135), 0.25), var(--color-glow-917) 50%, rgba(var(--kc-light, 255, 207, 135), 0.25));
+  box-shadow: 0 5px 18px 1px rgba(var(--kc-light, 255, 190, 95), 0.45);
 }
 .cafe-product {
   transition: transform 0.2s ease-out;
@@ -123,33 +123,33 @@
 
 /* Halo-lit letters, like the name over the café's door. */
 .cafe-sign {
-  color: #fff3da;
-  text-shadow: 0 0 22px rgba(255, 190, 95, 0.6);
+  color: var(--color-glow-967);
+  text-shadow: 0 0 22px rgba(var(--kc-light, 255, 190, 95), 0.6);
 }
 /* The name plates on the café's front; the open one is lit. */
 .cafe-plate {
   padding: 0.6rem 0.9rem;
   border-radius: 8px;
-  background: #263a32;
-  color: #f3ead6;
+  background: var(--color-night-329);
+  color: var(--color-paper-939);
   font-size: 0.8rem;
   font-weight: 800;
   white-space: nowrap;
-  box-shadow: 0 4px 0 #070f0c;
+  box-shadow: 0 4px 0 var(--color-night-159);
   transition: background 0.2s, color 0.2s, box-shadow 0.2s;
 }
 .cafe-plate[aria-pressed='true'] {
-  background: #ffd892;
-  color: #10201a;
-  box-shadow: 0 4px 0 #a77a30;
+  background: var(--color-glow-900);
+  color: var(--color-night-227);
+  box-shadow: 0 4px 0 var(--color-glow-611);
 }
 /* An item on the menu; its edge lights up once it is in the order. */
 .cafe-card {
-  background: linear-gradient(180deg, #20352d, #182a23);
-  border-bottom: 3px solid #31483e;
+  background: linear-gradient(180deg, var(--color-night-308), var(--color-night-267));
+  border-bottom: 3px solid var(--color-night-379);
   transition: border-color 0.25s, box-shadow 0.25s, transform 0.22s ease-out;
 }
 .cafe-card[data-added='true'] {
-  border-color: #ffcf87;
-  box-shadow: 0 10px 24px -8px rgba(255, 190, 95, 0.5);
+  border-color: var(--color-glow-881);
+  box-shadow: 0 10px 24px -8px rgba(var(--kc-light, 255, 190, 95), 0.5);
 }

@@ -5,6 +5,7 @@ import { MenuItem } from '../../types';
 import { LanguageSwitch } from '../common/LanguageSwitch';
 import { Stepper } from './MenuParts';
 import { CAFE_FRONT } from './PhoneGate';
+import { FestiveFalling, FestiveGarland, FestiveGreeting } from './Festive';
 import { Stage3D } from './Stage3D';
 import { categoryView } from './three/views';
 import { DISPLAY_FONT, TableChip, rupees } from './ui';
@@ -50,31 +51,34 @@ export const CafeHome: React.FC<Props> = ({
       initial={{ opacity: 0, scale: 1.05 }}
       animate={{ opacity: 1, scale: 1 }}
       transition={{ duration: 0.5, ease: 'easeOut' }}
-      className="flex-1 flex flex-col bg-[#10201a] text-white"
+      className="flex-1 flex flex-col bg-night-227 text-white"
     >
       {/* the sign over the door */}
       <header className="relative overflow-hidden">
         <div className="relative aspect-[390/250] overflow-hidden">
           <img src={CAFE_FRONT} alt="Kridha Cafe" className="absolute max-w-none w-full left-0 top-0" />
-          <span aria-hidden className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-[#10201a] to-transparent" />
+          <span aria-hidden className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-night-227 to-transparent" />
+          <FestiveFalling />
+          <FestiveGarland />
         </div>
         <div className="absolute inset-x-0 top-0 flex items-center justify-between p-4">
-          <span className="rounded-full bg-[#10201a]/80">
+          <span className="rounded-full bg-night-227/80">
             <TableChip name={tableName} />
           </span>
-          <LanguageSwitch shortOnPhone className="bg-[#10201a]/80!" />
+          <LanguageSwitch shortOnPhone className="bg-night-227/80!" />
         </div>
       </header>
 
+      <FestiveGreeting className="px-5 pb-0.5 text-base" />
       <div className="flex items-end justify-between gap-4 px-5">
         <div className="min-w-0">
-          <h1 className="text-3xl font-semibold leading-tight text-[#ffe2ae] truncate" style={DISPLAY_FONT}>
+          <h1 className="text-3xl font-semibold leading-tight text-glow-924 truncate" style={DISPLAY_FONT}>
             {name ? `Hi, ${name.split(' ')[0]}` : 'Welcome!'}
           </h1>
-          <p className="text-sm text-[#c6d3cb]">What are you craving today?</p>
+          <p className="text-sm text-night-855">What are you craving today?</p>
         </div>
         {orders > 0 && (
-          <button onClick={onOrders} className="shrink-0 flex items-center gap-1.5 rounded-lg bg-white/10 px-3 py-2.5 text-sm font-bold text-[#ffe2ae]">
+          <button onClick={onOrders} className="shrink-0 flex items-center gap-1.5 rounded-lg bg-white/10 px-3 py-2.5 text-sm font-bold text-glow-924">
             <ClipboardList className="w-4 h-4" />
             <span>My orders</span> <span>{orders}</span>
           </button>
@@ -91,10 +95,10 @@ export const CafeHome: React.FC<Props> = ({
           <h2 className="px-5 text-2xl font-semibold" style={DISPLAY_FONT}>
             {fromSales ? 'Most loved at Kridha' : 'Good to start with'}
           </h2>
-          {fromSales && <p className="px-5 text-sm text-[#c6d3cb]">What our guests order the most</p>}
+          {fromSales && <p className="px-5 text-sm text-night-855">What our guests order the most</p>}
 
           <div className="relative h-60">
-            <span aria-hidden className="absolute right-[12%] bottom-4 h-40 w-40 rounded-full bg-[#ffcf87]/20 blur-3xl" />
+            <span aria-hidden className="absolute right-[12%] bottom-4 h-40 w-40 rounded-full bg-glow-881/20 blur-3xl" />
             <Stage3D
               view={categoryView(star.category)}
               order={at}
@@ -110,12 +114,12 @@ export const CafeHome: React.FC<Props> = ({
               className="absolute left-5 inset-y-0 w-[46%] flex flex-col justify-center items-start"
             >
               {fromSales && (
-                <span className="text-6xl font-semibold leading-none text-[#ffcf87]" style={DISPLAY_FONT}>
+                <span className="text-6xl font-semibold leading-none text-glow-881" style={DISPLAY_FONT}>
                   {at + 1}
                 </span>
               )}
               <h3 className="mt-2 text-xl font-extrabold leading-snug line-clamp-3 break-words">{star.name}</h3>
-              <p className="mt-1 mb-3 text-xl font-bold text-[#ffe2ae]">{rupees(star.price)}</p>
+              <p className="mt-1 mb-3 text-xl font-bold text-glow-924">{rupees(star.price)}</p>
               <Stepper item={star} qty={cart[star.id] || 0} onChange={(d) => onChange(star.id, d)} />
             </motion.div>
           </div>
@@ -130,14 +134,14 @@ export const CafeHome: React.FC<Props> = ({
                     className="flex flex-1 min-w-0 items-center gap-3 text-left"
                   >
                     {fromSales && (
-                      <span className="w-6 shrink-0 text-2xl font-semibold text-[#ffcf87]" style={DISPLAY_FONT}>
+                      <span className="w-6 shrink-0 text-2xl font-semibold text-glow-881" style={DISPLAY_FONT}>
                         {i + 1}
                       </span>
                     )}
                     <img src={still(item.category)} alt="" loading="lazy" className="h-12 w-12 shrink-0 object-contain scale-[1.45]" />
                     <span className="min-w-0">
                       <span className="block text-[15px] font-bold leading-snug line-clamp-2">{item.name}</span>
-                      <span className="block text-sm font-semibold text-[#ffe2ae]">{rupees(item.price)}</span>
+                      <span className="block text-sm font-semibold text-glow-924">{rupees(item.price)}</span>
                     </span>
                   </button>
                   <Stepper item={item} qty={cart[item.id] || 0} onChange={(d) => onChange(item.id, d)} small />
@@ -166,7 +170,7 @@ export const CafeHome: React.FC<Props> = ({
               <div className="cafe-light" />
               <div className="mt-2.5 grid grid-cols-3 gap-2" aria-hidden>
                 {shelf.map((c) => (
-                  <span key={c} onClick={() => onCategory(c)} className="text-center text-xs font-bold leading-tight text-[#e6ece8] break-words">
+                  <span key={c} onClick={() => onCategory(c)} className="text-center text-xs font-bold leading-tight text-night-937 break-words">
                     {c}
                   </span>
                 ))}
@@ -177,13 +181,13 @@ export const CafeHome: React.FC<Props> = ({
       )}
 
       <div className="px-5 pt-9 pb-32">
-        <button onClick={onMenu} className="cafe-step-go flex w-full items-center justify-center gap-2 rounded-lg py-4 text-lg font-extrabold text-[#10201a]">
+        <button onClick={onMenu} className="cafe-step-go flex w-full items-center justify-center gap-2 rounded-lg py-4 text-lg font-extrabold text-night-227">
           <span>See full menu</span> <ArrowRight className="w-5 h-5" />
         </button>
-        <p className="mt-9 text-center text-xl text-[#ffe2ae]" style={DISPLAY_FONT}>
+        <p className="mt-9 text-center text-xl text-glow-924" style={DISPLAY_FONT}>
           Good food, happier mood
         </p>
-        <p className="mt-1 text-center text-sm text-[#8fa79b]">Kridha Cafe, Katargam, Surat</p>
+        <p className="mt-1 text-center text-sm text-night-706">Kridha Cafe, Katargam, Surat</p>
       </div>
     </motion.div>
   );

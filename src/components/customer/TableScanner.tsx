@@ -126,7 +126,7 @@ export const TableScanner: React.FC<{ onTable: (code: string) => void }> = ({ on
 
   return (
     <Shell>
-      <div className="flex min-h-dvh flex-col bg-[#10201a] px-5 pb-8 pt-4 text-white">
+      <div className="flex min-h-dvh flex-col bg-night-227 px-5 pb-8 pt-4 text-white">
         <header className="flex items-center justify-between">
           <LogoBadge className="h-12 w-12" />
           <LanguageSwitch />
@@ -134,21 +134,21 @@ export const TableScanner: React.FC<{ onTable: (code: string) => void }> = ({ on
 
         <div className="flex flex-1 flex-col items-center justify-center gap-6 text-center">
           <div className="space-y-2">
-            <h1 className="text-3xl font-semibold leading-tight text-[#ffe2ae]" style={DISPLAY_FONT}>Scan your table</h1>
-            <p className="text-sm text-[#c6d3cb]">Point the camera at the QR code on your table.</p>
+            <h1 className="text-3xl font-semibold leading-tight text-glow-924" style={DISPLAY_FONT}>Scan your table</h1>
+            <p className="text-sm text-night-855">Point the camera at the QR code on your table.</p>
           </div>
 
-          <div className="relative aspect-square w-full max-w-[min(20rem,48dvh)] overflow-hidden rounded-3xl bg-[#1f4436]">
+          <div className="relative aspect-square w-full max-w-[min(20rem,48dvh)] overflow-hidden rounded-3xl bg-night-354">
             <video ref={video} muted playsInline aria-label="Camera" className={`h-full w-full object-cover ${problem ? 'invisible' : ''}`} />
             {problem ? (
               <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6">
-                <CameraOff className="h-10 w-10 text-[#ffcf87]" />
+                <CameraOff className="h-10 w-10 text-glow-881" />
                 <p role="alert" className="text-sm font-bold">{problem}</p>
               </div>
             ) : (
               <span
                 aria-hidden
-                className={`absolute inset-6 rounded-2xl ring-4 transition-shadow ${message ? 'ring-rose-400' : checking ? 'ring-emerald-400' : 'ring-[#ffcf87]'}`}
+                className={`absolute inset-6 rounded-2xl ring-4 transition-shadow ${message ? 'ring-rose-400' : checking ? 'ring-emerald-400' : 'ring-glow-881'}`}
               />
             )}
           </div>
@@ -159,7 +159,7 @@ export const TableScanner: React.FC<{ onTable: (code: string) => void }> = ({ on
               <span>Try again</span>
             </ActionButton>
           ) : (
-            <p role="status" className={`min-h-10 text-sm font-bold ${message ? 'text-[#ffb4a2]' : 'text-[#c6d3cb]'}`}>
+            <p role="status" className={`min-h-10 text-sm font-bold ${message ? 'text-[#ffb4a2]' : 'text-night-855'}`}>
               {message || (checking ? 'Opening your table…' : 'Only the QR codes on Kridha tables work here.')}
             </p>
           )}

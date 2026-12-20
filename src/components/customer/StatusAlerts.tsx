@@ -36,7 +36,7 @@ export const StatusBanner: React.FC = () => {
             </span>
             <span className="min-w-0 flex-1">
               <StageName stage={stage} className="text-sm font-extrabold leading-snug" />
-              <span className="block text-xs font-semibold text-[#c6d3cb]">
+              <span className="block text-xs font-semibold text-night-855">
                 {alert.token != null && <span>{tokenLine(alert.token)} </span>}
                 <span>{stageMessage(alert.stage)}</span>
               </span>
@@ -56,7 +56,7 @@ export const NotifyButton: React.FC = () => {
     <button
       type="button"
       onClick={() => askToNotify().then(() => setAsk(canAskToNotify()))}
-      className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#ffcf87] px-4 py-3 text-sm font-extrabold text-[#10201a]"
+      className="flex w-full items-center justify-center gap-2 rounded-2xl bg-glow-881 px-4 py-3 text-sm font-extrabold text-night-227"
     >
       <BellRing className="h-4 w-4 shrink-0" />
       <span>Notify me when my order moves on</span>

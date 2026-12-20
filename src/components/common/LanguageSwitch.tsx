@@ -29,7 +29,7 @@ export const LanguageSwitch: React.FC<{ className?: string; iconOnly?: boolean; 
         aria-haspopup="dialog"
         aria-label="Language · ભાષા · भाषा"
         title="Language · ભાષા · भाषा"
-        className={`relative inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-white/10 text-xs font-bold text-[#f4d58d] ring-1 ring-white/15 hover:bg-white/15 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#d4a441] ${
+        className={`relative inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-white/10 text-xs font-bold text-glow-883 ring-1 ring-white/15 hover:bg-white/15 focus:outline-none focus-visible:ring-2 focus-visible:ring-glow-745 ${
           iconOnly ? 'w-9 justify-center' : shortOnPhone ? 'px-2 min-[460px]:px-3' : 'px-3'
         } ${className}`}
       >
@@ -89,13 +89,13 @@ const LanguagePopup: React.FC<{ lang: Lang; onClose: () => void }> = ({ lang, on
           type="button"
           onClick={onClose}
           aria-label="Close"
-          className="absolute right-4 top-4 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-white/10 text-[#f8efd9] hover:bg-white/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#e6bd5e]"
+          className="absolute right-4 top-4 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-white/10 text-paper-953 hover:bg-white/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#e6bd5e]"
         >
           <X className="h-4 w-4" />
         </button>
         <img src="/logo-round.png" alt="" className="mx-auto h-14 w-14 rounded-full ring-2 ring-[#e6bd5e]/70" />
-        <h2 className="mt-3 font-display text-2xl font-bold text-[#f4d58d]">Choose your language</h2>
-        <p className="mt-1 text-sm font-medium text-[#f8efd9]/75">ભાષા પસંદ કરો · भाषा चुनें</p>
+        <h2 className="mt-3 font-display text-2xl font-bold text-glow-883">Choose your language</h2>
+        <p className="mt-1 text-sm font-medium text-paper-953/75">ભાષા પસંદ કરો · भाषा चुनें</p>
 
         <div role="radiogroup" aria-label="Language" className="mt-6 grid grid-cols-3 gap-2.5 sm:gap-4">
           {LANGUAGES.map((l, i) => {

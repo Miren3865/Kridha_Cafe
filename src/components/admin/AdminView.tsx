@@ -36,11 +36,13 @@ import {
   ChevronsRight,
   ChefHat,
   Contact,
+  Palette,
 } from 'lucide-react';
+import { AdminTheme } from './AdminTheme';
 import { AdminCustomers } from './AdminCustomers';
 import { KitchenBoard } from '../kitchen/KitchenView';
 
-const ADMIN_TABS = ['dashboard', 'pos', 'orders', 'kitchen', 'customers', 'sales', 'item-sales', 'expenses', 'menu', 'tables', 'users', 'reports', 'settings'] as const;
+const ADMIN_TABS = ['dashboard', 'pos', 'orders', 'kitchen', 'customers', 'sales', 'item-sales', 'expenses', 'menu', 'tables', 'theme', 'users', 'reports', 'settings'] as const;
 type AdminTab = (typeof ADMIN_TABS)[number];
 
 export const AdminView: React.FC = () => {
@@ -82,6 +84,7 @@ export const AdminView: React.FC = () => {
     { id: 'expenses', label: 'Expenses', icon: <Receipt className="w-[18px] h-[18px]" />, group: 'Money' },
     { id: 'menu', label: 'Menu', icon: <UtensilsCrossed className="w-[18px] h-[18px]" />, group: 'Setup' },
     { id: 'tables', label: 'Tables', icon: <Grid className="w-[18px] h-[18px]" />, group: 'Setup' },
+    { id: 'theme', label: 'Customer Theme', icon: <Palette className="w-[18px] h-[18px]" />, group: 'Setup' },
     { id: 'users', label: 'Users', icon: <Users className="w-[18px] h-[18px]" />, group: 'Setup' },
     { id: 'reports', label: 'Reports', icon: <BarChart3 className="w-[18px] h-[18px]" />, group: 'More' },
     { id: 'settings', label: 'Settings', icon: <Settings className="w-[18px] h-[18px]" />, group: 'More' },
@@ -312,6 +315,7 @@ export const AdminView: React.FC = () => {
         {activeTab === 'expenses' && <AdminExpenses />}
         {activeTab === 'menu' && <AdminMenu />}
         {activeTab === 'tables' && <AdminTables />}
+        {activeTab === 'theme' && <AdminTheme />}
         {activeTab === 'users' && <AdminUsers />}
         {activeTab === 'reports' && <AdminReports />}
         {activeTab === 'settings' && <AdminSettings />}

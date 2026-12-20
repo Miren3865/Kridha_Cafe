@@ -34,7 +34,7 @@ const Confetti: React.FC = () => (
         <motion.span
           key={i}
           className={`absolute left-1/2 top-1/2 w-2.5 h-2.5 rounded-full ${
-            ['bg-[#d4a441]', 'bg-emerald-500', 'bg-[#f4d58d]', 'bg-rose-400'][i % 4]
+            ['bg-glow-745', 'bg-emerald-500', 'bg-glow-883', 'bg-rose-400'][i % 4]
           }`}
           initial={{ x: 0, y: 0, opacity: 1, scale: 0 }}
           animate={{ x: Math.cos(angle) * distance, y: Math.sin(angle) * distance, opacity: 0, scale: 1 }}
@@ -101,7 +101,7 @@ export const OrderPlacedScreen: React.FC<{
       <h1 className="text-3xl font-semibold" style={DISPLAY_FONT}>
         {paid ? 'Payment received!' : 'Order placed!'}
       </h1>
-      <p className="text-sm text-[#6f7d75] mt-1">
+      <p className="text-sm text-night-576 mt-1">
         {tableName}{!paid && <> · <span>Please pay at the counter.</span></>}
       </p>
     </motion.div>
@@ -113,15 +113,15 @@ export const OrderPlacedScreen: React.FC<{
         transition={{ delay: 0.5, type: 'spring', stiffness: 90, damping: 14 }}
         style={{ transformPerspective: 700 }}
       >
-      <div className="c3d-float relative w-64 bg-white rounded-3xl shadow-[0_6px_0_#d9cdb0,0_26px_40px_-20px_rgba(16,32,26,0.6)] overflow-hidden">
-        <div className="bg-[#14251f] py-2 text-[11px] font-black tracking-[0.3em] text-[#f4d58d]">YOUR TOKEN</div>
-        <div className="py-3 text-6xl font-semibold text-[#10201a]" style={DISPLAY_FONT}>
+      <div className="c3d-float relative w-64 bg-white rounded-3xl shadow-[0_6px_0_var(--color-paper-850),0_26px_40px_-20px_rgba(16,32,26,0.6)] overflow-hidden">
+        <div className="bg-night-247 py-2 text-[11px] font-black tracking-[0.3em] text-glow-883">YOUR TOKEN</div>
+        <div className="py-3 text-6xl font-semibold text-night-227" style={DISPLAY_FONT}>
           {tokenNumber}
         </div>
         {/* ticket notches */}
-        <span className="absolute left-0 top-[58%] -translate-x-1/2 w-6 h-6 rounded-full bg-[#faf5ea]" />
-        <span className="absolute right-0 top-[58%] translate-x-1/2 w-6 h-6 rounded-full bg-[#faf5ea]" />
-        <div className="border-t-2 border-dashed border-[#efe6d0] py-2.5 text-xs font-bold text-[#8a968f]">
+        <span className="absolute left-0 top-[58%] -translate-x-1/2 w-6 h-6 rounded-full bg-paper-971" />
+        <span className="absolute right-0 top-[58%] translate-x-1/2 w-6 h-6 rounded-full bg-paper-971" />
+        <div className="border-t-2 border-dashed border-paper-926 py-2.5 text-xs font-bold text-night-661">
           {orderNumber ? `Bill #${orderNumber} · ` : ''}Keep this token handy
         </div>
       </div>
@@ -139,14 +139,14 @@ export const OrderPlacedScreen: React.FC<{
       <button
         type="button"
         onClick={() => setPlaying(true)}
-        className="flex w-full items-center gap-3 rounded-2xl bg-[#14251f] p-3.5 text-left text-white active:scale-[0.98]"
+        className="flex w-full items-center gap-3 rounded-2xl bg-night-247 p-3.5 text-left text-white active:scale-[0.98]"
       >
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#ffcf87] text-[#10201a]">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-glow-881 text-night-227">
           <Gamepad2 className="h-6 w-6" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-sm font-extrabold text-[#ffcf87]">Play while you wait</span>
-          <span className="block text-xs font-semibold text-[#c6d3cb]">4 quick games</span>
+          <span className="block text-sm font-extrabold text-glow-881">Play while you wait</span>
+          <span className="block text-xs font-semibold text-night-855">4 quick games</span>
         </span>
       </button>
       {playing && (
@@ -175,7 +175,7 @@ export const OrderFailedScreen: React.FC<{ paidOnline: boolean; onMore: () => vo
       <h1 className="text-3xl font-semibold" style={DISPLAY_FONT}>
         Order not placed
       </h1>
-      <p className="text-sm text-[#6f7d75] mt-2 max-w-xs mx-auto">
+      <p className="text-sm text-night-576 mt-2 max-w-xs mx-auto">
         {paidOnline
           ? 'We did not receive the payment in time. If money was deducted, please show the payment at the counter.'
           : 'Please try again or order at the counter.'}
@@ -196,7 +196,7 @@ export const SendingScreen: React.FC<{ slow: boolean; onMore: () => void; onOrde
   <div className="flex-1 flex flex-col items-center justify-center text-center px-6 py-10 gap-5">
     <Stage3D view="sending" className="relative w-64 h-52" fallback={<span className="c3d-float text-7xl">☕</span>} />
     <motion.span
-      className="w-9 h-9 rounded-full border-4 border-[#efe6d0] border-t-[#d4a441]"
+      className="w-9 h-9 rounded-full border-4 border-paper-926 border-t-glow-745"
       animate={{ rotate: 360 }}
       transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
     />
@@ -204,7 +204,7 @@ export const SendingScreen: React.FC<{ slow: boolean; onMore: () => void; onOrde
       <h1 className="text-3xl font-semibold" style={DISPLAY_FONT}>
         Sending to counter…
       </h1>
-      <p className="text-sm text-[#6f7d75] mt-2 max-w-xs mx-auto">
+      <p className="text-sm text-night-576 mt-2 max-w-xs mx-auto">
         {slow
           ? 'This is taking longer than usual. Please tell our staff at the counter.'
           : 'Keep this page open. If it takes more than a minute, please tell our staff.'}

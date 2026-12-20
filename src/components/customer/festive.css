@@ -1,0 +1,58 @@
+/* What falls and hangs on the customer website in a season or festival theme (Festive.tsx). Only transforms and opacity move. */
+.kc-fall {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  animation: kc-fall var(--kc-time) linear var(--kc-wait) infinite;
+}
+.kc-rise {
+  animation-name: kc-rise;
+}
+.kc-fall > svg {
+  display: block;
+  animation: kc-sway calc(var(--kc-time) / 3) ease-in-out var(--kc-wait) infinite alternate;
+}
+.kc-rain > svg {
+  animation: none;
+}
+.kc-twinkle {
+  animation: kc-twinkle 1.8s ease-in-out infinite alternate;
+}
+@keyframes kc-fall {
+  from {
+    transform: translateY(-12%);
+  }
+  to {
+    transform: translateY(105%);
+  }
+}
+@keyframes kc-rise {
+  from {
+    transform: translateY(105%);
+  }
+  to {
+    transform: translateY(-15%);
+  }
+}
+@keyframes kc-sway {
+  from {
+    transform: translateX(-12px) rotate(-18deg);
+  }
+  to {
+    transform: translateX(12px) rotate(22deg);
+  }
+}
+@keyframes kc-twinkle {
+  from {
+    opacity: 0.65;
+  }
+}
+/* "reduce motion" on the phone: only what hangs stays, and it is still */
+@media (prefers-reduced-motion: reduce) {
+  .kc-fall {
+    display: none;
+  }
+  .kc-twinkle {
+    animation: none;
+  }
+}

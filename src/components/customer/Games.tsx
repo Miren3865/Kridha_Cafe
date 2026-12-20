@@ -33,13 +33,13 @@ const lower = (now: number, best: number) => now < best;
 
 const Score: React.FC<{ label: string; value: React.ReactNode }> = ({ label, value }) => (
   <div className="min-w-20 rounded-2xl bg-white/10 px-4 py-2 text-center">
-    <p className="text-[11px] font-bold text-[#a9beb2]">{label}</p>
-    <p className="text-xl font-black tabular-nums text-[#ffcf87]">{value}</p>
+    <p className="text-[11px] font-bold text-night-782">{label}</p>
+    <p className="text-xl font-black tabular-nums text-glow-881">{value}</p>
   </div>
 );
 
 const GoldButton: React.FC<{ onClick: () => void; children: React.ReactNode }> = ({ onClick, children }) => (
-  <button type="button" onClick={onClick} className="mx-auto flex items-center justify-center gap-2 rounded-2xl bg-[#ffcf87] px-6 py-3 text-sm font-extrabold text-[#10201a] active:scale-95">
+  <button type="button" onClick={onClick} className="mx-auto flex items-center justify-center gap-2 rounded-2xl bg-glow-881 px-6 py-3 text-sm font-extrabold text-night-227 active:scale-95">
     {children}
   </button>
 );
@@ -116,10 +116,10 @@ const Pairs: React.FC = () => {
               aria-label={up ? picture : 'Hidden card'}
               onClick={() => turn(i)}
               className={`flex aspect-square items-center justify-center rounded-2xl text-4xl transition-all duration-200 active:scale-95 ${
-                matched ? 'bg-emerald-200' : up ? 'bg-[#faf5ea]' : 'bg-[#1f4436] ring-1 ring-[#ffcf87]/30'
+                matched ? 'bg-emerald-200' : up ? 'bg-paper-971' : 'bg-night-354 ring-1 ring-glow-881/30'
               }`}
             >
-              {up ? picture : <span className="text-xl font-black text-[#ffcf87]/60">?</span>}
+              {up ? picture : <span className="text-xl font-black text-glow-881/60">?</span>}
             </button>
           );
         })}
@@ -191,7 +191,7 @@ const ThreeInRow: React.FC = () => {
             aria-label={mark ? (mark === 'you' ? 'You' : 'Phone') : 'Empty box'}
             onClick={() => yourTurn && !over && !mark && put(i, 'you')}
             className={`flex aspect-square items-center justify-center rounded-2xl text-5xl active:scale-95 ${
-              line?.includes(i) ? 'bg-[#ffcf87]' : 'bg-[#1f4436] ring-1 ring-[#ffcf87]/30'
+              line?.includes(i) ? 'bg-glow-881' : 'bg-night-354 ring-1 ring-glow-881/30'
             }`}
           >
             {mark === 'you' ? '🥤' : mark === 'phone' ? '☕' : ''}
@@ -305,16 +305,16 @@ const CatchTreats: React.FC = () => {
       <div
         onPointerDown={follow}
         onPointerMove={follow}
-        className="relative mx-auto w-full max-w-[min(20rem,46dvh)] touch-none select-none overflow-hidden rounded-3xl bg-[#1f4436] ring-1 ring-[#ffcf87]/30"
+        className="relative mx-auto w-full max-w-[min(20rem,46dvh)] touch-none select-none overflow-hidden rounded-3xl bg-night-354 ring-1 ring-glow-881/30"
         style={{ aspectRatio: `${W} / ${H}` }}
       >
         <canvas ref={canvas} className="h-full w-full" />
         {!playing && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-[#10201a]/80 p-6 text-center">
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-night-227/80 p-6 text-center">
             {played ? (
               <Message>Game over!</Message>
             ) : (
-              <p className="text-sm font-semibold text-[#c6d3cb]">Move the cup with your finger. Catch the treats, but not the chilli!</p>
+              <p className="text-sm font-semibold text-night-855">Move the cup with your finger. Catch the treats, but not the chilli!</p>
             )}
             {played ? <Again onClick={start} /> : <GoldButton onClick={start}><span>Start</span></GoldButton>}
           </div>
@@ -416,12 +416,12 @@ const Join2048: React.FC = () => {
         }}
         onPointerUp={end}
         onPointerCancel={() => (from.current = null)}
-        className="mx-auto grid max-w-xs touch-none select-none grid-cols-4 gap-2 rounded-3xl bg-[#1f4436] p-2.5 ring-1 ring-[#ffcf87]/30"
+        className="mx-auto grid max-w-xs touch-none select-none grid-cols-4 gap-2 rounded-3xl bg-night-354 p-2.5 ring-1 ring-glow-881/30"
       >
         {board.map((n, i) => (
           <div
             key={i}
-            className={`flex aspect-square items-center justify-center rounded-xl font-black text-[#10201a] ${n >= 1024 ? 'text-lg' : 'text-2xl'}`}
+            className={`flex aspect-square items-center justify-center rounded-xl font-black text-night-227 ${n >= 1024 ? 'text-lg' : 'text-2xl'}`}
             style={{ background: n ? TILE[n] ?? '#34d399' : 'rgba(255,255,255,0.07)' }}
           >
             {n || ''}
@@ -439,7 +439,7 @@ const Join2048: React.FC = () => {
           />
         </>
       ) : (
-        <p className="text-center text-sm font-semibold text-[#c6d3cb]">Swipe to slide. Two of the same number join into one.</p>
+        <p className="text-center text-sm font-semibold text-night-855">Swipe to slide. Two of the same number join into one.</p>
       )}
     </div>
   );
@@ -475,15 +475,15 @@ const Games: React.FC<{ stage: BoardStage | null; token?: number; onClose: () =>
 
   return createPortal(
     // under the order status banner, which must always be seen
-    <div role="dialog" aria-modal="true" aria-label="Games" className="fixed inset-0 z-[100] overflow-y-auto overscroll-contain bg-[#10201a] text-white">
+    <div role="dialog" aria-modal="true" aria-label="Games" className="fixed inset-0 z-[100] overflow-y-auto overscroll-contain bg-night-227 text-white">
       <div className="mx-auto flex min-h-full max-w-md flex-col gap-5 px-5 pb-8 pt-5">
         <header className="flex items-center gap-3">
           {game && (
             <button type="button" aria-label="All games" onClick={() => setId(null)} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/10">
-              <ArrowLeft className="h-5 w-5 text-[#ffcf87]" />
+              <ArrowLeft className="h-5 w-5 text-glow-881" />
             </button>
           )}
-          <h1 className="min-w-0 flex-1 text-2xl font-semibold leading-tight text-[#ffcf87]" style={DISPLAY_FONT}>
+          <h1 className="min-w-0 flex-1 text-2xl font-semibold leading-tight text-glow-881" style={DISPLAY_FONT}>
             {game ? game.name : 'Play while you wait'}
           </h1>
           <button type="button" aria-label="Close" onClick={onClose} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white/10">
@@ -513,7 +513,7 @@ const Games: React.FC<{ stage: BoardStage | null; token?: number; onClose: () =>
               >
                 <span className="text-4xl" aria-hidden>{g.picture}</span>
                 <span className="text-base font-extrabold leading-tight">{g.name}</span>
-                <span className="text-xs font-semibold text-[#4d5a53]">{g.hint}</span>
+                <span className="text-xs font-semibold text-night-454">{g.hint}</span>
               </button>
             ))}
           </div>

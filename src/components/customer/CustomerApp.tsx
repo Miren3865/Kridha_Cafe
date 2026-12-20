@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { addDoc, collection, doc, getDoc, onSnapshot, serverTimestamp } from 'firebase/firestore';
 import { AnimatePresence, motion } from 'motion/react';
 import { ClipboardList, Layers, House, LayoutGrid, QrCode, Rows3, Search, X, XCircle } from 'lucide-react';
@@ -23,6 +23,7 @@ import { CustomerSession, HISTORY_MS, PastOrder, isRecent, addToHistory, clearSe
 import { loadVisits } from '../../services/customerHistory';
 import { startPresence } from '../../services/tablePresence';
 import { isInstalledApp, rememberTable, shouldOfferApp } from '../../services/customerPwa';
+import { followTheme } from '../../services/customerTheme';
 import { menuMatcher } from '../../utils/menuSearch';
 import { MOST_LOVED_ID } from '../../services/mostLoved';
 import { CAFE_FRONT, PhoneGate } from './PhoneGate';
@@ -38,6 +39,7 @@ import { playAdd, playRemove } from './sounds';
 import { CartBar, CartSheet, CategoryBoard, MenuItemBox, MenuItemCard, MenuSkeleton } from './MenuParts';
 import { customerImage } from './effects';
 import { OrderFailedScreen, OrderPlacedScreen, SendingScreen } from './StatusScreens';
+import { FestiveFalling } from './Festive';
 import { Stage3D } from './Stage3D';
 import { categoryView } from './three/views';
 import './customer3d.css';
@@ -88,6 +90,9 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code: linkCode }) => {
     if (!next) saveVisitTable('');
     setCode(next);
   };
+
+  // before the first screen is painted, so it opens in the theme's colours
+  useLayoutEffect(followTheme, []);
 
   useEffect(() => {
     if (!isInstalledApp()) return;
@@ -497,7 +502,7 @@ const CustomerScreens: React.FC<{ code: string; onScan: () => void }> = ({ code,
         <h1 className="text-3xl font-semibold" style={DISPLAY_FONT}>
           Table not found
         </h1>
-        <p className="text-sm text-[#6f7d75]">Please scan the QR code on your table again.</p>
+        <p className="text-sm text-night-576">Please scan the QR code on your table again.</p>
         <ActionButton type="button" onClick={onScan} className="mt-3">
           <QrCode className="w-5 h-5" />
           <span>Scan QR code</span>
@@ -640,7 +645,7 @@ const CustomerScreens: React.FC<{ code: string; onScan: () => void }> = ({ code,
   const sign = query ? `Results for “${search.trim()}”` : showingAll ? 'Our menu' : (activeCategory || '').toLowerCase();
 
   return page(
-    <div className="flex-1 flex flex-col bg-[#10201a] text-white">
+    <div className="flex-1 flex flex-col bg-night-227 text-white">
       <header>
         <div className="flex items-center justify-between gap-2 px-5 pt-5">
           <div className="flex items-center gap-3">
@@ -651,7 +656,7 @@ const CustomerScreens: React.FC<{ code: string; onScan: () => void }> = ({ code,
                 setAtHome(true);
                 toTop();
               }}
-              className="w-11 h-11 shrink-0 rounded-lg bg-white/10 flex items-center justify-center text-[#ffe2ae]"
+              className="w-11 h-11 shrink-0 rounded-lg bg-white/10 flex items-center justify-center text-glow-924"
             >
               <House className="w-5 h-5" />
             </button>
@@ -665,7 +670,8 @@ const CustomerScreens: React.FC<{ code: string; onScan: () => void }> = ({ code,
 
         {/* the open category as a lit sign, its product standing on the counter; it turns with the finger */}
         <div className="relative h-44 px-5">
-          <span aria-hidden className="absolute right-8 bottom-2 h-32 w-32 rounded-full bg-[#ffcf87]/20 blur-3xl" />
+          <FestiveFalling />
+          <span aria-hidden className="absolute right-8 bottom-2 h-32 w-32 rounded-full bg-glow-881/20 blur-3xl" />
           <Stage3D
             view={categoryView(shownCategory)}
             order={categories.indexOf(shownCategory ?? '')}
@@ -690,7 +696,7 @@ const CustomerScreens: React.FC<{ code: string; onScan: () => void }> = ({ code,
               {sign}
             </motion.h1>
             {menu !== null && (
-              <p className="mt-2 text-sm font-semibold text-[#c6d3cb]">
+              <p className="mt-2 text-sm font-semibold text-night-855">
                 {showingAll ? `${categories.length} categories` : `${visible.length} ${visible.length === 1 ? 'item' : 'items'}`}
               </p>
             )}
@@ -700,15 +706,15 @@ const CustomerScreens: React.FC<{ code: string; onScan: () => void }> = ({ code,
 
         <div className="flex items-stretch gap-3 px-5 pt-5">
           <label className="cafe-step flex flex-1 min-w-0 items-center gap-3 rounded-lg px-4">
-            <Search className="w-5 h-5 shrink-0 text-[#ffcf87]" />
+            <Search className="w-5 h-5 shrink-0 text-glow-881" />
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search shakes, coffee, snacks…"
-              className="flex-1 min-w-0 bg-transparent py-3 text-base outline-none placeholder:text-[#8fa79b]"
+              className="flex-1 min-w-0 bg-transparent py-3 text-base outline-none placeholder:text-night-706"
             />
             {search && (
-              <button type="button" aria-label="Clear search" onClick={() => setSearch('')} className="-mr-1 shrink-0 p-1 text-[#c6d3cb]">
+              <button type="button" aria-label="Clear search" onClick={() => setSearch('')} className="-mr-1 shrink-0 p-1 text-night-855">
                 <X className="w-5 h-5" />
               </button>
             )}
@@ -716,11 +722,11 @@ const CustomerScreens: React.FC<{ code: string; onScan: () => void }> = ({ code,
           <button
             aria-label="My orders"
             onClick={() => setShowOrders(true)}
-            className="relative w-12 shrink-0 rounded-lg bg-white/10 flex items-center justify-center text-[#ffe2ae]"
+            className="relative w-12 shrink-0 rounded-lg bg-white/10 flex items-center justify-center text-glow-924"
           >
             <ClipboardList className="w-5 h-5" />
             {myOrders.length > 0 && (
-              <span className="absolute -top-1.5 -right-1.5 min-w-5 h-5 px-1 rounded-full bg-[#ffcf87] text-[#10201a] text-xs font-black flex items-center justify-center">
+              <span className="absolute -top-1.5 -right-1.5 min-w-5 h-5 px-1 rounded-full bg-glow-881 text-night-227 text-xs font-black flex items-center justify-center">
                 {myOrders.length}
               </span>
             )}
@@ -732,7 +738,7 @@ const CustomerScreens: React.FC<{ code: string; onScan: () => void }> = ({ code,
 
       {!query && (
         // the name plates on the café's front, the open one lit
-        <nav className="sticky top-0 z-10 mt-2 bg-[#10201a]/95 backdrop-blur-md flex items-center gap-2.5 pl-5 py-3">
+        <nav className="sticky top-0 z-10 mt-2 bg-night-227/95 backdrop-blur-md flex items-center gap-2.5 pl-5 py-3">
           {/* ALL stays put on the left; only the categories beside it scroll */}
           {categories.length > 1 && (
             <button onClick={openAll} aria-pressed={browseAll} className="cafe-plate shrink-0 flex items-center gap-1.5">
@@ -755,7 +761,7 @@ const CustomerScreens: React.FC<{ code: string; onScan: () => void }> = ({ code,
                   className="cafe-plate shrink-0 flex items-center gap-1.5"
                 >
                   <span>{c}</span>
-                  {inCart && <span className={`w-2 h-2 rounded-full ${active ? 'bg-[#10201a]' : 'bg-[#ffcf87]'}`} />}
+                  {inCart && <span className={`w-2 h-2 rounded-full ${active ? 'bg-night-227' : 'bg-glow-881'}`} />}
                 </button>
               );
             })}
@@ -780,7 +786,7 @@ const CustomerScreens: React.FC<{ code: string; onScan: () => void }> = ({ code,
                 aria-pressed={layout === value}
                 onClick={() => chooseLayout(value)}
                 className={`w-10 h-9 rounded-lg flex items-center justify-center transition-colors ${
-                  layout === value ? 'bg-white/15 text-[#ffcf87]' : 'text-[#8fa79b]'
+                  layout === value ? 'bg-white/15 text-glow-881' : 'text-night-706'
                 }`}
               >
                 <Icon className="w-5 h-5" />
@@ -811,8 +817,8 @@ const CustomerScreens: React.FC<{ code: string; onScan: () => void }> = ({ code,
           </div>
         ) : visible.length === 0 ? (
           <div className="text-center py-16">
-            <Search className="mx-auto mb-3 w-10 h-10 text-[#8fa79b]" />
-            <p className="text-base font-bold text-[#c6d3cb]">No items found.</p>
+            <Search className="mx-auto mb-3 w-10 h-10 text-night-706" />
+            <p className="text-base font-bold text-night-855">No items found.</p>
           </div>
         ) : (
           <div key={`${query || activeCategory}-${layout}`} className={layout === 'grid' ? 'grid grid-cols-2 gap-3' : 'space-y-3'}>

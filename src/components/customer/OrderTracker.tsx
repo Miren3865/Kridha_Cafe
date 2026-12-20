@@ -58,7 +58,7 @@ export const OrderTracker: React.FC<{ stage: BoardStage; className?: string }> =
         </motion.span>
         <div className="min-w-0 flex-1">
           <StageName stage={now} className="text-lg font-semibold leading-snug" style={DISPLAY_FONT} />
-          <p className="text-xs font-semibold text-[#4d5a53]">{HINT[now.id]}</p>
+          <p className="text-xs font-semibold text-night-454">{HINT[now.id]}</p>
         </div>
       </div>
       <ol className="relative mt-4 grid grid-cols-4">
@@ -87,14 +87,14 @@ export const OrderTracker: React.FC<{ stage: BoardStage; className?: string }> =
                 )}
                 <span
                   className={`relative flex h-8 w-8 items-center justify-center rounded-full [&>svg]:h-4 [&>svg]:w-4 ${
-                    current ? 'ring-[3px] ring-[#14231c]' : done ? '' : 'bg-white text-[#8a968f]'
+                    current ? 'ring-[3px] ring-[#14231c]' : done ? '' : 'bg-white text-night-661'
                   }`}
                   style={current || done ? { background: done ? '#14231c' : s.color, color: done ? s.color : '#14231c' } : undefined}
                 >
                   {done ? <Check strokeWidth={3.5} /> : s.icon}
                 </span>
               </span>
-              <span className={`px-0.5 text-center text-[11px] leading-tight ${i <= at ? 'font-extrabold' : 'font-semibold text-[#5d6a63]'}`}>
+              <span className={`px-0.5 text-center text-[11px] leading-tight ${i <= at ? 'font-extrabold' : 'font-semibold text-night-511'}`}>
                 {SHORT[s.id]}
               </span>
             </li>
@@ -120,7 +120,7 @@ export const LiveOrderBar: React.FC<{ order: CustomerOrder; stage: BoardStage; m
       style={{ background: now.tint }}
     >
       <span className="flex h-12 min-w-12 shrink-0 flex-col items-center justify-center rounded-xl bg-[#14231c] px-2">
-        <span className="text-[10px] font-bold leading-3 text-[#f8efd9]">Token</span>
+        <span className="text-[10px] font-bold leading-3 text-paper-953">Token</span>
         <span className="text-xl font-black leading-6 text-[#ffd34d]">{order.tokenNumber ?? '…'}</span>
       </span>
       <span className="min-w-0 flex-1">

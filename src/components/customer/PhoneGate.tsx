@@ -4,6 +4,7 @@ import { ArrowRight, Phone, QrCode, User } from 'lucide-react';
 import { CustomerSession, NAME_MAX, PHONE_PATTERN, cleanName, isValidName, loadLastVisit, startSession } from '../../services/customerSession';
 import { LanguageSwitch } from '../common/LanguageSwitch';
 import { lastNameOf } from '../../services/customerHistory';
+import { FestiveFalling, FestiveGarland, FestiveGreeting } from './Festive';
 import { DISPLAY_FONT, TableChip } from './ui';
 
 /** The café from the street. */
@@ -76,7 +77,7 @@ export const PhoneGate: React.FC<{
 
   return (
     // the photo takes the room the steps leave; only a very short screen scrolls
-    <form onSubmit={submit} className="relative h-dvh flex flex-col overflow-y-auto overflow-x-hidden bg-[#10201a] text-white">
+    <form onSubmit={submit} className="relative h-dvh flex flex-col overflow-y-auto overflow-x-hidden bg-night-227 text-white">
       <div className="relative flex-1 min-h-[13rem]">
         <motion.div
           className="absolute inset-x-0 top-0"
@@ -86,38 +87,41 @@ export const PhoneGate: React.FC<{
           transition={walking ? { duration: WALK_IN_MS / 1000, ease: [0.6, 0, 0.8, 0.4] } : { duration: 1.6, ease: [0.2, 0.8, 0.2, 1] }}
         >
           <img src={CAFE_FRONT} alt="Kridha Cafe, Katargam, Surat" fetchPriority="high" className="block w-full aspect-[3/4] object-cover" />
-          <span aria-hidden className="absolute inset-x-0 bottom-0 h-1/4 bg-gradient-to-t from-[#10201a] to-transparent" />
+          <span aria-hidden className="absolute inset-x-0 bottom-0 h-1/4 bg-gradient-to-t from-night-227 to-transparent" />
         </motion.div>
+        <FestiveFalling count={18} />
+        <FestiveGarland />
       </div>
 
       <div className="absolute inset-x-0 top-0 z-10 flex items-center justify-between p-4">
         <span className="flex items-center gap-2">
-          <span className="rounded-full bg-[#10201a]/80">
+          <span className="rounded-full bg-night-227/80">
             <TableChip name={tableName} />
           </span>
           {onScan && (
-            <button type="button" onClick={onScan} aria-label="Scan another table" className="flex h-9 w-9 items-center justify-center rounded-full bg-[#10201a]/80 text-[#f4d58d] ring-1 ring-white/15">
+            <button type="button" onClick={onScan} aria-label="Scan another table" className="flex h-9 w-9 items-center justify-center rounded-full bg-night-227/80 text-glow-883 ring-1 ring-white/15">
               <QrCode className="h-4 w-4" />
             </button>
           )}
         </span>
-        <LanguageSwitch className="bg-[#10201a]/80!" />
+        <LanguageSwitch className="bg-night-227/80!" />
       </div>
 
       <motion.div
         initial={{ opacity: 0, y: 30 }}
         animate={walking ? { opacity: 0, y: 60 } : { opacity: 1, y: 0 }}
         transition={{ duration: walking ? 0.3 : 0.6, ease: 'easeOut' }}
-        className="relative shrink-0 px-5 pt-14 pb-4 bg-gradient-to-b from-transparent via-[#10201a]/95 via-30% to-[#10201a]"
+        className="relative shrink-0 px-5 pt-14 pb-4 bg-gradient-to-b from-transparent via-night-227/95 via-30% to-night-227"
       >
-        <h1 className="text-center text-[2rem] leading-tight font-semibold text-[#ffe2ae]" style={DISPLAY_FONT}>
+        <FestiveGreeting className="mb-1 text-center text-lg [text-shadow:0_1px_8px_rgba(0,0,0,0.9)]" />
+        <h1 className="text-center text-[2rem] leading-tight font-semibold text-glow-924" style={DISPLAY_FONT}>
           {greeting()}
         </h1>
-        <p className="mt-1 mb-5 text-center text-sm text-[#c6d3cb]">Tell us your name and mobile number to come in.</p>
+        <p className="mt-1 mb-5 text-center text-sm text-night-855">Tell us your name and mobile number to come in.</p>
 
         <div className="space-y-4">
           <Step htmlFor="name" width="88%" lit={nameOk} wrong={error?.field === 'name'}>
-            <User className="w-5 h-5 shrink-0 text-[#ffcf87]" />
+            <User className="w-5 h-5 shrink-0 text-glow-881" />
             <input
               id="name"
               type="text"
@@ -133,13 +137,13 @@ export const PhoneGate: React.FC<{
               onBlur={() => setName((n) => cleanName(n))}
               placeholder="Your name"
               aria-label="Your name"
-              className="flex-1 min-w-0 bg-transparent text-lg font-bold outline-none placeholder:font-semibold placeholder:text-[#8fa79b]"
+              className="flex-1 min-w-0 bg-transparent text-lg font-bold outline-none placeholder:font-semibold placeholder:text-night-706"
             />
           </Step>
 
           <Step htmlFor="phone" width="94%" lit={phoneOk} wrong={error?.field === 'phone'}>
-            <Phone className="w-5 h-5 shrink-0 text-[#ffcf87]" />
-            <span className="text-lg font-bold text-[#c6d3cb]">+91</span>
+            <Phone className="w-5 h-5 shrink-0 text-glow-881" />
+            <span className="text-lg font-bold text-night-855">+91</span>
             <input
               id="phone"
               type="tel"
@@ -156,14 +160,14 @@ export const PhoneGate: React.FC<{
               }}
               placeholder="98765 43210"
               aria-label="Mobile number"
-              className="flex-1 min-w-0 bg-transparent text-lg font-bold tracking-[0.08em] outline-none placeholder:font-semibold placeholder:text-[#8fa79b]"
+              className="flex-1 min-w-0 bg-transparent text-lg font-bold tracking-[0.08em] outline-none placeholder:font-semibold placeholder:text-night-706"
             />
           </Step>
 
           <button
             type="submit"
             disabled={busy}
-            className="cafe-step-go w-full flex items-center justify-center gap-2 rounded-lg py-4 text-lg font-extrabold text-[#10201a]"
+            className="cafe-step-go w-full flex items-center justify-center gap-2 rounded-lg py-4 text-lg font-extrabold text-night-227"
           >
             <span>{busy ? 'Opening the door…' : 'Come in'}</span>
             {!busy && <ArrowRight className="w-5 h-5" />}
@@ -173,7 +177,7 @@ export const PhoneGate: React.FC<{
         <p role="alert" className="min-h-5 mt-4 text-center text-sm font-bold text-[#ffb4a2]">
           {error?.text}
         </p>
-        <p className="text-center text-xs leading-relaxed text-[#8fa79b] [@media(max-height:640px)]:hidden">
+        <p className="text-center text-xs leading-relaxed text-night-706 [@media(max-height:640px)]:hidden">
           Your name and number are shared only with Kridha, for your order.
         </p>
       </motion.div>

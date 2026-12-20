@@ -91,9 +91,9 @@ const OrderCard: React.FC<{ order: PastOrder; index: number }> = ({ order, index
           <div>
             <div className="text-base font-extrabold">
               {order.tableName}
-              {live?.tokenNumber != null && <span className="text-[#b8862b]"> · Token {live.tokenNumber}</span>}
+              {live?.tokenNumber != null && <span className="text-glow-654"> · Token {live.tokenNumber}</span>}
             </div>
-            <div className="text-[11px] font-semibold text-[#8a968f]">
+            <div className="text-[11px] font-semibold text-night-661">
               {new Date(order.placedAt).toLocaleString([], {
                 day: '2-digit',
                 month: 'short',
@@ -120,14 +120,14 @@ const OrderCard: React.FC<{ order: PastOrder; index: number }> = ({ order, index
           {order.items.map((i) => (
             <div key={i.name} className="flex justify-between gap-3 text-sm">
               <span className="font-semibold break-words">
-                <span className="text-[#b8862b] font-black">{i.quantity}×</span> {i.name}
-                {i.note && <span translate="no" className="block text-xs font-semibold text-[#9a5b12]">{i.note}</span>}
+                <span className="text-glow-654 font-black">{i.quantity}×</span> {i.name}
+                {i.note && <span translate="no" className="block text-xs font-semibold text-glow-532">{i.note}</span>}
               </span>
               {current && <span className="font-bold">{rupees(i.price * i.quantity)}</span>}
             </div>
           ))}
         </div>
-        {current && <div className="flex justify-between text-base font-black border-t-2 border-dashed border-[#efe6d0] pt-2.5">
+        {current && <div className="flex justify-between text-base font-black border-t-2 border-dashed border-paper-926 pt-2.5">
           <span>Total</span>
           <span>{rupees(order.total)}</span>
         </div>}
@@ -145,7 +145,7 @@ export const MyOrders: React.FC<{ orders: PastOrder[]; onBack: () => void }> = (
   const [shown, setShown] = useState(PAGE);
   return (
     <>
-      <header className="relative bg-gradient-to-br from-[#14251f] via-[#1a3128] to-[#10201a] text-white px-5 pt-8 pb-10 rounded-b-[2.25rem] overflow-hidden">
+      <header className="relative bg-gradient-to-br from-night-247 via-night-291 to-night-227 text-white px-5 pt-8 pb-10 rounded-b-[2.25rem] overflow-hidden">
         <GlowBlobs />
         {orders.length > 0 && <Stage3D view="cup" className="absolute right-1 inset-y-0 w-36" />}
         <div className="relative flex items-center gap-4">
@@ -155,13 +155,13 @@ export const MyOrders: React.FC<{ orders: PastOrder[]; onBack: () => void }> = (
             onClick={onBack}
             className="w-10 h-10 rounded-full bg-white/10 ring-1 ring-white/15 flex items-center justify-center"
           >
-            <ArrowLeft className="w-5 h-5 text-[#f4d58d]" />
+            <ArrowLeft className="w-5 h-5 text-glow-883" />
           </motion.button>
           <div>
-            <h1 className="text-3xl font-semibold text-[#f4d58d]" style={DISPLAY_FONT}>
+            <h1 className="text-3xl font-semibold text-glow-883" style={DISPLAY_FONT}>
               My orders
             </h1>
-            <p className="text-xs text-[#a9beb2]">
+            <p className="text-xs text-night-782">
               {orders.length > 0 ? `${orders.length} order${orders.length === 1 ? '' : 's'} · ` : ''}last 24 hours · updates live
             </p>
           </div>
@@ -171,7 +171,7 @@ export const MyOrders: React.FC<{ orders: PastOrder[]; onBack: () => void }> = (
         {orders.length === 0 ? (
           <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="text-center py-16 space-y-4">
             <Stage3D view="cup" className="relative w-64 h-48 mx-auto" fallback={<span className="c3d-float text-7xl">☕</span>} />
-            <p className="text-sm font-bold text-[#6f7d75]">No orders in the last 24 hours.</p>
+            <p className="text-sm font-bold text-night-576">No orders in the last 24 hours.</p>
             <div className="max-w-[14rem] mx-auto">
               <ActionButton tone="dark" onClick={onBack}>
                 Browse the menu

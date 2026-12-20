@@ -33,6 +33,72 @@
   --font-display: 'Fraunces', 'Outfit', serif;
 }
 
+/*
+ * Colours of the customer (table QR) website: night = dark walls and the greys on them, glow = gold
+ * and lamp light, paper = cream. The number is the lightness. These are the Default theme; a season or
+ * festival theme re-colours them on the customer's phone (src/services/customerTheme.ts, same list).
+ */
+@theme static {
+  --color-glow-457: #7a4b0f;
+  --color-glow-520: #7d6539;
+  --color-glow-532: #9a5b12;
+  --color-glow-554: #946a1f;
+  --color-glow-572: #9a6f1e;
+  --color-glow-574: #9a7024;
+  --color-glow-609: #a67a2b;
+  --color-glow-611: #a77a30;
+  --color-glow-653: #b58733;
+  --color-glow-654: #b8862b;
+  --color-glow-691: #c4922f;
+  --color-glow-695: #c3943e;
+  --color-glow-735: #cfa14a;
+  --color-glow-745: #d4a441;
+  --color-glow-791: #e0b456;
+  --color-glow-829: #f2bd63;
+  --color-glow-881: #ffcf87;
+  --color-glow-883: #f4d58d;
+  --color-glow-900: #ffd892;
+  --color-glow-917: #ffdfa8;
+  --color-glow-924: #ffe2ae;
+  --color-glow-967: #fff3da;
+  --color-night-159: #070f0c;
+  --color-night-162: #07100c;
+  --color-night-180: #0a1410;
+  --color-night-196: #0c1813;
+  --color-night-227: #10201a;
+  --color-night-247: #14251f;
+  --color-night-267: #182a23;
+  --color-night-282: #1b2e27;
+  --color-night-291: #1a3128;
+  --color-night-308: #20352d;
+  --color-night-322: #1d3a2f;
+  --color-night-329: #263a32;
+  --color-night-350: #2a4037;
+  --color-night-354: #1f4436;
+  --color-night-379: #31483e;
+  --color-night-411: #2b5445;
+  --color-night-454: #4d5a53;
+  --color-night-511: #5d6a63;
+  --color-night-576: #6f7d75;
+  --color-night-661: #8a968f;
+  --color-night-706: #8fa79b;
+  --color-night-711: #9aa59f;
+  --color-night-782: #a9beb2;
+  --color-night-855: #c6d3cb;
+  --color-night-937: #e6ece8;
+  --color-paper-593: #8a7d5e;
+  --color-paper-846: #d8ccab;
+  --color-paper-850: #d9cdb0;
+  --color-paper-870: #e3d3ac;
+  --color-paper-884: #e3d8bd;
+  --color-paper-926: #efe6d0;
+  --color-paper-939: #f3ead6;
+  --color-paper-950: #f6eed9;
+  --color-paper-953: #f8efd9;
+  --color-paper-971: #faf5ea;
+  --color-paper-974: #fbf6ea;
+}
+
 @layer base {
   :root {
     --cafe-bg: #FFFFFF;

@@ -41,26 +41,26 @@ export const InstallScreen: React.FC<{ onContinue: () => void }> = ({ onContinue
 
   return (
     <Shell>
-      <div className="relative flex min-h-dvh flex-col bg-[#10201a] text-white">
+      <div className="relative flex min-h-dvh flex-col bg-night-227 text-white">
         <div className="absolute inset-x-0 top-0 h-[55dvh] overflow-hidden" aria-hidden>
           <img src={CAFE_FRONT} alt="" className="h-full w-full object-cover" />
-          <span className="absolute inset-0 bg-gradient-to-b from-[#10201a]/30 via-[#10201a]/40 to-[#10201a]" />
+          <span className="absolute inset-0 bg-gradient-to-b from-night-227/30 via-night-227/40 to-night-227" />
         </div>
         <div className="relative flex justify-end p-4">
-          <LanguageSwitch className="bg-[#10201a]/80!" />
+          <LanguageSwitch className="bg-night-227/80!" />
         </div>
 
         <div className="relative mt-auto space-y-5 px-5 pb-6 pt-24 text-center">
           <LogoBadge className="h-20 w-20" />
           {done ? (
             <div role="status" className="space-y-2">
-              <h1 className="text-3xl font-semibold leading-tight text-[#ffe2ae]" style={DISPLAY_FONT}>The app is being added</h1>
-              <p className="text-sm text-[#c6d3cb]">Open Kridha from your home screen, then scan the QR code on your table.</p>
+              <h1 className="text-3xl font-semibold leading-tight text-glow-924" style={DISPLAY_FONT}>The app is being added</h1>
+              <p className="text-sm text-night-855">Open Kridha from your home screen, then scan the QR code on your table.</p>
             </div>
           ) : (
             <div className="space-y-2">
-              <h1 className="text-3xl font-semibold leading-tight text-[#ffe2ae]" style={DISPLAY_FONT}>Order with the Kridha app</h1>
-              <p className="text-sm text-[#c6d3cb]">Next time, open it and scan your table. It takes almost no space.</p>
+              <h1 className="text-3xl font-semibold leading-tight text-glow-924" style={DISPLAY_FONT}>Order with the Kridha app</h1>
+              <p className="text-sm text-night-855">Next time, open it and scan your table. It takes almost no space.</p>
             </div>
           )}
 
@@ -68,7 +68,7 @@ export const InstallScreen: React.FC<{ onContinue: () => void }> = ({ onContinue
             <ol className="space-y-2.5 text-left">
               {(isIPhone() ? IPHONE_STEPS : ANDROID_STEPS).map(({ Icon, text }) => (
                 <li key={text} className="flex items-center gap-3 rounded-2xl bg-white/10 px-4 py-3">
-                  <Icon className="h-5 w-5 shrink-0 text-[#ffcf87]" />
+                  <Icon className="h-5 w-5 shrink-0 text-glow-881" />
                   <span className="text-sm font-bold">{text}</span>
                 </li>
               ))}
