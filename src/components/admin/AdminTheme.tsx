@@ -4,7 +4,7 @@ import { useCafe } from '../../context/CafeContext';
 import { CUSTOMER_THEMES, CustomerTheme } from '../../data/customerThemes';
 import { t as translate } from '../../i18n';
 import { saveTheme, themeById, themeVars, watchTheme } from '../../services/customerTheme';
-import { FestiveGreeting, FestiveScene } from '../customer/Festive';
+import { FestiveGreeting, FestiveScene, FestiveSky } from '../customer/Festive';
 
 const GROUPS: { kind: CustomerTheme['kind']; title: string }[] = [
   { kind: 'default', title: 'Everyday look' },
@@ -24,6 +24,7 @@ const PhonePreview: React.FC<{ theme: CustomerTheme }> = ({ theme }) => (
   >
     <div className="relative aspect-[390/250] overflow-hidden">
       <img src="/images/cafe/front.webp" alt="" className="absolute left-0 top-0 w-full max-w-none" />
+      <FestiveSky theme={theme} />
       <span className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-night-227 to-transparent" />
       <FestiveScene theme={theme} />
     </div>
@@ -64,7 +65,8 @@ const Swatch: React.FC<{ theme: CustomerTheme }> = ({ theme }) => {
   const vars = useMemo(() => themeVars(theme), [theme]);
   return (
     <span aria-hidden style={vars as React.CSSProperties} className="kc-still relative block aspect-[390/185] w-full overflow-hidden rounded-xl bg-night-322">
-      <FestiveScene theme={theme} count={0} photo={false} />
+      <FestiveSky theme={theme} photo={false} />
+      <FestiveScene theme={theme} photo={false} />
       {theme.kind === 'default' && (
         <span className="absolute inset-0 flex items-center justify-center">
           {['bg-night-411', 'bg-glow-745', 'bg-glow-881', 'bg-paper-971'].map((colour) => (

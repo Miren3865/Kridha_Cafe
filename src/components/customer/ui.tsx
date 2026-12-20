@@ -15,7 +15,7 @@ export const spring = { type: 'spring', stiffness: 420, damping: 32 } as const;
 export const Shell: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <MotionConfig reducedMotion="user">
     {/* dvh: the height left by the phone's address bar, so a screen that fits never scrolls */}
-    <div className="min-h-dvh bg-night-196 flex justify-center">
+    <div className="min-h-dvh bg-night-227 flex justify-center">
       <div className="relative w-full max-w-md min-h-dvh bg-paper-971 flex flex-col text-night-227 overflow-x-clip">
         {children}
       </div>

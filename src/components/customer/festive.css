@@ -31,6 +31,49 @@
 .kc-burst.kc-twinkle {
   animation-name: kc-glint;
 }
+/* the customer walks in: the decoration moves aside and the café stands free */
+.kc-away .kc-go-left {
+  animation: kc-go-left 0.8s cubic-bezier(0.6, 0, 0.8, 0.4) forwards;
+}
+.kc-away .kc-go-right {
+  animation: kc-go-right 0.8s cubic-bezier(0.6, 0, 0.8, 0.4) forwards;
+}
+.kc-away .kc-go-up {
+  animation: kc-go-up 0.7s cubic-bezier(0.6, 0, 0.8, 0.4) forwards;
+}
+.kc-away .kc-go-down {
+  animation: kc-go-down 0.7s ease-in forwards;
+}
+.kc-away .kc-go-out {
+  animation: kc-go-out 0.6s ease-in forwards;
+}
+@keyframes kc-go-left {
+  to {
+    transform: translateX(-420px);
+  }
+}
+@keyframes kc-go-right {
+  to {
+    transform: translateX(420px);
+  }
+}
+@keyframes kc-go-up {
+  to {
+    transform: translateY(-160px);
+  }
+}
+@keyframes kc-go-down {
+  to {
+    opacity: 0;
+    transform: translateY(120px);
+  }
+}
+@keyframes kc-go-out {
+  to {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
 /* many small pictures at once (the admin's list): they stand still */
 .kc-still * {
   animation: none !important;

@@ -82,7 +82,9 @@ const SHAPES: Record<Exclude<Falling, 'gulal'>, (colour: string) => React.ReactN
 const RISING: Falling[] = ['spark'];
 /** These come and go where they are. */
 const IN_PLACE: Falling[] = ['gulal', 'firework', 'kite', 'twinkle'];
-const SIZE: Partial<Record<Falling, number>> = { kite: 38, feather: 22, confetti: 11, drop: 18, spark: 10, twinkle: 13, firework: 120, gulal: 150, marigold: 16, bel: 20 };
+/** These belong to the sky: in front of the café they stay behind its roof. */
+const IN_SKY: Falling[] = ['firework', 'kite', 'twinkle'];
+const SIZE: Partial<Record<Falling, number>> = { kite: 26, feather: 18, confetti: 9, drop: 16, spark: 9, twinkle: 10, firework: 64, gulal: 120, marigold: 13, bel: 16, petal: 12, leaf: 13, snow: 12 };
 
 const between = (from: number, to: number) => from + Math.random() * (to - from);
 
@@ -100,9 +102,13 @@ const gulalCloud = (colour: string) => ({
 });
 
 /** One flake, petal, kite, … Each time it is out of sight it comes back at a new random place. */
-const Piece: React.FC<{ kind: Falling; colours: string[]; index: number; count: number; behindText: boolean }> = ({ kind, colours, index, count, behindText }) => {
+const Piece: React.FC<{ kind: Falling; colours: string[]; index: number; count: number; behindText: boolean; photo: boolean }> = ({ kind, colours, index, count, behindText, photo }) => {
   const burst = IN_PLACE.includes(kind);
-  const place = (left: number) => {
+  const place = (anywhere: number) => {
+    // in front of the café gulal is thrown from both sides, so its sign stays clear
+    const left = photo && kind === 'gulal' ? (anywhere < 50 ? between(-4, 14) : between(86, 104)) : anywhere;
+    // the roof runs down to the right, so there is more sky on that side
+    if (photo && IN_SKY.includes(kind)) return { left: 18 + left * 0.8, top: between(kind === 'kite' ? 4 : 1, (kind === 'kite' ? 8 : 5) + left * 0.09), colour: colours[Math.floor(Math.random() * colours.length)], turn: between(0, 360), cloud: null };
     const colour = colours[Math.floor(Math.random() * colours.length)];
     return { left, top: kind === 'firework' ? between(2, 34) : kind === 'kite' || kind === 'twinkle' ? between(0, 50) : between(-5, 75), colour, turn: between(0, 360), cloud: kind === 'gulal' ? gulalCloud(colour) : null };
   };
@@ -110,7 +116,7 @@ const Piece: React.FC<{ kind: Falling; colours: string[]; index: number; count: 
   const [at, setAt] = useState(() => place(((index + Math.random()) / count) * 100));
   const [own] = useState(() => {
     const time = kind === 'drop' ? between(0.9, 1.5) : kind === 'kite' ? between(9, 15) : burst ? between(3.5, 6.5) : between(8, 17);
-    return { time, wait: -between(0, time), size: (SIZE[kind] ?? 14) * between(0.65, 1.35), opacity: between(0.5, 0.95) };
+    return { time, wait: -between(0, time), size: (SIZE[kind] ?? 14) * between(0.65, 1.35), opacity: between(0.45, 0.85) };
   });
   const again = (e: React.AnimationEvent) => {
     if (e.target === e.currentTarget) setAt(place(between(0, 100)));
@@ -122,12 +128,12 @@ const Piece: React.FC<{ kind: Falling; colours: string[]; index: number; count: 
   } as React.CSSProperties;
 
   if (burst) {
-    const box = { width: own.size, height: own.size, marginLeft: -own.size / 2, top: `${at.top}%`, marginTop: -own.size / 4 };
+    const box = { width: own.size, height: own.size, marginLeft: -own.size / 2, top: `${at.top}%`, marginTop: -own.size / 2 };
     return (
       <span
         className={`kc-burst ${kind === 'gulal' ? '' : `kc-${kind}`}`}
         onAnimationIteration={again}
-        style={{ ...style, ...box, background: at.cloud?.background, '--kc-strong': behindText ? 0.45 : 0.95 } as React.CSSProperties}
+        style={{ ...style, ...box, background: at.cloud?.background, '--kc-strong': behindText ? 0.4 : 0.7 } as React.CSSProperties}
       >
         {at.cloud || kind === 'gulal' ? (
           <svg className="block h-full w-full" viewBox="0 0 100 100">
@@ -159,8 +165,8 @@ interface Props {
   theme?: CustomerTheme;
 }
 
-/** Fills its box, behind the text. `behindText`: words stand on it, so clouds and fireworks are paler. */
-export const FestiveFalling: React.FC<Props & { count?: number; behindText?: boolean }> = ({ theme: given, count = 14, behindText = false }) => {
+/** Fills its box, behind the text. `behindText`: words stand on it, so clouds and fireworks are paler. `photo`: over the photo of the café, which has to stay clear. */
+export const FestiveFalling: React.FC<Props & { count?: number; behindText?: boolean; photo?: boolean }> = ({ theme: given, count = 8, behindText = false, photo = false }) => {
   const inUse = useCustomerTheme();
   const theme = given ?? inUse;
   const kind = theme.falling;
@@ -169,14 +175,14 @@ export const FestiveFalling: React.FC<Props & { count?: number; behindText?: boo
   return (
     <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
       {Array.from({ length: pieces }, (_, i) => (
-        <Piece key={`${theme.id}${i}`} kind={kind} colours={theme.colours} index={i} count={pieces} behindText={behindText} />
+        <Piece key={`${theme.id}${i}`} kind={kind} colours={theme.colours} index={i} count={pieces} behindText={behindText} photo={photo} />
       ))}
     </div>
   );
 };
 
-const WIDTH = 390;
-const SWAGS = 3;
+const WIDTH = 520;
+const SWAGS = 4;
 const SWAG = WIDTH / SWAGS;
 const SAG = 24;
 /** How low the string hangs at x: it runs in three curves. */
@@ -185,8 +191,8 @@ const onString = (x: number) => {
   return 4 + SAG * 4 * t * (1 - t);
 };
 const STRING = `M0 4${`q${SWAG / 2} ${SAG * 2} ${SWAG} 0`.repeat(SWAGS)}`;
-/** `count` places, evenly along the string. */
-const along = (count: number) => Array.from({ length: count }, (_, i) => ((i + 0.5) * WIDTH) / count);
+/** Places evenly along the string: `per390` of them for every 390 of its length. */
+const along = (per390: number, count = Math.round((per390 * WIDTH) / 390)) => Array.from({ length: count }, (_, i) => ((i + 0.5) * WIDTH) / count);
 
 const mangoLeaf = (x: number, turn: number, colour: string) => (
   <path key={`leaf${x}`} transform={`translate(${x} ${onString(x)}) rotate(${turn})`} d="M0 0c6 7 6 15 0 24C-6 15-6 7 0 0z" fill={colour} />
@@ -244,7 +250,7 @@ const Hanging: React.FC<{ theme: CustomerTheme }> = ({ theme }) => {
     case 'lanterns':
       return (
         <>
-          {[34, 92, 150, 240, 298, 356].map((x, i) => (
+          {[45, 123, 200, 320, 397, 475].map((x, i) => (
             <g key={x} transform={`translate(${x} ${[14, 32, 18, 18, 32, 14][i]})`}>
               <path d="M0 -40V0" stroke={colour(0)} strokeOpacity=".8" />
               <circle cy="15" r="20" fill={colour(0)} fillOpacity=".16" {...twinkle(i)} />
@@ -278,8 +284,8 @@ const Hanging: React.FC<{ theme: CustomerTheme }> = ({ theme }) => {
           {along(24).map((x, i) => (
             <circle key={x} cx={x} cy={onString(x) + 3} r="3" fill={colour(i)} {...twinkle(i)} />
           ))}
-          {[SWAG, SWAG * 2].map((x, i) => (
-            <g key={x} transform={`translate(${x} 4)`}>
+          {[195, 325].map((x, i) => (
+            <g key={x} transform={`translate(${x} ${onString(x) - 4})`}>
               <path d="M0 0v7" stroke="#fff" strokeOpacity=".7" />
               <circle cy="22" r="24" fill="#ffb52e" fillOpacity=".3" {...twinkle(i)} />
               <path d="M0 7L14 22 0 37-14 22z" fill={i ? '#ff3f7f' : '#ff7a1a'} />
@@ -313,12 +319,12 @@ const Hanging: React.FC<{ theme: CustomerTheme }> = ({ theme }) => {
     case 'matki': // dahi handi: the pot of curd tied high on a rope
       return (
         <>
-          <path d="M0 6Q195 34 390 6" fill="none" stroke="#e0b878" strokeWidth="3" />
+          <path d="M0 6Q260 34 520 6" fill="none" stroke="#e0b878" strokeWidth="3" />
           {along(26).map((x, i) => {
             const t = x / WIDTH;
             return <circle key={x} cx={x} cy={6 + 56 * t * (1 - t)} r="5" fill={colour(i % 2)} />;
           })}
-          <g transform="translate(195 20)">
+          <g transform="translate(260 20)">
             <path d="M0 0L-13 16M0 0L13 16" stroke="#e0b878" strokeWidth="2" />
             <path d="M-12 18H12C30 26 26 50 10 52H-10C-26 50 -30 26 -12 18z" fill="#b5562d" />
             <path d="M-15 13H15V19H-15z" fill="#cf7440" />
@@ -333,15 +339,16 @@ const Hanging: React.FC<{ theme: CustomerTheme }> = ({ theme }) => {
           {along(42).map((x, i) => (
             <circle key={x} cx={x} cy={onString(x)} r="5" fill={colour(i)} />
           ))}
-          <path d="M160 0V88M230 0V88" stroke="#e0b878" strokeWidth="2.5" />
-          {[160, 230].flatMap((x) => [14, 26, 38, 50, 62, 74].map((y, i) => <circle key={`${x}${y}`} cx={x} cy={y} r="4.5" fill={colour(i)} />))}
-          <path d="M150 86H240V94H150z" fill="#b5743a" />
-          <path d="M156 80H234V87H156z" fill="#e0307a" />
+          <path d="M225 0V62M295 0V62" stroke="#e0b878" strokeWidth="2.5" />
+          {[225, 295].flatMap((x) => [14, 26, 38, 50].map((y, i) => <circle key={`${x}${y}`} cx={x} cy={y} r="4.5" fill={colour(i)} />))}
+          <path d="M215 60H305V68H215z" fill="#b5743a" />
+          <path d="M221 54H299V61H221z" fill="#e0307a" />
         </>
       );
     case 'snowcap':
       return (
         <path
+          transform="scale(1.334 1)"
           d="M0 0H390V16C380 16 380 26 372 26S362 14 350 14 338 30 328 30 316 12 302 12 290 22 280 22 268 10 252 10 240 28 228 28 216 12 200 12 188 20 178 20 166 10 152 10 140 30 128 30 116 14 102 14 90 24 80 24 68 10 54 10 42 28 30 28 14 18 0 18z"
           fill="#f4faff"
         />
@@ -351,15 +358,24 @@ const Hanging: React.FC<{ theme: CustomerTheme }> = ({ theme }) => {
   }
 };
 
+/** These hang from the middle, so they are pulled up whole; the others open like a curtain. */
+const IN_ONE_PIECE: CustomerTheme['garland'][] = ['matki', 'jhula', 'snowcap'];
+
 /** Hangs from the top edge of its box, as wide as the box. */
-export const FestiveGarland: React.FC<Props> = ({ theme: given }) => {
-  const inUse = useCustomerTheme();
-  const theme = given ?? inUse;
+const FestiveGarland: React.FC<{ theme: CustomerTheme; away: boolean }> = ({ theme, away }) => {
   if (!theme.garland) return null;
-  return (
-    <svg aria-hidden viewBox={`0 0 ${WIDTH} 70`} className="pointer-events-none absolute inset-x-0 top-0 block w-full overflow-visible">
+  const hanging = (
+    <svg aria-hidden viewBox={`0 0 ${WIDTH} 70`} className="block w-full overflow-visible">
       <Hanging theme={theme} />
     </svg>
+  );
+  const box = 'pointer-events-none absolute inset-x-0 top-0';
+  if (!away || IN_ONE_PIECE.includes(theme.garland)) return <span className={`${box} kc-go-up`}>{hanging}</span>;
+  return (
+    <>
+      <span className={`${box} kc-go-left`} style={{ clipPath: 'inset(0 50% -100px 0)' }}>{hanging}</span>
+      <span className={`${box} kc-go-right`} style={{ clipPath: 'inset(0 0 -100px 50%)' }}>{hanging}</span>
+    </>
   );
 };
 
@@ -385,24 +401,59 @@ const SKY: Record<Sky, React.ReactNode> = {
   ),
 };
 
-/** The whole decorated front of the café, over its photo: night and moon, what flies, what stands on the ground, what hangs. */
-export const FestiveScene: React.FC<Props & { count?: number; photo?: boolean }> = ({ theme: given, count, photo = true }) => {
+/** The part of the café's photo that is sky and trees: everything above its roof. */
+const ABOVE_ROOF = 'polygon(0 0, 100% 0, 100% 36%, 98.6% 36%, 98% 20.3%, 14.6% 7.7%, 0 5.4%)';
+
+interface SceneProps extends Props {
+  /** The customer walks in: everything moves aside. */
+  away?: boolean;
+  /** false: only the decoration on a plain colour, standing still. */
+  photo?: boolean;
+}
+
+/**
+ * The sky of the café's photo: night, sun or moon, fireworks, kites. It goes right after the photo, in the same
+ * box, and stays behind the roof, so the café itself is never covered.
+ */
+export const FestiveSky: React.FC<SceneProps> = ({ theme: given, away = false, photo = true }) => {
+  const inUse = useCustomerTheme();
+  const theme = given ?? inUse;
+  const flying = photo && theme.falling && IN_SKY.includes(theme.falling);
+  if (!theme.dark && !theme.sky && !flying) return null;
+  return (
+    <span aria-hidden className={`pointer-events-none absolute inset-x-0 top-0 block aspect-[3/4] ${away ? 'kc-away' : ''}`}>
+      {theme.dark && photo && <span className="absolute inset-0 bg-[#060a24]/20" />}
+      <span className="absolute inset-0" style={photo ? { clipPath: ABOVE_ROOF } : undefined}>
+        {theme.dark && photo && <span className="absolute inset-0 bg-[#070c2c]/85" />}
+        {theme.sky && (
+          <svg viewBox="0 0 390 520" className="absolute inset-0 block h-full w-full">
+            <g transform={photo ? 'translate(232 34) scale(.8)' : 'translate(195 62)'}>{SKY[theme.sky]}</g>
+          </svg>
+        )}
+        {flying && (
+          <span className="kc-go-out absolute inset-0">
+            <FestiveFalling theme={theme} count={10} photo />
+          </span>
+        )}
+      </span>
+    </span>
+  );
+};
+
+/** The decoration in front of the café: what falls, what stands on the ground, what hangs. Kept small and at the edges. */
+export const FestiveScene: React.FC<SceneProps> = ({ theme: given, away = false, photo = true }) => {
   const inUse = useCustomerTheme();
   const theme = given ?? inUse;
   return (
-    <>
-      {theme.dark && photo && (
-        <span aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -bottom-40 bg-gradient-to-b from-[#060a24]/90 via-[#060a24]/55 to-[#060a24]/40" />
+    <span aria-hidden className={`pointer-events-none absolute inset-0 block ${away ? 'kc-away' : ''}`}>
+      {photo && theme.falling && !IN_SKY.includes(theme.falling) && (
+        <span className="kc-go-out absolute inset-0">
+          <FestiveFalling theme={theme} count={7} photo />
+        </span>
       )}
-      {theme.sky && (
-        <svg aria-hidden viewBox={`0 0 ${WIDTH} 110`} className="pointer-events-none absolute inset-x-0 top-0 block w-full overflow-visible">
-          <g transform="translate(250 46)">{SKY[theme.sky]}</g>
-        </svg>
-      )}
-      {count !== 0 && <FestiveFalling theme={theme} count={count} />}
-      {(theme.floor || theme.props) && <FestiveGround floor={theme.floor ?? []} props={theme.props ?? []} />}
-      <FestiveGarland theme={theme} />
-    </>
+      {(theme.floor || theme.props) && <FestiveGround floor={theme.floor ?? []} props={theme.props ?? []} small={photo} />}
+      <FestiveGarland theme={theme} away={away} />
+    </span>
   );
 };
 

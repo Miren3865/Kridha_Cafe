@@ -394,22 +394,53 @@ const FLOORS: Record<Floor, React.ReactNode> = {
 /** These are ground of their own; everything else stands on the café's floor, so nothing floats in front of the photo. */
 const OWN_GROUND: Floor[] = ['river', 'field', 'snow', 'hill', 'mountains', 'mosque'];
 
+/** Where the things stand, from left to right. In front of the photo: small and out to the sides. */
 const SPOTS: Record<number, number[]> = { 1: [195], 2: [92, 298], 3: [64, 195, 326] };
+const SMALL_SPOTS: Record<number, number[]> = { 1: [195], 2: [44, 346], 3: [44, 195, 346] };
+/** Pressed down in front of the photo, so they stay below the windows. */
+const LOW: Partial<Record<Floor, number>> = { hill: 0.55, mountains: 0.55, mosque: 0.6, river: 0.8, field: 0.8 };
 
-/** Stands on the bottom edge of its box, as wide as the box. */
-export const FestiveGround: React.FC<{ floor: Floor[]; props: Prop[] }> = ({ floor, props }) => (
-  <svg aria-hidden viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="pointer-events-none absolute inset-x-0 bottom-0 block w-full overflow-visible">
-    <path d="M0 109H390V190H0z" fill="var(--color-night-227)" />
-    {!floor.some((f) => OWN_GROUND.includes(f)) && (
-      <>
-        <path d="M0 76H390V190H0z" fill="var(--color-night-227)" />
-        <path d="M0 76H390" stroke="var(--color-glow-745)" strokeOpacity=".5" strokeWidth="1.5" />
-      </>
-    )}
-    {floor.map((f) => <React.Fragment key={f}>{FLOORS[f]}</React.Fragment>)}
-    {props.map((p, i) => (
-      <g key={i} transform={`translate(${SPOTS[props.length][i]} ${floor.includes('river') || floor.includes('diyas') ? 92 : 104})`}>{PROPS[p]}</g>
-    ))}
-    {floor.includes('diyas') && [22, 66, 110, 154, 195, 236, 280, 324, 368].map((x, i) => <Diya key={x} x={x} y={i % 2 ? 108 : 103} size={0.9} i={i} />)}
-  </svg>
-);
+const side = (x: number) => (x < 190 ? 'kc-go-left' : x > 200 ? 'kc-go-right' : 'kc-go-down');
+
+/** Stands on the bottom edge of its box, as wide as the box. `small`: in front of the café's photo, which has to stay clear. */
+export const FestiveGround: React.FC<{ floor: Floor[]; props: Prop[]; small: boolean }> = ({ floor, props, small }) => {
+  const own = floor.some((f) => OWN_GROUND.includes(f));
+  const y = floor.includes('river') || floor.includes('diyas') ? 94 : 104;
+  return (
+    <svg aria-hidden viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="pointer-events-none absolute inset-x-0 bottom-0 block w-full overflow-visible">
+      {small && (
+        // the photo melts into the page's own colour: the floor, without an edge
+        <g className="kc-go-down">
+          <linearGradient id="kc-floor" x2="0" y2="1">
+            <stop offset="0" stopColor="var(--color-night-227)" stopOpacity="0" />
+            <stop offset="1" stopColor="var(--color-night-227)" />
+          </linearGradient>
+          {!own && <path d="M0 56H390V92H0z" fill="url(#kc-floor)" />}
+          <path d={`M0 ${own ? 109 : 91.5}H390V300H0z`} fill="var(--color-night-227)" />
+        </g>
+      )}
+      {floor.map((f) => (
+        <g key={f} className="kc-go-down">
+          <g transform={small ? (f === 'rangoli' || f === 'pookalam' ? 'translate(74 41) scale(.62)' : `translate(0 ${110 * (1 - (LOW[f] ?? 1))}) scale(1 ${LOW[f] ?? 1})`) : undefined}>{FLOORS[f]}</g>
+        </g>
+      ))}
+      {props.map((p, i) => {
+        const x = (small ? SMALL_SPOTS : SPOTS)[props.length][i];
+        return (
+          <g key={i} className={side(x)}>
+            <g transform={`translate(${x} ${y}) scale(${small ? 0.62 : 1})`}>
+              <ellipse rx="30" ry="4" fill="#000" opacity=".3" />
+              {PROPS[p]}
+            </g>
+          </g>
+        );
+      })}
+      {floor.includes('diyas') &&
+        [18, 54, 90, 300, 336, 372].map((x, i) => (
+          <g key={x} className={side(x)}>
+            <Diya x={x} y={i % 2 ? 108 : 105} size={small ? 0.62 : 0.85} i={i} />
+          </g>
+        ))}
+    </svg>
+  );
+};
