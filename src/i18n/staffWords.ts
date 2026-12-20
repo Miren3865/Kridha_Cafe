@@ -426,6 +426,7 @@ Too many failed attempts. Please try again later. | ઘણા ખોટા પ�
 Your account has been disabled. Contact admin. | તમારું એકાઉન્ટ બંધ છે. એડમિનનો સંપર્ક કરો. | आपका अकाउंट बंद है। एडमिन से संपर्क करें।
 Cook / Kitchen login has been disabled. Please contact admin. | કૂક / કિચન લોગિન બંધ છે. એડમિનનો સંપર્ક કરો. | कुक / किचन लॉगिन बंद है। एडमिन से संपर्क करें।
 No internet. Please connect and try again. | ઇન્ટરનેટ નથી. કનેક્ટ કરીને ફરી પ્રયાસ કરો. | इंटरनेट नहीं है। कनेक्ट करके फिर कोशिश करें।
+Show the direct Google Pay button (only if Google has approved this UPI ID, otherwise payments can fail) | સીધું Google Pay બટન બતાવો (Google એ આ UPI ID મંજૂર કર્યું હોય તો જ, નહીંતર પેમેન્ટ ફેલ થઈ શકે) | सीधा Google Pay बटन दिखाएं (तभी जब Google ने यह UPI ID मंज़ूर किया हो, वरना पेमेंट फेल हो सकता है)
 An unexpected error occurred during login. | લોગિન વખતે ભૂલ થઈ. | लॉगिन के समय गलती हुई।
 Successfully logged in! | લોગિન થઈ ગયું! | लॉगिन हो गया!
 Orders, tables, kitchen and the counter, all in one place for the Kridha team. | ઓર્ડર, ટેબલ, કિચન અને કાઉન્ટર, Kridha ટીમ માટે બધું એક જ જગ્યાએ. | ऑर्डर, टेबल, किचन और काउंटर, Kridha टीम के लिए सब एक ही जगह।

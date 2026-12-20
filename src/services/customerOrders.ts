@@ -91,15 +91,20 @@ export interface PaymentSettings {
   enabled: boolean;
   upiId: string;
   payeeName: string;
+  /** The direct Google Pay button (googlePay.ts): only for a UPI ID that Google has approved for web payments. */
+  googlePay?: boolean;
 }
 
 export const UPI_ID_PATTERN = /^[A-Za-z0-9._-]{2,256}@[A-Za-z]{2,64}$/;
 
 export const formatAmount = (amount: number) => amount.toFixed(2);
 
+/** Paytm UPI IDs: name@paytm, name@ptys, name@pthdfc … */
+const PAYTM_ID = /@(paytm|pt[a-z]+)$/i;
+
 /**
- * A UPI payment link with the amount filled in. `tr` carries our order id, so the payment
- * can be found again by that id (Paytm for Business reports it as ORDERID).
+ * A UPI payment link with the amount filled in: the same fields as the QR on the printed bill. Only a
+ * Paytm UPI ID also gets our order id (`tr`), as Paytm for Business finds the payment by it.
  */
 export const buildUpiLink = (settings: PaymentSettings, amount: number, orderId: string, note: string) =>
   'upi://pay?' +
@@ -108,8 +113,8 @@ export const buildUpiLink = (settings: PaymentSettings, amount: number, orderId:
     ['pn', settings.payeeName || 'Kridha'],
     ['am', formatAmount(amount)],
     ['cu', 'INR'],
-    ['tr', orderId],
+    ...(PAYTM_ID.test(settings.upiId) ? [['tr', orderId]] : []),
     ['tn', note],
   ]
-    .map(([k, v]) => `${k}=${encodeURIComponent(v)}`)
+    .map(([k, v]) => `${k}=${encodeURIComponent(v).replace('%40', '@')}`) // some UPI apps do not read an encoded @
     .join('&');

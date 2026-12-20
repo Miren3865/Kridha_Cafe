@@ -48,7 +48,7 @@ export const PayScreen: React.FC<Props> = ({ settings, amount, orderId, tableNam
     return () => {
       gone = true;
     };
-  }, [settings.upiId, settings.payeeName, amount, orderId]);
+  }, [settings.googlePay, settings.upiId, settings.payeeName, amount, orderId]);
   const startGooglePay = async () => {
     if (paying) return;
     setPaying(true);
@@ -153,6 +153,13 @@ export const PayScreen: React.FC<Props> = ({ settings, amount, orderId, tableNam
             </span>
           ))}
         </div>
+
+        {/* never a dead end: staff place the order with Mark Paid */}
+        {(opened || failed) && !placing && (
+          <p className="rounded-2xl bg-amber-50 p-3 text-center text-xs font-bold text-amber-900">
+            Payment failed in the app? Show this screen at the counter and pay there. Your order is waiting.
+          </p>
+        )}
 
         {/* waiting */}
         <div className="flex items-center gap-3 rounded-2xl bg-paper-971 p-3.5">

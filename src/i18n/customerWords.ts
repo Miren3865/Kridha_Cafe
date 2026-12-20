@@ -122,6 +122,7 @@ Remove note | નોંધ કાઢો | नोट हटाएं
 Note for ~ | ~ માટે નોંધ | ~ के लिए नोट
 e.g. less sugar, no ice | જેમ કે ઓછી ખાંડ, બરફ વગર | जैसे कम चीनी, बिना बर्फ
 Notifications are off. Allow them for Kridha in your phone settings. | નોટિફિકેશન બંધ છે. ફોનના સેટિંગ્સમાં Kridha માટે ચાલુ કરો. | नोटिफ़िकेशन बंद हैं। फ़ोन की सेटिंग्स में Kridha के लिए चालू करें।
+Payment failed in the app? Show this screen at the counter and pay there. Your order is waiting. | એપમાં પેમેન્ટ ન થયું? આ સ્ક્રીન કાઉન્ટર પર બતાવો અને ત્યાં ચૂકવો. તમારો ઓર્ડર રાહમાં છે. | ऐप में पेमेंट नहीं हुआ? यह स्क्रीन काउंटर पर दिखाएं और वहीं भुगतान करें। आपका ऑर्डर इंतज़ार में है।
 Your order | તમારો ઓર્ડર | आपका ऑर्डर
 Your order is empty. | તમારો ઓર્ડર ખાલી છે. | आपका ऑर्डर खाली है।
 Dine-in or Takeaway | અહીં જમવું કે પાર્સલ | यहीं खाना या पार्सल

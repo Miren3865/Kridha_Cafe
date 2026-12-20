@@ -4,6 +4,9 @@
  * customer merely came back to the page.
  * https://developers.google.com/pay/india/api/web/create-payment-method
  *
+ * Google must first approve the café's UPI ID for web payments. Without that a payment can fail, so the
+ * button is off until the admin turns it on (PaymentSettings.googlePay).
+ *
  * The answer comes through the customer's phone, so staff still see "Check UPI" on the order.
  */
 import { doc, serverTimestamp, updateDoc } from 'firebase/firestore';
@@ -35,7 +38,7 @@ const makeRequest = (settings: PaymentSettings, amount: number, orderId: string,
 
 /** True when this browser can open Google Pay and hear back from it. */
 export const canUseGooglePay = async (settings: PaymentSettings, amount: number, orderId: string) => {
-  if (!('PaymentRequest' in window) || !/Android/i.test(navigator.userAgent)) return false;
+  if (!settings.googlePay || !('PaymentRequest' in window) || !/Android/i.test(navigator.userAgent)) return false;
   try {
     return await makeRequest(settings, amount, orderId, '').canMakePayment();
   } catch {
