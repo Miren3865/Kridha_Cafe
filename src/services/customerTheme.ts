@@ -2,118 +2,23 @@
  * Season and festival themes of the customer (table QR) website. The admin picks one on the Customer
  * Theme page; it is kept in publicSettings/theme and every customer's phone follows it at once.
  *
- * A theme does not list its colours: it gives a new hue to each of the three colour families of the
+ * The themes are listed in data/customerThemes.ts. A theme does not list its colours: it gives a new hue to each of the three colour families of the
  * website (night = dark walls, glow = gold and light, paper = cream). Every colour keeps its own
  * lightness, so text stays as easy to read as in the Default theme.
  */
 import { useSyncExternalStore } from 'react';
 import { doc, onSnapshot, setDoc } from 'firebase/firestore';
 import { db } from '../firebase';
+import { CUSTOMER_THEMES, CustomerTheme, DEFAULT_THEME, THEME_WORDS } from '../data/customerThemes';
+import { addWords } from '../i18n';
 import { PUBLIC_SETTINGS } from './customerOrders';
 
 const THEME_SETTINGS_ID = 'theme';
 /** The last theme seen on this phone, so the page opens in it without a flash of the Default colours. */
 const KEY = 'kridha_theme';
 
-/** What moves in the dark headers. */
-export type Falling = 'snow' | 'petal' | 'drop' | 'kite' | 'heart' | 'colour' | 'confetti' | 'spark' | 'star' | 'feather';
-/** What hangs from the top of the welcome and home pages. */
-export type Garland = 'lights' | 'toran' | 'leaves' | 'bunting' | 'lanterns' | 'diyas' | 'snowcap';
-
-/** A colour family's new hue (0 to 360) and how strong its colour is (1 = as in Default). */
-type Tint = [hue: number, strength: number];
-
-export interface CustomerTheme {
-  id: string;
-  name: string;
-  /** When it fits, shown to the admin. */
-  when: string;
-  kind: 'default' | 'season' | 'festival';
-  /** A line on the customer's welcome and home pages. */
-  greeting?: string;
-  /** Missing: the colours stay as in Default. */
-  tint?: { night: Tint; glow: Tint; paper: Tint };
-  falling?: Falling;
-  garland?: Garland;
-  /** Colours of what falls and hangs. */
-  colours: string[];
-}
-
-export const DEFAULT_THEME: CustomerTheme = { id: 'default', name: 'Default', when: 'All year', kind: 'default', colours: [] };
-
-export const CUSTOMER_THEMES: CustomerTheme[] = [
-  DEFAULT_THEME,
-  {
-    id: 'winter', name: 'Winter', when: 'November to February', kind: 'season', greeting: 'Warm up with something hot',
-    tint: { night: [250, 2], glow: [225, 0.6], paper: [240, 0.8] },
-    falling: 'snow', garland: 'snowcap', colours: ['#ffffff', '#dcefff', '#b9dcf7'],
-  },
-  {
-    id: 'summer', name: 'Summer', when: 'March to June', kind: 'season', greeting: 'Cool down with something chilled',
-    tint: { night: [200, 2], glow: [98, 1.25], paper: [100, 1.6] },
-    falling: 'petal', garland: 'bunting', colours: ['#ffd23f', '#ff7f5c', '#4fd1c5', '#ffffff'],
-  },
-  {
-    id: 'monsoon', name: 'Monsoon', when: 'June to September', kind: 'season', greeting: 'Rain outside, hot snacks inside',
-    tint: { night: [232, 1.8], glow: [140, 0.9], paper: [150, 1] },
-    falling: 'drop', garland: 'leaves', colours: ['#a8d8f5', '#c6e6f8'],
-  },
-  {
-    id: 'christmas', name: 'Christmas', when: '25 December', kind: 'festival', greeting: 'Merry Christmas!',
-    tint: { night: [22, 3.4], glow: [82, 1], paper: [60, 1] },
-    falling: 'snow', garland: 'lights', colours: ['#ffffff', '#ff5b4d', '#ffd166', '#4cc26b'],
-  },
-  {
-    id: 'new-year', name: 'New Year', when: '31 December and 1 January', kind: 'festival', greeting: 'Happy New Year!',
-    tint: { night: [285, 1.6], glow: [92, 1.15], paper: [90, 1] },
-    falling: 'confetti', garland: 'lights', colours: ['#ffd75e', '#fff3c9', '#c9a6ff', '#ff8fb8'],
-  },
-  {
-    id: 'uttarayan', name: 'Uttarayan', when: '14 and 15 January', kind: 'festival', greeting: 'Happy Uttarayan!',
-    tint: { night: [245, 3], glow: [68, 1.2], paper: [85, 1.3] },
-    falling: 'kite', garland: 'bunting', colours: ['#ff6b4a', '#ffd23f', '#4fc3f7', '#ff8ac2', '#7ed957'],
-  },
-  {
-    id: 'india', name: 'Independence and Republic Day', when: '26 January and 15 August', kind: 'festival', greeting: 'Jai Hind!',
-    tint: { night: [262, 2.8], glow: [62, 1.2], paper: [95, 0.5] },
-    falling: 'confetti', garland: 'bunting', colours: ['#ff9933', '#ffffff', '#2fae4e'],
-  },
-  {
-    id: 'valentine', name: "Valentine's Day", when: '14 February', kind: 'festival', greeting: "Happy Valentine's Day!",
-    tint: { night: [5, 3.2], glow: [8, 0.95], paper: [10, 1.2] },
-    falling: 'heart', garland: 'lights', colours: ['#ff7d95', '#ffc2cf', '#ff4d6d'],
-  },
-  {
-    id: 'holi', name: 'Holi and Dhuleti', when: 'March', kind: 'festival', greeting: 'Happy Holi!',
-    tint: { night: [312, 3.4], glow: [350, 1.15], paper: [340, 1] },
-    falling: 'colour', garland: 'bunting', colours: ['#ff4f9a', '#ffd23f', '#3fd0e0', '#7ed957', '#b57bff'],
-  },
-  {
-    id: 'eid', name: 'Eid', when: 'By the moon', kind: 'festival', greeting: 'Eid Mubarak!',
-    tint: { night: [172, 2.2], glow: [92, 1.1], paper: [110, 1] },
-    falling: 'star', garland: 'lanterns', colours: ['#ffe08a', '#fff6d6', '#8fe3c0'],
-  },
-  {
-    id: 'janmashtami', name: 'Janmashtami', when: 'August', kind: 'festival', greeting: 'Jai Shri Krishna!',
-    tint: { night: [252, 3.6], glow: [95, 1.3], paper: [95, 1.5] },
-    falling: 'feather', garland: 'toran', colours: ['#ffc93c', '#ff9f1c', '#2fa6a0'],
-  },
-  {
-    id: 'ganesh', name: 'Ganesh Chaturthi', when: 'August or September', kind: 'festival', greeting: 'Ganpati Bappa Morya!',
-    tint: { night: [42, 3], glow: [75, 1.35], paper: [75, 1.6] },
-    falling: 'petal', garland: 'toran', colours: ['#ff9f1c', '#ffcf33', '#ff5d3b'],
-  },
-  {
-    id: 'navratri', name: 'Navratri', when: 'September or October', kind: 'festival', greeting: 'Happy Navratri!',
-    tint: { night: [340, 3.4], glow: [72, 1.2], paper: [60, 1.3] },
-    falling: 'spark', garland: 'bunting', colours: ['#ffd23f', '#ff5fa2', '#36cfc9', '#ff8a3d', '#8be04e'],
-  },
-  {
-    id: 'diwali', name: 'Diwali', when: 'October or November', kind: 'festival', greeting: 'Happy Diwali!',
-    tint: { night: [300, 2.8], glow: [74, 1.3], paper: [75, 1.5] },
-    falling: 'spark', garland: 'diyas', colours: ['#ffc145', '#ffe7a3', '#ff8a3d'],
-  },
-];
+// the names and wishes in Gujarati and Hindi
+addWords(THEME_WORDS);
 
 export const themeById = (id: unknown): CustomerTheme => CUSTOMER_THEMES.find((t) => t.id === id) ?? DEFAULT_THEME;
 

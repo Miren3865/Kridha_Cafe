@@ -670,7 +670,7 @@ const CustomerScreens: React.FC<{ code: string; onScan: () => void }> = ({ code,
 
         {/* the open category as a lit sign, its product standing on the counter; it turns with the finger */}
         <div className="relative h-44 px-5">
-          <FestiveFalling />
+          <FestiveFalling behindText />
           <span aria-hidden className="absolute right-8 bottom-2 h-32 w-32 rounded-full bg-glow-881/20 blur-3xl" />
           <Stage3D
             view={categoryView(shownCategory)}

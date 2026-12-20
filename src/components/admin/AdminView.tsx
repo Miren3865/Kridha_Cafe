@@ -231,6 +231,8 @@ export const AdminView: React.FC = () => {
         className={`flex-1 min-w-0 ${
           activeTab === 'pos' || activeTab === 'kitchen'
             ? 'p-0 flex flex-col h-[calc(100dvh-65px)] md:h-screen overflow-hidden bg-[#f6f1e6]'
+            : activeTab === 'theme'
+            ? 'px-3 py-4 sm:p-8' // the window scrolls, so the preview can stay in view
             : 'px-3 py-4 sm:p-8 overflow-y-auto'
         }`}
       >

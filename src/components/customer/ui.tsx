@@ -55,7 +55,7 @@ export const TableChip: React.FC<{ name: string; dark?: boolean }> = ({ name, da
 /** Slow floating blurred circles behind dark headers, with the theme's snow, petals, … */
 export const GlowBlobs: React.FC = () => (
   <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden>
-    <FestiveFalling count={10} />
+    <FestiveFalling count={10} behindText />
     <motion.div
       className="absolute -top-16 -right-10 w-52 h-52 rounded-full bg-glow-745/25 blur-3xl"
       animate={{ y: [0, 18, 0], x: [0, -10, 0] }}

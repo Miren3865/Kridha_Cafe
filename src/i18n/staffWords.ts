@@ -733,40 +733,18 @@ Customer Theme | ગ્રાહક થીમ | ग्राहक थीम
 Choose a season or festival look for the table QR website and app. Staff screens stay the same. | ટેબલ QR વેબસાઇટ અને એપ માટે ઋતુ કે તહેવારનો દેખાવ પસંદ કરો. સ્ટાફની સ્ક્રીન એવી જ રહેશે. | टेबल QR वेबसाइट और ऐप के लिए मौसम या त्योहार का लुक चुनें। स्टाफ की स्क्रीन वैसी ही रहेगी।
 Everyday look | રોજનો દેખાવ | रोज़ का लुक
 Seasons | ઋતુઓ | मौसम
-Festivals | તહેવારો | त्योहार
 In use | ચાલુ છે | चालू है
 Use this theme | આ થીમ લગાવો | यह थीम लगाएं
 Customers see this now | ગ્રાહકોને અત્યારે આ દેખાય છે | ग्राहकों को अभी यही दिखता है
 Customer theme changed | ગ્રાહક થીમ બદલાઈ ગઈ | ग्राहक थीम बदल गई
 Could not change the theme | થીમ બદલી શકાઈ નહીં | थीम नहीं बदली जा सकी
 Default | ડિફોલ્ટ | डिफ़ॉल्ट
-All year | આખું વર્ષ | पूरे साल
-Winter | શિયાળો | सर्दी
-November to February | નવેમ્બરથી ફેબ્રુઆરી | नवंबर से फरवरी
-Summer | ઉનાળો | गर्मी
-March to June | માર્ચથી જૂન | मार्च से जून
-Monsoon | ચોમાસું | बरसात
-June to September | જૂનથી સપ્ટેમ્બર | जून से सितंबर
-Christmas | ક્રિસમસ | क्रिसमस
-^ December | ^ ડિસેમ્બર | ^ दिसंबर
-New Year | નવું વર્ષ | नया साल
-^ December and ^ January | ^ ડિસેમ્બર અને ^ જાન્યુઆરી | ^ दिसंबर और ^ जनवरी
-Uttarayan | ઉત્તરાયણ | उत्तरायण
-^ and ^ January | ^ અને ^ જાન્યુઆરી | ^ और ^ जनवरी
-Independence and Republic Day | સ્વતંત્રતા અને પ્રજાસત્તાક દિવસ | स्वतंत्रता और गणतंत्र दिवस
-^ January and ^ August | ^ જાન્યુઆરી અને ^ ઓગસ્ટ | ^ जनवरी और ^ अगस्त
-Valentine's Day | વેલેન્ટાઇન ડે | वैलेंटाइन डे
-^ February | ^ ફેબ્રુઆરી | ^ फरवरी
-Holi and Dhuleti | હોળી અને ધુળેટી | होली और धुलेंडी
 March | માર્ચ | मार्च
-Eid | ઈદ | ईद
-By the moon | ચાંદ પ્રમાણે | चांद के अनुसार
-Janmashtami | જન્માષ્ટમી | जन्माष्टमी
 August | ઓગસ્ટ | अगस्त
-Ganesh Chaturthi | ગણેશ ચતુર્થી | गणेश चतुर्थी
-August or September | ઓગસ્ટ કે સપ્ટેમ્બર | अगस्त या सितंबर
-Navratri | નવરાત્રિ | नवरात्रि
-September or October | સપ્ટેમ્બર કે ઓક્ટોબર | सितंबर या अक्टूबर
-Diwali | દિવાળી | दिवाली
-October or November | ઓક્ટોબર કે નવેમ્બર | अक्टूबर या नवंबर
+Hindu festivals | હિન્દુ તહેવારો | हिंदू त्योहार
+National days | રાષ્ટ્રીય દિવસો | राष्ट्रीय दिवस
+Other festivals of India | ભારતના બીજા તહેવારો | भारत के अन्य त्योहार
+Special days | ખાસ દિવસો | खास दिन
+Search festivals | તહેવાર શોધો | त्योहार खोजें
+No festival matches | કોઈ તહેવાર મળ્યો નથી | कोई त्योहार नहीं मिला
 `;

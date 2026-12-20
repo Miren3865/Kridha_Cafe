@@ -1,13 +1,18 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Minus, Plus } from 'lucide-react';
+import { Check, Minus, Plus, Search } from 'lucide-react';
 import { useCafe } from '../../context/CafeContext';
-import { CUSTOMER_THEMES, CustomerTheme, saveTheme, themeById, themeVars, watchTheme } from '../../services/customerTheme';
+import { CUSTOMER_THEMES, CustomerTheme } from '../../data/customerThemes';
+import { t as translate } from '../../i18n';
+import { saveTheme, themeById, themeVars, watchTheme } from '../../services/customerTheme';
 import { FestiveFalling, FestiveGarland, FestiveGreeting } from '../customer/Festive';
 
 const GROUPS: { kind: CustomerTheme['kind']; title: string }[] = [
   { kind: 'default', title: 'Everyday look' },
   { kind: 'season', title: 'Seasons' },
-  { kind: 'festival', title: 'Festivals' },
+  { kind: 'hindu', title: 'Hindu festivals' },
+  { kind: 'national', title: 'National days' },
+  { kind: 'other', title: 'Other festivals of India' },
+  { kind: 'day', title: 'Special days' },
 ];
 const SERIF = { fontFamily: "'Fraunces', 'Outfit', serif" };
 
@@ -77,6 +82,9 @@ export const AdminTheme: React.FC = () => {
   const [liveId, setLiveId] = useState<string | null>(null);
   const [pickedId, setPickedId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [search, setSearch] = useState('');
+  const query = search.trim().toLowerCase();
+  const found = CUSTOMER_THEMES.filter((t) => `${t.name} ${t.when} ${translate(t.name)}`.toLowerCase().includes(query));
   useEffect(() => watchTheme(setLiveId), []);
   const preview = useRef<HTMLElement>(null);
   const pick = (id: string) => {
@@ -109,7 +117,7 @@ export const AdminTheme: React.FC = () => {
       </div>
 
       <div className="grid items-start gap-6 lg:grid-cols-[1fr_330px]">
-        <aside ref={preview} className="scroll-mt-20 space-y-4 rounded-2xl bg-white p-5 ring-1 ring-stone-200 lg:sticky lg:top-0 lg:order-2">
+        <aside ref={preview} className="scroll-mt-20 space-y-4 rounded-2xl bg-white p-5 ring-1 ring-stone-200 lg:sticky lg:top-6 lg:order-2">
           <p className="text-center text-base font-extrabold text-stone-900">{picked.name}</p>
           <PhonePreview theme={picked} />
           <button
@@ -123,11 +131,22 @@ export const AdminTheme: React.FC = () => {
         </aside>
 
         <div className="space-y-6">
-          {GROUPS.map(({ kind, title }) => (
+          <label className="flex items-center gap-2.5 rounded-xl bg-white px-3.5 ring-1 ring-stone-200 focus-within:ring-2 focus-within:ring-amber-500">
+            <Search className="h-4 w-4 shrink-0 text-stone-500" />
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search festivals"
+              aria-label="Search festivals"
+              className="min-w-0 flex-1 bg-transparent py-2.5 text-sm font-semibold text-stone-800 outline-none"
+            />
+          </label>
+          {found.length === 0 && <p className="py-10 text-center text-sm font-semibold text-stone-500">No festival matches</p>}
+          {GROUPS.filter(({ kind }) => found.some((t) => t.kind === kind)).map(({ kind, title }) => (
             <section key={kind}>
               <h2 className="mb-3 text-base font-extrabold text-stone-800">{title}</h2>
               <div className="grid grid-cols-2 gap-3 xl:grid-cols-3">
-                {CUSTOMER_THEMES.filter((t) => t.kind === kind).map((t) => (
+                {found.filter((t) => t.kind === kind).map((t) => (
                   <button
                     key={t.id}
                     type="button"

@@ -15,6 +15,15 @@
 .kc-rain > svg {
   animation: none;
 }
+/* gulal and fireworks: open in the air where they are, then fade */
+.kc-burst {
+  position: absolute;
+  transform: scale(0);
+  animation: kc-burst var(--kc-time) cubic-bezier(0.1, 0.7, 0.3, 1) var(--kc-wait) infinite;
+}
+.kc-burst.kc-firework {
+  animation-name: kc-firework;
+}
 .kc-twinkle {
   animation: kc-twinkle 1.8s ease-in-out infinite alternate;
 }
@@ -34,6 +43,39 @@
     transform: translateY(-15%);
   }
 }
+@keyframes kc-burst {
+  0% {
+    opacity: 0;
+    transform: translateY(24px) scale(0.1);
+  }
+  14% {
+    opacity: var(--kc-strong);
+  }
+  55% {
+    opacity: calc(var(--kc-strong) * 0.75);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-16px) scale(1.35);
+  }
+}
+@keyframes kc-firework {
+  0% {
+    opacity: 0;
+    transform: scale(0);
+  }
+  12% {
+    opacity: 1;
+  }
+  45% {
+    opacity: 1;
+  }
+  70%,
+  100% {
+    opacity: 0;
+    transform: translateY(10px) scale(1);
+  }
+}
 @keyframes kc-sway {
   from {
     transform: translateX(-12px) rotate(-18deg);
@@ -49,7 +91,8 @@
 }
 /* "reduce motion" on the phone: only what hangs stays, and it is still */
 @media (prefers-reduced-motion: reduce) {
-  .kc-fall {
+  .kc-fall,
+  .kc-burst {
     display: none;
   }
   .kc-twinkle {
