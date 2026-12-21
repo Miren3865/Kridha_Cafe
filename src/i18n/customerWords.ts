@@ -112,10 +112,6 @@ Swipe to slide. Two of the same number join into one. | સ્વાઇપ ક�
 Token number ^. | ટોકન નંબર ^. | टोकन नंबर ^।
 Notify me when my order moves on | મારા ઓર્ડરની જાણ મને કરો | मेरे ऑर्डर की सूचना मुझे दें
 Placing your order… | તમારો ઓર્ડર મૂકાઈ રહ્યો છે… | आपका ऑर्डर लगाया जा रहा है…
-Please wait a moment. | કૃપા કરી થોડી વાર રાહ જુઓ. | कृपया थोड़ा इंतज़ार करें।
-Pay with Google Pay | Google Pay થી ચૂકવો | Google Pay से भुगतान करें
-Pay with another UPI app | બીજી UPI એપથી ચૂકવો | दूसरे UPI ऐप से भुगतान करें
-Payment was not completed. Please try again. | ચૂકવણી પૂરી થઈ નથી. ફરી પ્રયાસ કરો. | भुगतान पूरा नहीं हुआ। फिर कोशिश करें।
 Please pay at the counter. | કૃપા કરી કાઉન્ટર પર ચૂકવો. | कृपया काउंटर पर भुगतान करें।
 Add note | નોંધ ઉમેરો | नोट जोड़ें
 Remove note | નોંધ કાઢો | नोट हटाएं
@@ -160,9 +156,9 @@ Pay | ચૂકવો | भुगतान
 Confirming | ખાતરી થાય છે | पुष्टि हो रही है
 In kitchen | કિચનમાં | किचन में
 Open UPI app again | UPI એપ ફરી ખોલો | UPI ऐप फिर खोलें
-Pay with UPI app | UPI એપથી ચૂકવો | UPI ऐप से चुकाएं
+Open UPI app | UPI એપ ખોલો | UPI ऐप खोलें
 Waiting for payment… | પેમેન્ટની રાહ જોવાય છે… | भुगतान का इंतज़ार है…
-Keep this page open after paying. | ચૂકવ્યા પછી આ પેજ ખુલ્લું રાખો. | भुगतान के बाद यह पेज खुला रखें।
+Come back to this page after paying. | ચૂકવણી કર્યા પછી આ પેજ પર પાછા આવો. | भुगतान के बाद इस पेज पर वापस आएं।
 Pay from another phone | બીજા ફોનથી ચૂકવો | दूसरे फोन से चुकाएं
 Money deducted but order not placed? Show your payment at the counter. | પૈસા કપાયા પણ ઓર્ડર થયો નથી? કાઉન્ટર પર પેમેન્ટ બતાવો. | पैसे कट गए पर ऑर्डर नहीं हुआ? काउंटर पर भुगतान दिखाएं।
 Please enter your name. | કૃપા કરી તમારું નામ લખો. | कृपया अपना नाम लिखें।

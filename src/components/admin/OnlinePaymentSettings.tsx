@@ -50,7 +50,6 @@ export const OnlinePaymentSettings: React.FC = () => {
         enabled: form.enabled,
         upiId,
         payeeName: form.payeeName.trim().slice(0, 40) || 'Kridha',
-        googlePay: !!form.googlePay,
       });
       savePaytmMid(cleanMid);
       setMid(cleanMid);
@@ -87,16 +86,6 @@ export const OnlinePaymentSettings: React.FC = () => {
           className="w-4 h-4 accent-amber-600"
         />
         Customers pay by UPI before the order goes to the kitchen ("Pay ₹X" instead of "Place Order")
-      </label>
-
-      <label className="flex items-center gap-2 text-xs font-bold text-stone-800 cursor-pointer">
-        <input
-          type="checkbox"
-          checked={!!form.googlePay}
-          onChange={(e) => setForm({ ...form, googlePay: e.target.checked })}
-          className="w-4 h-4 accent-amber-600"
-        />
-        Show the direct Google Pay button (only if Google has approved this UPI ID, otherwise payments can fail)
       </label>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">

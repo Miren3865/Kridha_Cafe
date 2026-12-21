@@ -177,17 +177,6 @@ export function useCustomerOrderStation(options: Options) {
       });
     };
 
-    // Google Pay told the customer's phone it is done: placed when the right amount was asked for.
-    const placeReported = async (request: CustomerOrder) => {
-      if (!latest.current.isStation) await new Promise((resolve) => setTimeout(resolve, 4000));
-      const items = toOrderItems(request, latest.current.menuItems, true);
-      if (!items || !samePaise(request.amount ?? 0, totalOf(items))) {
-        note(request.id, 'The amount does not match the order. Check the payment and use Mark Paid or Not Paid.');
-        return;
-      }
-      await placePaid(request, 'customer', null);
-    };
-
     // Paid online: ask Paytm; place only when the right amount was paid for this order.
     const checkAwaiting = async (request: CustomerOrder) => {
       // Already handled (on this or another PC)? Ask the server, not the cache, and clear it here.
@@ -232,10 +221,6 @@ export function useCustomerOrderStation(options: Options) {
         }
       }
 
-      if (tooOld && request.customerPaidAt) {
-        note(request.id, 'Google Pay said it is paid. Check the payment and use Mark Paid or Not Paid.');
-        return;
-      }
       if (tooOld) {
         await claim(request.id, 'awaiting_payment', 'expired');
         drop(request.id);
@@ -255,15 +240,6 @@ export function useCustomerOrderStation(options: Options) {
           }
           if (request.status === 'awaiting_payment') {
             awaitingRef.current.set(id, request);
-            // an old one (the PC was off) is left to the staff
-            if (request.customerPaidAt && !handled.current.has(id) && ageOf(request) < PAYMENT_WINDOW_MS) {
-              handled.current.add(id);
-              placeReported(request).catch((err) => {
-                handled.current.delete(id);
-                console.error(err);
-                note(id, 'The order could not be placed. Check the payment and use Mark Paid.');
-              });
-            }
             return;
           }
           awaitingRef.current.delete(id); // moved on (paid / removed) while still in the cached result

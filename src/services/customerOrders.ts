@@ -23,8 +23,7 @@ export const PAYMENT_WINDOW_MS = 15 * 60 * 1000;
 /**
  * pending: pay at the counter, the counter places it at once.
  * awaiting_payment: paid online; placed only after the payment is confirmed
- * (automatically on the counter PC, by staff with "Mark Paid", or when Google Pay tells the
- * customer's phone it is done: see googlePay.ts).
+ * (by staff with "Mark Paid", or automatically on the counter PC when a Paytm MID is saved).
  */
 export type CustomerOrderStatus = 'pending' | 'awaiting_payment' | 'accepted' | 'rejected' | 'expired';
 
@@ -69,8 +68,6 @@ export interface CustomerOrder {
   amount?: number;
   /** Set by the counter when an online payment is accepted. */
   paidVia?: 'auto' | 'manual' | 'customer';
-  /** Set by the customer's phone when Google Pay reports the payment done (see googlePay.ts). */
-  customerPaidAt?: { toMillis: () => number } | null;
   paymentRef?: string | null;
 }
 
@@ -91,8 +88,6 @@ export interface PaymentSettings {
   enabled: boolean;
   upiId: string;
   payeeName: string;
-  /** The direct Google Pay button (googlePay.ts): only for a UPI ID that Google has approved for web payments. */
-  googlePay?: boolean;
 }
 
 export const UPI_ID_PATTERN = /^[A-Za-z0-9._-]{2,256}@[A-Za-z]{2,64}$/;

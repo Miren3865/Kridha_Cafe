@@ -3,7 +3,6 @@ import QRCode from 'qrcode';
 import { AnimatePresence, animate, motion, useMotionValue, useTransform } from 'motion/react';
 import { ArrowLeft, ChevronDown, Lock, QrCode, ShieldCheck, Smartphone } from 'lucide-react';
 import { PAYMENT_WINDOW_MS, PaymentSettings, buildUpiLink } from '../../services/customerOrders';
-import { canUseGooglePay, payWithGooglePay, reportPaid } from '../../services/googlePay';
 import { Stage3D } from './Stage3D';
 import { DISPLAY_FONT, ProgressSteps, TableChip, Wordmark, GlowBlobs } from './ui';
 
@@ -15,8 +14,6 @@ interface Props {
   /** When the order was sent; the payment window counts down from here. */
   startedAt: number;
   onBack: () => void;
-  /** Google Pay said it is paid: the counter is placing the order. */
-  reported: boolean;
 }
 
 const useCountdown = (endsAt: number) => {
@@ -32,35 +29,11 @@ const useCountdown = (endsAt: number) => {
 };
 
 /** Shown after "Pay": opens the customer's UPI app and waits for the counter to confirm the payment. */
-export const PayScreen: React.FC<Props> = ({ settings, amount, orderId, tableName, startedAt, onBack, reported }) => {
+export const PayScreen: React.FC<Props> = ({ settings, amount, orderId, tableName, startedAt, onBack }) => {
   const link = buildUpiLink(settings, amount, orderId, `Kridha ${tableName}`);
   const [qr, setQr] = useState('');
   const [showQr, setShowQr] = useState(false);
   const [opened, setOpened] = useState(false);
-  const [googlePay, setGooglePay] = useState(false);
-  const [paying, setPaying] = useState(false);
-  const [paid, setPaid] = useState(false);
-  const [failed, setFailed] = useState(false);
-  const placing = paid || reported;
-  useEffect(() => {
-    let gone = false;
-    canUseGooglePay(settings, amount, orderId).then((can) => !gone && setGooglePay(can));
-    return () => {
-      gone = true;
-    };
-  }, [settings.googlePay, settings.upiId, settings.payeeName, amount, orderId]);
-  const startGooglePay = async () => {
-    if (paying) return;
-    setPaying(true);
-    setFailed(false);
-    const result = await payWithGooglePay(settings, amount, orderId, `Kridha ${tableName}`);
-    setPaying(false);
-    if (result === 'paid') {
-      setPaid(true);
-      void reportPaid(orderId);
-    } else if (result === 'not_paid') setFailed(true);
-    else setOpened(true);
-  };
   const { left, text } = useCountdown(startedAt + PAYMENT_WINDOW_MS);
 
   // the amount counts up once when the screen opens
@@ -112,27 +85,9 @@ export const PayScreen: React.FC<Props> = ({ settings, amount, orderId, tableNam
         style={{ transformPerspective: 900 }}
         className="relative -mt-12 mx-5 bg-white rounded-[2rem] p-5 shadow-[0_24px_60px_-28px_rgba(16,32,26,0.55)] space-y-4"
       >
-        <ProgressSteps steps={['Pay', 'Confirming', 'In kitchen']} active={opened || placing ? 1 : 0} />
+        <ProgressSteps steps={['Pay', 'Confirming', 'In kitchen']} active={opened ? 1 : 0} />
 
-        {failed && (
-          <p role="alert" className="rounded-2xl bg-rose-50 p-3 text-center text-xs font-bold text-rose-700">
-            Payment was not completed. Please try again.
-          </p>
-        )}
-
-        {googlePay && !placing && (
-          <button
-            type="button"
-            onClick={startGooglePay}
-            disabled={paying}
-            className="c3d-key [--c3d-edge:var(--color-night-180)] w-full py-4 rounded-2xl bg-night-247 text-glow-883 text-sm font-extrabold tracking-wide flex items-center justify-center gap-2 disabled:opacity-60"
-          >
-            <Smartphone className="w-5 h-5" />
-            <span>Pay with Google Pay</span>
-          </button>
-        )}
-
-        {!placing && <motion.a
+        <motion.a
           href={link}
           onClick={() => setOpened(true)}
           className="c3d-key [--c3d-edge:var(--color-glow-554)] relative overflow-hidden w-full py-4 rounded-2xl bg-gradient-to-r from-glow-745 via-glow-791 to-glow-691 text-night-227 text-sm font-extrabold tracking-wide flex items-center justify-center gap-2"
@@ -144,8 +99,8 @@ export const PayScreen: React.FC<Props> = ({ settings, amount, orderId, tableNam
             transition={{ duration: 2.2, repeat: Infinity, repeatDelay: 1, ease: 'easeInOut' }}
           />
           <Smartphone className="relative w-5 h-5" />
-          <span className="relative">{opened ? 'Open UPI app again' : googlePay ? 'Pay with another UPI app' : 'Pay with UPI app'}</span>
-        </motion.a>}
+          <span className="relative">{opened ? 'Open UPI app again' : 'Open UPI app'}</span>
+        </motion.a>
         <div className="flex justify-center gap-2 flex-wrap">
           {['GPay', 'PhonePe', 'Paytm', 'BHIM'].map((app) => (
             <span key={app} className="px-2.5 py-1 rounded-full bg-paper-971 text-[10px] font-extrabold text-night-576">
@@ -155,7 +110,7 @@ export const PayScreen: React.FC<Props> = ({ settings, amount, orderId, tableNam
         </div>
 
         {/* never a dead end: staff place the order with Mark Paid */}
-        {(opened || failed) && !placing && (
+        {opened && (
           <p className="rounded-2xl bg-amber-50 p-3 text-center text-xs font-bold text-amber-900">
             Payment failed in the app? Show this screen at the counter and pay there. Your order is waiting.
           </p>
@@ -172,8 +127,8 @@ export const PayScreen: React.FC<Props> = ({ settings, amount, orderId, tableNam
             <Lock className="absolute inset-0 m-auto w-3.5 h-3.5 text-glow-654" />
           </div>
           <div className="flex-1 text-left">
-            <p className="text-sm font-extrabold">{placing ? 'Placing your order…' : 'Waiting for payment…'}</p>
-            <p className="text-[11px] text-night-661">{placing ? 'Please wait a moment.' : 'Keep this page open after paying.'}</p>
+            <p className="text-sm font-extrabold">Waiting for payment…</p>
+            <p className="text-[11px] text-night-661">Come back to this page after paying.</p>
           </div>
           {left > 0 && (
             <span className="px-2.5 py-1 rounded-lg bg-white text-xs font-black tabular-nums text-glow-654">{text}</span>
