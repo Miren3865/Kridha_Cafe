@@ -78,7 +78,11 @@ service cloud.firestore {
     // as "browsing" on the seat map. Only with that table's secret QR code; only staff read or clear it.
     match /tablePresence/{presenceId} {
       allow create, update: if presenceId.matches('[A-Za-z0-9]{20}')
-        && request.resource.data.keys().hasOnly(['tableId', 'code', 'at'])
+        && request.resource.data.keys().hasOnly(['tableId', 'code', 'at', 'name', 'phone'])
+        // who is ordering, shown to the staff on the seat map (optional, so older menu pages keep working)
+        && (!('phone' in request.resource.data) || request.resource.data.phone.matches('[6-9][0-9]{9}'))
+        && (!('name' in request.resource.data)
+            || (request.resource.data.name is string && request.resource.data.name.size() <= 60))
         && request.resource.data.at == request.time
         && request.resource.data.code is string
         && request.resource.data.code.matches('[A-Za-z0-9]{10}')

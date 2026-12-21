@@ -749,4 +749,11 @@ Other festivals of India | ભારતના બીજા તહેવારો
 Special days | ખાસ દિવસો | खास दिन
 Search festivals | તહેવાર શોધો | त्योहार खोजें
 No festival matches | કોઈ તહેવાર મળ્યો નથી | कोई त्योहार नहीं मिला
+Who is ordering here | અહીં કોણ ઓર્ડર કરે છે | यहां कौन ऑर्डर कर रहा है
+Menu is open on the phone | ફોનમાં મેનુ ખુલ્લું છે | फ़ोन में मेनू खुला है
+Name not known | નામ ખબર નથી | नाम पता नहीं
+This phone has an older menu page open. The name shows after the page is opened again. | આ ફોનમાં જૂનું મેનુ પેજ ખુલ્લું છે. પેજ ફરી ખોલ્યા પછી નામ દેખાશે. | इस फ़ोन में पुराना मेनू पेज खुला है। पेज दोबारा खोलने पर नाम दिखेगा।
+The customer has just left the menu. | ગ્રાહક હમણાં જ મેનુમાંથી નીકળી ગયા. | ग्राहक अभी मेनू से निकल गए।
+Open table | ટેબલ ખોલો | टेबल खोलें
+Close | બંધ કરો | बंद करें
 `;

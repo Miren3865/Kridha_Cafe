@@ -1,7 +1,8 @@
 import React, { Suspense, lazy, useMemo, useState } from 'react';
 import { Box, QrCode, Square } from 'lucide-react';
 import { useCafe } from '../../context/CafeContext';
-import { useBrowsingTables } from '../../services/tablePresence';
+import { Browsing, useBrowsingTables } from '../../services/tablePresence';
+import { QrCustomerPopup } from './QrCustomerPopup';
 
 const SeatMap3D = lazy(() => import('./SeatMap3D'));
 const VIEW_KEY = 'kridha_seatmap_view';
@@ -30,10 +31,10 @@ export const QR_LABEL: Record<QrMark, string> = { browsing: 'QR order', paying: 
 export const QR_LIVE = (m?: QrMark) => !!m;
 
 /** QR marks by table number, live. */
-export const useQrTables = (tables: Table[]): Map<string, QrMark> => {
+export const useQrTables = (tables: Table[]): { marks: Map<string, QrMark>; people: Browsing[] } => {
   const { awaitingPayments } = useCafe();
-  const browsing = useBrowsingTables();
-  return useMemo(() => {
+  const { tableIds: browsing, people } = useBrowsingTables();
+  const marks = useMemo(() => {
     const byId = new Map(tables.map((t) => [t.id, t.number]));
     const marks = new Map<string, QrMark>();
     for (const tableId of browsing) {
@@ -46,6 +47,7 @@ export const useQrTables = (tables: Table[]): Map<string, QrMark> => {
     }
     return marks;
   }, [awaitingPayments, tables, browsing]);
+  return { marks, people };
 };
 
 interface SeatMapProps {
@@ -113,8 +115,11 @@ export const SeatMap: React.FC<SeatMapProps> = (props) => {
     setView(v);
     localStorage.setItem(VIEW_KEY, v);
   };
-  const qr = useQrTables(props.tables);
-  const flat = <FlatMap {...props} qr={qr} />;
+  const { marks: qr, people } = useQrTables(props.tables);
+  // a table marked "QR order" first shows who is ordering there
+  const [asked, setAsked] = useState<Table | null>(null);
+  const onTableClick = (table: Table) => (qr.has(table.number) ? setAsked(table) : props.onTableClick?.(table));
+  const flat = <FlatMap {...props} onTableClick={onTableClick} qr={qr} />;
 
   return (
     <div className="w-full">
@@ -132,13 +137,27 @@ export const SeatMap: React.FC<SeatMapProps> = (props) => {
       {view === '3d' ? (
         <Fallback fallback={flat}>
           <Suspense fallback={<div className="flex items-center justify-center rounded-2xl bg-stone-100 text-sm font-semibold text-stone-400" style={{ height: 'min(72vh, max(380px, 54vw))' }}>Loading 3D floor…</div>}>
-            <SeatMap3D tables={props.tables} qr={qr} onTableClick={props.onTableClick} interactive={props.interactive ?? true} />
+            <SeatMap3D tables={props.tables} qr={qr} onTableClick={onTableClick} interactive={props.interactive ?? true} />
           </Suspense>
         </Fallback>
       ) : (
         flat
       )}
       {showLegend && <Legend />}
+      {asked && (
+        <QrCustomerPopup
+          table={asked}
+          people={people.filter((p) => p.tableId === asked.id)}
+          onClose={() => setAsked(null)}
+          onOpenTable={
+            props.onTableClick &&
+            (() => {
+              setAsked(null);
+              props.onTableClick?.(props.tables.find((t) => t.id === asked.id) ?? asked);
+            })
+          }
+        />
+      )}
     </div>
   );
 };

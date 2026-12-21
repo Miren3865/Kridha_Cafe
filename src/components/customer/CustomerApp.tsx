@@ -319,7 +319,7 @@ const CustomerScreens: React.FC<{
   // From the moment the customer is on the menu (name and number given) until an order is sent,
   // the café's seat map shows this table as "QR order". Paying by UPI keeps it there until paid.
   const onMenu = !!table && !!session && !requestId;
-  useEffect(() => (onMenu && table ? startPresence(table.id, code) : undefined), [onMenu, table, code]);
+  useEffect(() => (onMenu && table && session ? startPresence(table.id, code, { name: session.name, phone: session.phone }) : undefined), [onMenu, table, code, session?.name, session?.phone]);
 
   // Online payment is on when the admin has turned it on with a valid UPI ID.
   useEffect(

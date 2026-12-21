@@ -88,7 +88,7 @@ export const WaiterActiveOrders: React.FC<WaiterActiveOrdersProps> = ({ hideHead
   };
 
   const handleCopyUpi = () => {
-    navigator.clipboard?.writeText('brewandbite@okhdfcbank');
+    navigator.clipboard?.writeText('vyapar.178777295867@hdfcbank');
     setCopiedUpi(true);
     setTimeout(() => setCopiedUpi(false), 2000);
   };
@@ -491,7 +491,7 @@ export const WaiterActiveOrders: React.FC<WaiterActiveOrdersProps> = ({ hideHead
                     <div className="bg-amber-50/60 border border-amber-200 rounded-2xl p-4 flex flex-col items-center text-center space-y-2.5">
                       <div className="w-32 h-32 bg-white rounded-xl border border-amber-200 p-2 shadow-xs flex items-center justify-center relative">
                         <img
-                          src={`https://api.qrserver.com/v1/create-qr-code/?size=130x130&data=upi://pay?pa=brewandbite@okhdfcbank%26pn=Brew%20and%20Bite%26am=${selectedOrderForPayment.total}%26cu=INR`}
+                          src={`https://api.qrserver.com/v1/create-qr-code/?size=130x130&data=upi://pay?pa=vyapar.178777295867@hdfcbank%26pn=Brew%20and%20Bite%26am=${selectedOrderForPayment.total}%26cu=INR`}
                           alt="UPI QR Code"
                           className="w-full h-full object-contain"
                           loading="lazy"
@@ -502,7 +502,7 @@ export const WaiterActiveOrders: React.FC<WaiterActiveOrdersProps> = ({ hideHead
                           Scan with Google Pay, PhonePe, or Paytm
                         </p>
                         <div className="flex items-center justify-center space-x-1 mt-1 text-xs text-stone-600">
-                          <span className="font-mono font-semibold">brewandbite@okhdfcbank</span>
+                          <span className="font-mono font-semibold">vyapar.178777295867@hdfcbank</span>
                           <button
                             onClick={handleCopyUpi}
                             className="p-1 text-amber-700 hover:text-amber-900 rounded"
