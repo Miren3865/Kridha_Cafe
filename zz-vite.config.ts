@@ -1,2 +1,0 @@
-import tailwindcss from '@tailwindcss/vite';import react from '@vitejs/plugin-react';import path from 'path';
-export default {plugins:[react(),tailwindcss(),{name:'f',enforce:'pre',resolveId(id:string){if(id.endsWith('context/CafeContext'))return path.resolve('zz-ctx.tsx');if(id.endsWith('services/tablePresence'))return path.resolve('zz-pres.ts')}}],cacheDir:'node_modules/.vite-zz',server:{port:3111,hmr:false}};

@@ -82,7 +82,7 @@ service cloud.firestore {
         // who is ordering, shown to the staff on the seat map (optional, so older menu pages keep working)
         && (!('phone' in request.resource.data) || request.resource.data.phone.matches('[6-9][0-9]{9}'))
         && (!('name' in request.resource.data)
-            || (request.resource.data.name is string && request.resource.data.name.size() <= 60))
+            || (request.resource.data.name is string && request.resource.data.name.size() <= 40))
         && request.resource.data.at == request.time
         && request.resource.data.code is string
         && request.resource.data.code.matches('[A-Za-z0-9]{10}')
