@@ -97,19 +97,37 @@ export const formatAmount = (amount: number) => amount.toFixed(2);
 /** Paytm UPI IDs: name@paytm, name@ptys, name@pthdfc … */
 const PAYTM_ID = /@(paytm|pt[a-z]+)$/i;
 
+/** The café's HDFC SmartHub Vyapar UPI ID. */
+export const CAFE_UPI_ID = 'vyapar.178777295867@hdfcbank';
+
 /**
- * A UPI payment link with the amount filled in: the same fields as the QR on the printed bill. Only a
+ * What the bank's own printed QR says for a UPI ID, word for word. A shop's UPI ID needs its shop
+ * code (`mc`) and reference (`tr`) too: with only the ID the name loads but the payment is refused.
+ */
+const BANK_QR: Record<string, [string, string][]> = {
+  [CAFE_UPI_ID]: [
+    ['pa', 'Vyapar.178777295867@hdfcbank'],
+    ['pn', 'Default'],
+    ['mc', '8999'],
+    ['tr', 'STQU178777295867'],
+    ['cu', 'INR'],
+  ],
+};
+
+/**
+ * A UPI payment link with the amount filled in. For the café's own UPI ID it is the bank's QR plus the
+ * amount and nothing else, as that QR is known to work. For any other ID it is built here; only a
  * Paytm UPI ID also gets our order id (`tr`), as Paytm for Business finds the payment by it.
  */
 export const buildUpiLink = (settings: PaymentSettings, amount: number, orderId: string, note: string) =>
   'upi://pay?' +
-  [
+  (BANK_QR[settings.upiId.trim().toLowerCase()]?.concat([['am', formatAmount(amount)]]) ?? [
     ['pa', settings.upiId],
     ['pn', settings.payeeName || 'Kridha'],
     ['am', formatAmount(amount)],
     ['cu', 'INR'],
     ...(PAYTM_ID.test(settings.upiId) ? [['tr', orderId]] : []),
     ['tn', note],
-  ]
+  ])
     .map(([k, v]) => `${k}=${encodeURIComponent(v).replace('%40', '@')}`) // some UPI apps do not read an encoded @
     .join('&');

@@ -26,6 +26,7 @@ import { useModalClose } from '../../hooks/useModalClose';
 import { WaiterHeader } from './WaiterHeader';
 import { downloadKotPdf, KotData, BillData } from '../../utils/kotGenerator';
 import { sendKotToPrinter, sendBillToPrinter } from '../../utils/printerService';
+import { CAFE_UPI_ID, buildUpiLink } from '../../services/customerOrders';
 
 interface WaiterActiveOrdersProps {
   onSelectTableForOrder?: (tableId: string) => void;
@@ -88,7 +89,7 @@ export const WaiterActiveOrders: React.FC<WaiterActiveOrdersProps> = ({ hideHead
   };
 
   const handleCopyUpi = () => {
-    navigator.clipboard?.writeText('vyapar.178777295867@hdfcbank');
+    navigator.clipboard?.writeText(CAFE_UPI_ID);
     setCopiedUpi(true);
     setTimeout(() => setCopiedUpi(false), 2000);
   };
@@ -491,7 +492,7 @@ export const WaiterActiveOrders: React.FC<WaiterActiveOrdersProps> = ({ hideHead
                     <div className="bg-amber-50/60 border border-amber-200 rounded-2xl p-4 flex flex-col items-center text-center space-y-2.5">
                       <div className="w-32 h-32 bg-white rounded-xl border border-amber-200 p-2 shadow-xs flex items-center justify-center relative">
                         <img
-                          src={`https://api.qrserver.com/v1/create-qr-code/?size=130x130&data=upi://pay?pa=vyapar.178777295867@hdfcbank%26pn=Brew%20and%20Bite%26am=${selectedOrderForPayment.total}%26cu=INR`}
+                          src={`https://api.qrserver.com/v1/create-qr-code/?size=130x130&data=${encodeURIComponent(buildUpiLink({ enabled: true, upiId: CAFE_UPI_ID, payeeName: 'Kridha' }, selectedOrderForPayment.total, selectedOrderForPayment.id, 'Kridha'))}`}
                           alt="UPI QR Code"
                           className="w-full h-full object-contain"
                           loading="lazy"
@@ -502,7 +503,7 @@ export const WaiterActiveOrders: React.FC<WaiterActiveOrdersProps> = ({ hideHead
                           Scan with Google Pay, PhonePe, or Paytm
                         </p>
                         <div className="flex items-center justify-center space-x-1 mt-1 text-xs text-stone-600">
-                          <span className="font-mono font-semibold">vyapar.178777295867@hdfcbank</span>
+                          <span className="font-mono font-semibold">{CAFE_UPI_ID}</span>
                           <button
                             onClick={handleCopyUpi}
                             className="p-1 text-amber-700 hover:text-amber-900 rounded"

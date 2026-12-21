@@ -27,6 +27,7 @@ import {
 import { useModalClose } from '../../hooks/useModalClose';
 import { WaiterHeader } from './WaiterHeader';
 import { SeatMap } from '../common/SeatMap';
+import { CAFE_UPI_ID, buildUpiLink } from '../../services/customerOrders';
 
 interface WaiterHomeProps {
   onSelectTable: (table: Table) => void;
@@ -159,7 +160,7 @@ export const WaiterHome: React.FC<WaiterHomeProps> = ({
   };
 
   const handleCopyUpi = () => {
-    navigator.clipboard?.writeText('vyapar.178777295867@hdfcbank');
+    navigator.clipboard?.writeText(CAFE_UPI_ID);
     setCopiedUpi(true);
     setTimeout(() => setCopiedUpi(false), 2000);
   };
@@ -675,14 +676,14 @@ export const WaiterHome: React.FC<WaiterHomeProps> = ({
                     <div className="bg-amber-50/60 border border-amber-200 rounded-2xl p-4 flex flex-col items-center text-center space-y-2">
                       <div className="w-28 h-28 bg-white rounded-xl border border-amber-200 p-2 shadow-xs">
                         <img
-                          src={`https://api.qrserver.com/v1/create-qr-code/?size=110x110&data=upi://pay?pa=vyapar.178777295867@hdfcbank%26pn=Brew%20and%20Bite%26am=${paymentModalOrder.total}%26cu=INR`}
+                          src={`https://api.qrserver.com/v1/create-qr-code/?size=110x110&data=${encodeURIComponent(buildUpiLink({ enabled: true, upiId: CAFE_UPI_ID, payeeName: 'Kridha' }, paymentModalOrder.total, paymentModalOrder.id, 'Kridha'))}`}
                           alt="UPI QR"
                           className="w-full h-full object-contain"
                           loading="lazy"
                         />
                       </div>
                       <span className="font-mono text-xs font-semibold text-stone-700">
-                        vyapar.178777295867@hdfcbank
+                        {CAFE_UPI_ID}
                       </span>
                     </div>
                   )}

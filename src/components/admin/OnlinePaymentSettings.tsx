@@ -4,6 +4,7 @@ import { Smartphone } from 'lucide-react';
 import { db } from '../../firebase';
 import { useCafe } from '../../context/CafeContext';
 import {
+  CAFE_UPI_ID,
   PAYMENT_SETTINGS_ID,
   PUBLIC_SETTINGS,
   PaymentSettings,
@@ -11,7 +12,7 @@ import {
 } from '../../services/customerOrders';
 import { MID_PATTERN, loadPaytmMid, savePaytmMid } from '../../services/paymentCheck';
 
-const DEFAULTS: PaymentSettings = { enabled: false, upiId: 'vyapar.178777295867@hdfcbank', payeeName: 'Kridha' };
+const DEFAULTS: PaymentSettings = { enabled: false, upiId: CAFE_UPI_ID, payeeName: 'Kridha' };
 
 const inputClass =
   'w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl font-bold text-stone-800 focus:outline-hidden focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 transition-all';
