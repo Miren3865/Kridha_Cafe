@@ -117,15 +117,15 @@ export const ProgressSteps: React.FC<{ steps: string[]; active: number }> = ({ s
               )}
               <div
                 className={`relative w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-black transition-colors ${
-                  done ? 'bg-emerald-600 text-white' : current ? 'bg-glow-745 text-night-227' : 'bg-paper-926 text-night-711'
+                  done ? 'bg-emerald-600 text-white' : current ? 'bg-glow-745 text-night-227' : 'bg-paper-926 text-night-511'
                 }`}
               >
                 {done ? '✓' : i + 1}
               </div>
             </div>
             <span
-              className={`text-[10px] font-bold text-center leading-tight ${
-                done || current ? 'text-night-227' : 'text-night-711'
+              className={`text-[11px] font-bold text-center leading-tight ${
+                done || current ? 'text-night-227' : 'text-night-511'
               }`}
             >
               {label}

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { addDoc, collection, doc, getDoc, onSnapshot, serverTimestamp } from 'firebase/firestore';
 import { AnimatePresence, motion } from 'motion/react';
 import { ClipboardList, Layers, House, LayoutGrid, QrCode, Rows3, Search, X, XCircle } from 'lucide-react';
@@ -238,7 +239,7 @@ const CustomerScreens: React.FC<{
   }, [table, session, askName]);
   /** A visit starts on the café's home page; the menu opens from there. */
   const [atHome, setAtHome] = useState(true);
-  /** The phone's Back button goes from the menu, My orders and the cart to the home page, not out of the website. */
+  /** The phone's Back button closes the cart, and goes from the menu and My orders to the home page, not out of the website. */
   const catchBack = () => {
     if (!window.history.state?.kridhaMenu) window.history.pushState({ kridhaMenu: true }, '');
   };
@@ -255,6 +256,7 @@ const CustomerScreens: React.FC<{
     if (atHome && window.history.state?.kridhaMenu) window.history.back();
     setShowOrders(false);
   };
+  /** What Back does before it goes to the home page; true when that was all. */
   const backFromOrder = useRef(() => false);
   useEffect(() => {
     const back = () => {
@@ -273,6 +275,7 @@ const CustomerScreens: React.FC<{
   const [loadError, setLoadError] = useState(false);
   const [category, setCategory] = useState('');
   const [search, setSearch] = useState('');
+  const searchBox = useRef<HTMLInputElement>(null);
   /** true: the "All" tab, every category as a photo tile. */
   const [browseAll, setBrowseAll] = useState(false);
   /** Items as a list (photo beside) or as boxes (two to a row); kept for the next visit. */
@@ -295,6 +298,14 @@ const CustomerScreens: React.FC<{
   /** The customer's note for an item in the cart, by item id. */
   const [itemNotes, setItemNotes] = useState(() => loadCart(code).notes);
   const [showCart, setShowCart] = useState(false);
+  const openCart = () => {
+    catchBack();
+    setShowCart(true);
+  };
+  const closeCart = () => {
+    if (atHome && window.history.state?.kridhaMenu) window.history.back();
+    setShowCart(false);
+  };
   /** Dine-in or Takeaway: asked again for every order. */
   const [service, setService] = useState(() => loadCart(code).service);
   useEffect(() => saveCart(code, { cart, notes: itemNotes, service }), [code, cart, itemNotes, service]);
@@ -567,6 +578,11 @@ const CustomerScreens: React.FC<{
 
   // the phone's Back button: a finished order screen gives way to the home page; one being sent or paid stays
   backFromOrder.current = () => {
+    if (showCart) {
+      setShowCart(false);
+      if (!atHome) catchBack(); // the next Back leaves the menu
+      return true;
+    }
     if (!requestId || showOrders) return false;
     if (!request || request.status === 'pending' || request.status === 'awaiting_payment') {
       catchBack();
@@ -625,7 +641,7 @@ const CustomerScreens: React.FC<{
         <h1 className="text-3xl font-semibold" style={DISPLAY_FONT}>
           Table not found
         </h1>
-        <p className="text-sm text-night-576">Please scan the QR code on your table again.</p>
+        <p className="text-sm text-night-511">Please scan the QR code on your table again.</p>
         <ActionButton type="button" onClick={onScan} className="mt-3">
           <QrCode className="w-5 h-5" />
           <span>Scan QR code</span>
@@ -689,7 +705,7 @@ const CustomerScreens: React.FC<{
   const cartParts = (
     <>
       <AnimatePresence>
-        {count > 0 && !showCart && <CartBar count={count} total={total} onOpen={() => setShowCart(true)} />}
+        {count > 0 && !showCart && <CartBar count={count} total={total} onOpen={openCart} />}
       </AnimatePresence>
 
       <AnimatePresence>
@@ -707,7 +723,7 @@ const CustomerScreens: React.FC<{
             sending={sending}
             sendError={sendError}
             onChange={change}
-            onClose={() => setShowCart(false)}
+            onClose={closeCart}
             onSubmit={placeOrder}
           />
         )}
@@ -758,6 +774,14 @@ const CustomerScreens: React.FC<{
             leaveHome();
             openAll();
           }}
+          onSearch={() => {
+            // drawn at once: a phone opens its keyboard only while the tap is still going on
+            flushSync(() => {
+              leaveHome();
+              openAll();
+            });
+            searchBox.current?.focus();
+          }}
           onOrders={openOrders}
         />
         {cartParts}
@@ -791,7 +815,7 @@ const CustomerScreens: React.FC<{
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
             <TableChip name={table.name} />
-            <LanguageSwitch shortOnPhone className="h-8!" />
+            <LanguageSwitch shortOnPhone className="h-10! min-w-10 justify-center" />
           </div>
         </div>
 
@@ -835,13 +859,15 @@ const CustomerScreens: React.FC<{
           <label className="cafe-step flex flex-1 min-w-0 items-center gap-3 rounded-lg px-4">
             <Search className="w-5 h-5 shrink-0 text-glow-881" />
             <input
+              ref={searchBox}
+              enterKeyHint="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search shakes, coffee, snacks…"
               className="flex-1 min-w-0 bg-transparent py-3 text-base outline-none placeholder:text-night-706"
             />
             {search && (
-              <button type="button" aria-label="Clear search" onClick={() => setSearch('')} className="-mr-1 shrink-0 p-1 text-night-855">
+              <button type="button" aria-label="Clear search" onClick={() => setSearch('')} className="-mr-3 flex h-10 w-10 shrink-0 items-center justify-center text-night-855">
                 <X className="w-5 h-5" />
               </button>
             )}
@@ -912,7 +938,7 @@ const CustomerScreens: React.FC<{
                 aria-label={label}
                 aria-pressed={layout === value}
                 onClick={() => chooseLayout(value)}
-                className={`w-10 h-9 rounded-lg flex items-center justify-center transition-colors ${
+                className={`w-10 h-10 rounded-lg flex items-center justify-center transition-colors ${
                   layout === value ? 'bg-white/15 text-glow-881' : 'text-night-706'
                 }`}
               >
@@ -946,6 +972,11 @@ const CustomerScreens: React.FC<{
           <div className="text-center py-16">
             <Search className="mx-auto mb-3 w-10 h-10 text-night-706" />
             <p className="text-base font-bold text-night-855">No items found.</p>
+            {query && (
+              <button type="button" onClick={() => setSearch('')} className="mt-4 rounded-lg bg-white/10 px-5 py-3 text-sm font-bold text-glow-924">
+                Clear search
+              </button>
+            )}
           </div>
         ) : (
           <div key={`${query || activeCategory}-${layout}`} className={layout === 'grid' ? 'grid grid-cols-2 gap-3' : 'space-y-3'}>

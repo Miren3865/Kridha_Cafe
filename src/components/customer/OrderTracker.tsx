@@ -88,7 +88,7 @@ export const OrderTracker: React.FC<{ stage: BoardStage; className?: string }> =
                 )}
                 <span
                   className={`relative flex h-8 w-8 items-center justify-center rounded-full [&>svg]:h-4 [&>svg]:w-4 ${
-                    current ? 'ring-[3px] ring-[#14231c]' : done ? '' : 'bg-white text-night-661'
+                    current ? 'ring-[3px] ring-[#14231c]' : done ? '' : 'bg-white text-night-511'
                   }`}
                   style={current || done ? { background: done ? '#14231c' : s.color, color: done ? s.color : '#14231c' } : undefined}
                 >

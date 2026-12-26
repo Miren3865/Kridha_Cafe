@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
-import { ArrowRight, ClipboardList, QrCode, UserPen } from 'lucide-react';
+import { ArrowRight, BookOpen, ClipboardList, QrCode, Search, UserPen } from 'lucide-react';
 import { MenuItem } from '../../types';
 import { LanguageSwitch } from '../common/LanguageSwitch';
 import { Stepper } from './MenuParts';
@@ -36,6 +36,8 @@ interface Props {
   onChange: (id: string, delta: number) => void;
   onCategory: (category: string) => void;
   onMenu: () => void;
+  /** Opens the menu with the search box ready to type in. */
+  onSearch: () => void;
   onOrders: () => void;
   /** In the installed app, which does not ask for the name and number at every visit. */
   onScan?: () => void;
@@ -47,7 +49,7 @@ interface Props {
  * on a lit shelf. The full menu opens from here.
  */
 export const CafeHome: React.FC<Props> = ({
-  tableName, name, loved, fromSales, categories, ready, loadError, cart, orders, live, onChange, onCategory, onMenu, onOrders, onScan, onChangeNumber,
+  tableName, name, loved, fromSales, categories, ready, loadError, cart, orders, live, onChange, onCategory, onMenu, onSearch, onOrders, onScan, onChangeNumber,
 }) => {
   const [picked, setPicked] = useState('');
   const at = Math.max(0, loved.findIndex((i) => i.id === picked));
@@ -75,7 +77,7 @@ export const CafeHome: React.FC<Props> = ({
           <span className="rounded-full bg-night-227/80">
             <TableChip name={tableName} />
           </span>
-          <LanguageSwitch shortOnPhone className="bg-night-227/80!" />
+          <LanguageSwitch shortOnPhone className="h-10! min-w-10 justify-center bg-night-227/80!" />
         </div>
       </header>
 
@@ -109,6 +111,20 @@ export const CafeHome: React.FC<Props> = ({
       {live && <div className="mt-2 flex flex-col px-1">{live}</div>}
 
       {loadError && <p className="px-5 py-12 text-center text-sm text-[#ffb4a2]">Menu could not be loaded. Please order at the counter.</p>}
+
+      {/* someone who knows what they want does not have to scroll past everything */}
+      {ready && !loadError && (
+        <div className="mt-5 flex items-stretch gap-3 px-5">
+          <button onClick={onSearch} className="cafe-step flex flex-1 min-w-0 items-center gap-3 rounded-lg px-4 py-3 text-left">
+            <Search className="w-5 h-5 shrink-0 text-glow-881" />
+            <span className="truncate text-base text-night-706">Search shakes, coffee, snacks…</span>
+          </button>
+          <button onClick={onMenu} className="flex shrink-0 items-center gap-2 rounded-lg bg-white/10 px-4 text-sm font-bold text-glow-924">
+            <BookOpen className="w-5 h-5" />
+            <span>Menu</span>
+          </button>
+        </div>
+      )}
 
       {/* the counter */}
       {star && (

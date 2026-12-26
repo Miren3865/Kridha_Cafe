@@ -101,7 +101,7 @@ export const OrderPlacedScreen: React.FC<{
       <h1 className="text-3xl font-semibold" style={DISPLAY_FONT}>
         {paid ? 'Payment received!' : 'Order placed!'}
       </h1>
-      <p className="text-sm text-night-576 mt-1">
+      <p className="text-sm text-night-511 mt-1">
         {tableName}{!paid && <> · <span>Please pay at the counter.</span></>}
       </p>
     </motion.div>
@@ -121,7 +121,7 @@ export const OrderPlacedScreen: React.FC<{
         {/* ticket notches */}
         <span className="absolute left-0 top-[58%] -translate-x-1/2 w-6 h-6 rounded-full bg-paper-971" />
         <span className="absolute right-0 top-[58%] translate-x-1/2 w-6 h-6 rounded-full bg-paper-971" />
-        <div className="border-t-2 border-dashed border-paper-926 py-2.5 text-xs font-bold text-night-661">
+        <div className="border-t-2 border-dashed border-paper-926 py-2.5 text-xs font-bold text-night-511">
           {orderNumber ? `Bill #${orderNumber} · ` : ''}Keep this token handy
         </div>
       </div>
@@ -158,7 +158,7 @@ export const OrderFailedScreen: React.FC<{ paidOnline: boolean; onMore: () => vo
       <h1 className="text-3xl font-semibold" style={DISPLAY_FONT}>
         Order not placed
       </h1>
-      <p className="text-sm text-night-576 mt-2 max-w-xs mx-auto">
+      <p className="text-sm text-night-511 mt-2 max-w-xs mx-auto">
         {paidOnline
           ? 'We did not receive the payment in time. If money was deducted, please show the payment at the counter.'
           : 'Please try again or order at the counter.'}
@@ -187,7 +187,7 @@ export const SendingScreen: React.FC<{ slow: boolean; onMore: () => void; onOrde
       <h1 className="text-3xl font-semibold" style={DISPLAY_FONT}>
         Sending to counter…
       </h1>
-      <p className="text-sm text-night-576 mt-2 max-w-xs mx-auto">
+      <p className="text-sm text-night-511 mt-2 max-w-xs mx-auto">
         {slow
           ? 'This is taking longer than usual. Please tell our staff at the counter.'
           : 'Keep this page open. If it takes more than a minute, please tell our staff.'}

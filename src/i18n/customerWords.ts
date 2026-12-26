@@ -180,6 +180,7 @@ Good to start with | અહીંથી શરૂ કરો | यहाँ स�
 Everything we make | અમારે ત્યાં બધું જ | हमारे यहाँ सब कुछ
 Our menu | અમારું મેનુ | हमारा मेन्यू
 See full menu | આખું મેનુ જુઓ | पूरा मेन्यू देखें
+Menu | મેનુ | मेन्यू
 Good food, happier mood | સારું ખાણું, ખુશ મન | अच्छा खाना, खुश मन
 Kridha Cafe, Katargam, Surat | Kridha Cafe, કતારગામ, સુરત | Kridha Cafe, कतारगाम, सूरत
 Home | હોમ | होम

@@ -33,7 +33,7 @@ export const DownloadBillButton: React.FC<BillPdfInput & { className?: string }>
         disabled={busy}
         className="w-full flex items-center justify-center gap-2 py-3 rounded-2xl bg-paper-971 ring-1 ring-paper-884 text-sm font-extrabold text-night-227 disabled:opacity-60"
       >
-        {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4 text-glow-654" />}
+        {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4 text-glow-532" />}
         {busy ? 'Making your bill…' : 'Download bill (PDF)'}
       </motion.button>
       {error && <p className="text-[11px] font-bold text-rose-600 text-center mt-1">{error}</p>}

@@ -128,7 +128,7 @@
 }
 /* The name plates on the café's front; the open one is lit. */
 .cafe-plate {
-  padding: 0.6rem 0.9rem;
+  padding: 0.75rem 0.9rem;
   border-radius: 8px;
   background: var(--color-night-329);
   color: var(--color-paper-939);

@@ -103,7 +103,7 @@ export const PayScreen: React.FC<Props> = ({ settings, amount, orderId, tableNam
         </motion.a>
         <div className="flex justify-center gap-2 flex-wrap">
           {['GPay', 'PhonePe', 'Paytm', 'BHIM'].map((app) => (
-            <span key={app} className="px-2.5 py-1 rounded-full bg-paper-971 text-[10px] font-extrabold text-night-576">
+            <span key={app} className="px-2.5 py-1 rounded-full bg-paper-971 text-[11px] font-extrabold text-night-511">
               {app}
             </span>
           ))}
@@ -124,14 +124,14 @@ export const PayScreen: React.FC<Props> = ({ settings, amount, orderId, tableNam
               animate={{ rotate: 360 }}
               transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
             />
-            <Lock className="absolute inset-0 m-auto w-3.5 h-3.5 text-glow-654" />
+            <Lock className="absolute inset-0 m-auto w-3.5 h-3.5 text-glow-532" />
           </div>
           <div className="flex-1 text-left">
             <p className="text-sm font-extrabold">Waiting for payment…</p>
-            <p className="text-[11px] text-night-661">Come back to this page after paying.</p>
+            <p className="text-[11px] text-night-511">Come back to this page after paying.</p>
           </div>
           {left > 0 && (
-            <span className="px-2.5 py-1 rounded-lg bg-white text-xs font-black tabular-nums text-glow-654">{text}</span>
+            <span className="px-2.5 py-1 rounded-lg bg-white text-xs font-black tabular-nums text-glow-532">{text}</span>
           )}
         </div>
 
@@ -140,7 +140,7 @@ export const PayScreen: React.FC<Props> = ({ settings, amount, orderId, tableNam
           <div className="rounded-2xl ring-1 ring-paper-926 overflow-hidden">
             <button
               onClick={() => setShowQr((v) => !v)}
-              className="w-full flex items-center justify-between px-4 py-3 text-xs font-extrabold text-night-576"
+              className="w-full flex items-center justify-between px-4 py-3 text-xs font-extrabold text-night-511"
             >
               <span className="flex items-center gap-2">
                 <QrCode className="w-4 h-4" /> Pay from another phone
@@ -165,7 +165,7 @@ export const PayScreen: React.FC<Props> = ({ settings, amount, orderId, tableNam
         )}
       </motion.div>
 
-      <p className="text-center text-[11px] text-night-661 px-10 mt-5 mb-8">
+      <p className="text-center text-[11px] text-night-511 px-10 mt-5 mb-8">
         Money deducted but order not placed? Show your payment at the counter.
       </p>
     </div>

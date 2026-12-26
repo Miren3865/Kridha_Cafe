@@ -93,9 +93,9 @@ const OrderCard: React.FC<{ order: PastOrder; index: number }> = ({ order, index
           <div>
             <div className="text-base font-extrabold">
               {order.tableName}
-              {live?.tokenNumber != null && <span className="text-glow-654"> · Token {live.tokenNumber}</span>}
+              {live?.tokenNumber != null && <span className="text-glow-532"> · Token {live.tokenNumber}</span>}
             </div>
-            <div className="text-[11px] font-semibold text-night-661">
+            <div className="text-[11px] font-semibold text-night-511">
               {new Date(order.placedAt).toLocaleString([], {
                 day: '2-digit',
                 month: 'short',
@@ -122,7 +122,7 @@ const OrderCard: React.FC<{ order: PastOrder; index: number }> = ({ order, index
           {order.items.map((i) => (
             <div key={i.name} className="flex justify-between gap-3 text-sm">
               <span className="font-semibold break-words">
-                <span className="text-glow-654 font-black">{i.quantity}×</span> {i.name}
+                <span className="text-glow-532 font-black">{i.quantity}×</span> {i.name}
                 {i.note && <span translate="no" className="block text-xs font-semibold text-glow-532">{i.note}</span>}
               </span>
               {current && <span className="font-bold">{rupees(i.price * i.quantity)}</span>}
@@ -179,7 +179,7 @@ export const MyOrders: React.FC<{ orders: PastOrder[]; onBack: () => void; onPla
         {orders.length === 0 ? (
           <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="text-center py-16 space-y-4">
             <Stage3D view="cup" className="relative w-64 h-48 mx-auto" fallback={<span className="c3d-float text-7xl">☕</span>} />
-            <p className="text-sm font-bold text-night-576">No orders in the last 24 hours.</p>
+            <p className="text-sm font-bold text-night-511">No orders in the last 24 hours.</p>
             <div className="max-w-[14rem] mx-auto">
               <ActionButton tone="dark" onClick={onBack}>
                 Browse the menu

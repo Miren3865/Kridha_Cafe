@@ -23,9 +23,9 @@ export const Stepper: React.FC<{ item: MenuItem; qty: number; onChange: (delta: 
         animate={{ scale: 1, opacity: 1 }}
         exit={{ scale: 0.6, opacity: 0 }}
         transition={spring}
-        className={`flex items-center rounded-xl bg-night-247 text-glow-883 shadow-md ring-1 ring-glow-883/40 ${small ? 'gap-2 px-1.5 py-1' : 'gap-3 px-2 py-1.5'}`}
+        className={`flex items-center rounded-xl bg-night-247 text-glow-883 shadow-md ring-1 ring-glow-883/40 ${small ? '' : 'px-0.5'}`}
       >
-        <motion.button whileTap={{ scale: 0.8 }} aria-label={`Remove one ${item.name}`} onClick={() => onChange(-1)} className="p-1">
+        <motion.button whileTap={{ scale: 0.8 }} aria-label={`Remove one ${item.name}`} onClick={() => onChange(-1)} className={`flex items-center justify-center ${small ? 'h-9 w-9' : 'h-10 w-10'}`}>
           <Minus className="w-4 h-4" />
         </motion.button>
         <div className="w-5 h-5 overflow-hidden relative">
@@ -42,7 +42,7 @@ export const Stepper: React.FC<{ item: MenuItem; qty: number; onChange: (delta: 
             </motion.span>
           </AnimatePresence>
         </div>
-        <motion.button whileTap={{ scale: 0.8 }} aria-label={`Add one ${item.name}`} onClick={() => onChange(1)} className="p-1">
+        <motion.button whileTap={{ scale: 0.8 }} aria-label={`Add one ${item.name}`} onClick={() => onChange(1)} className={`flex items-center justify-center ${small ? 'h-9 w-9' : 'h-10 w-10'}`}>
           <Plus className="w-4 h-4" />
         </motion.button>
       </motion.div>
@@ -55,7 +55,7 @@ export const Stepper: React.FC<{ item: MenuItem; qty: number; onChange: (delta: 
         transition={spring}
         onClick={() => onChange(1)}
         aria-label={`Add ${item.name}`}
-        className="c3d-key [--c3d-edge:var(--color-glow-745)] flex items-center gap-1 px-4 py-2 rounded-xl bg-white text-glow-572 ring-2 ring-glow-745/70 text-xs font-black tracking-wider"
+        className="c3d-key [--c3d-edge:var(--color-glow-745)] flex min-h-10 items-center gap-1 px-4 py-2 rounded-xl bg-white text-glow-572 ring-2 ring-glow-745/70 text-xs font-black tracking-wider"
       >
         ADD <Plus className="w-3.5 h-3.5" />
       </motion.button>
@@ -259,7 +259,7 @@ export const CartBar: React.FC<{ count: number; total: number; onOpen: () => voi
         </motion.span>
         <span className="text-left">
           <span className="block text-[11px] font-bold text-night-782">
-            {count} item{count > 1 ? 's' : ''} added
+            {count} <span>{count === 1 ? 'item added' : 'items added'}</span>
           </span>
           <span className="block text-lg font-black leading-tight">{rupees(total)}</span>
         </span>
@@ -283,7 +283,7 @@ const ItemNote: React.FC<{ item: MenuItem; note: string; disabled: boolean; onNo
         type="button"
         disabled={disabled}
         onClick={() => setWriting(true)}
-        className="mt-1.5 ml-1 flex items-center gap-1.5 rounded-full bg-paper-950 px-3 py-1.5 text-xs font-extrabold text-glow-457"
+        className="mt-1.5 ml-1 flex items-center gap-1.5 rounded-full bg-paper-950 px-3 py-2 text-xs font-extrabold text-glow-457"
       >
         <NotebookPen className="h-3.5 w-3.5" /> <span>Add note</span>
       </button>
@@ -291,7 +291,7 @@ const ItemNote: React.FC<{ item: MenuItem; note: string; disabled: boolean; onNo
   }
   return (
     <div className="mt-2 flex items-center gap-2 rounded-xl bg-paper-974 pl-3 ring-1 ring-paper-870 focus-within:ring-2 focus-within:ring-glow-745">
-      <NotebookPen className="h-4 w-4 shrink-0 text-glow-654" />
+      <NotebookPen className="h-4 w-4 shrink-0 text-glow-532" />
       {/* 16px letters: smaller ones make an iPhone zoom the page in */}
       <input
         autoFocus={writing}
@@ -307,7 +307,7 @@ const ItemNote: React.FC<{ item: MenuItem; note: string; disabled: boolean; onNo
         className="min-w-0 flex-1 bg-transparent py-2 text-base font-semibold text-night-227 placeholder-paper-593 outline-none"
       />
       {note && (
-        <button type="button" aria-label="Remove note" disabled={disabled} onClick={() => onNote('')} className="flex h-9 w-9 shrink-0 items-center justify-center text-night-576">
+        <button type="button" aria-label="Remove note" disabled={disabled} onClick={() => onNote('')} className="flex h-9 w-9 shrink-0 items-center justify-center text-night-511">
           <X className="h-4 w-4" />
         </button>
       )}
@@ -364,7 +364,7 @@ export const CartSheet: React.FC<SheetProps> = ({
       <motion.div
         role="dialog"
         aria-label="Your order"
-        className="relative w-full max-w-md max-h-[88vh] flex flex-col bg-paper-971 text-night-227 rounded-t-[2.25rem] shadow-2xl"
+        className="relative w-full max-w-md max-h-[92dvh] flex flex-col bg-paper-971 text-night-227 rounded-t-[2.25rem] shadow-2xl"
         initial={{ y: '100%', rotateX: -38 }}
         animate={{ y: 0, rotateX: 0 }}
         exit={{ y: '100%', rotateX: -38 }}
@@ -380,12 +380,12 @@ export const CartSheet: React.FC<SheetProps> = ({
         <div className="pt-3 pb-1 flex justify-center cursor-grab">
           <div className="w-12 h-1.5 rounded-full bg-paper-846" />
         </div>
-        <div className="flex items-center justify-between px-6 pt-2 pb-4">
+        <div className="flex items-center justify-between px-6 pt-2 pb-4 [@media(max-height:700px)]:pt-0 [@media(max-height:700px)]:pb-2">
           <div>
             <h2 className="text-2xl font-semibold" style={DISPLAY_FONT}>
               Your order
             </h2>
-            <p className="text-xs font-bold text-night-661">
+            <p className="text-xs font-bold text-night-511">
               {tableName} · {count} {count === 1 ? 'item' : 'items'}
             </p>
           </div>
@@ -400,7 +400,7 @@ export const CartSheet: React.FC<SheetProps> = ({
         </div>
 
         <div className="overflow-y-auto px-5 space-y-2.5 pb-2" onPointerDownCapture={(e) => e.stopPropagation()}>
-          {lines.length === 0 && <p className="text-sm text-night-661 py-8 text-center">Your order is empty.</p>}
+          {lines.length === 0 && <p className="text-sm text-night-511 py-8 text-center">Your order is empty.</p>}
           <AnimatePresence initial={false}>
             {lines.map((item) => (
               <motion.div
@@ -418,7 +418,7 @@ export const CartSheet: React.FC<SheetProps> = ({
                   <img src={customerImage(item)} alt="" className="c3d-photo w-12 h-12 mx-1 rounded-xl object-cover shrink-0" />
                   <div className="flex-1 min-w-0">
                     <div className="text-sm font-extrabold break-words leading-snug">{item.name}</div>
-                    <div className="text-xs font-bold text-night-661">
+                    <div className="text-xs font-bold text-night-511">
                       {rupees(item.price)} × {cart[item.id]} ={' '}
                       <span className="text-night-227">{rupees(item.price * cart[item.id])}</span>
                     </div>
@@ -432,7 +432,7 @@ export const CartSheet: React.FC<SheetProps> = ({
           </AnimatePresence>
         </div>
 
-        <div className="p-5 pt-3 space-y-3 border-t border-paper-926 bg-paper-971">
+        <div className="p-5 pt-3 space-y-3 [@media(max-height:700px)]:pb-3 [@media(max-height:700px)]:space-y-2 border-t border-paper-926 bg-paper-971">
           <div role="radiogroup" aria-label="Dine-in or Takeaway" aria-required className="space-y-2">
             <p className={`px-1 text-xs font-extrabold ${missing ? 'text-rose-600' : 'text-night-227'}`} role={missing ? 'alert' : undefined}>
               {missing ? 'Please choose Dine-in or Takeaway' : 'How would you like your order?'}
@@ -461,31 +461,25 @@ export const CartSheet: React.FC<SheetProps> = ({
                     <Icon className="w-5 h-5 shrink-0" />
                     <span className="min-w-0">
                       <span className="block text-sm font-extrabold leading-tight">{label}</span>
-                      <span className={`block text-[11px] font-semibold ${on ? 'text-night-782' : 'text-night-576'}`}>{hint}</span>
+                      <span className={`block text-[11px] font-semibold ${on ? 'text-night-782' : 'text-night-511'}`}>{hint}</span>
                     </span>
                   </motion.button>
                 );
               })}
             </div>
           </div>
-          <div className="bg-white rounded-2xl px-4 py-3 space-y-1.5 text-sm">
-            <div className="flex justify-between text-night-576 font-semibold">
-              <span>Item total</span>
-              <span>{rupees(total)}</span>
-            </div>
-            <div className="flex justify-between text-base font-black pt-1.5 border-t border-dashed border-paper-884">
-              <span>To pay</span>
-              <motion.span key={total} initial={{ scale: 1.15 }} animate={{ scale: 1 }}>
-                {rupees(total)}
-              </motion.span>
-            </div>
+          <div className="flex justify-between bg-white rounded-2xl px-4 py-2.5 text-base font-black">
+            <span>To pay</span>
+            <motion.span key={total} initial={{ scale: 1.15 }} animate={{ scale: 1 }}>
+              {rupees(total)}
+            </motion.span>
           </div>
           {sendError && <p className="text-xs font-bold text-rose-600 text-center">{sendError}</p>}
           <ActionButton onClick={() => (service ? onSubmit() : setAsked(true))} disabled={sending || lines.length === 0} shimmer={payOnline}>
             {payOnline && <Lock className="w-4 h-4" />}
             {sending ? 'Please wait…' : payOnline ? `Pay ${rupees(total)}` : 'Place order'}
           </ActionButton>
-          <p className="text-center text-[11px] font-semibold text-night-661">
+          <p className="text-center text-[11px] font-semibold text-night-511">
             {payOnline ? 'Secure UPI payment · GPay · PhonePe · Paytm · BHIM' : 'Pay at the counter after your order'}
           </p>
         </div>
