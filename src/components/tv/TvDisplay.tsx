@@ -17,9 +17,9 @@ const CARD_HEAD = 110;
 const CARD_FOOT = 58;
 const CARD_PAD = 16;
 const GAP = 16;
-/** An item's row: with its photo, or short when many orders are waiting. */
+/** An item's row, always with its photo: large, or smaller when many orders are waiting. */
 const ROW = 80;
-const SHORT_ROW = 46;
+const SHORT_ROW = 60;
 /** A long order's rows shrink down to this, so the whole order is seen at once. */
 const MIN_ROW = 34;
 /** An order that is ready or complete: only its token and table, large. */
@@ -318,8 +318,8 @@ const OrderCard: React.FC<{ part: Part; stage: Stage; arrives: boolean }> = ({ p
   const { order, from, to, last, height, row } = part;
   const [jumpsIn] = useState(arrives);
   // what fits in this order's rows
-  const photo = row > SHORT_ROW ? row - 12 : 0;
-  const twoLines = row >= 60;
+  const photo = row - (row >= SHORT_ROW ? 12 : 6);
+  const twoLines = row >= SHORT_ROW;
   const quantity = order.items.reduce((n, item) => n + item.quantity, 0);
   return (
     <article
@@ -348,14 +348,12 @@ const OrderCard: React.FC<{ part: Part; stage: Stage; arrives: boolean }> = ({ p
               className={`flex items-center gap-3.5 ${i > 0 ? 'border-t border-[#eee3cb]' : ''}`}
               style={{ height: row }}
             >
-              {photo > 0 && (
-                <img
-                  src={lightImage(getOrderItemImage(item, menuItems))}
-                  alt=""
-                  className="shrink-0 rounded-2xl object-cover shadow-md ring-1 ring-black/10"
-                  style={{ width: photo, height: photo }}
-                />
-              )}
+              <img
+                src={lightImage(getOrderItemImage(item, menuItems))}
+                alt=""
+                className={`shrink-0 object-cover shadow-md ring-1 ring-black/10 ${twoLines ? 'rounded-2xl' : 'rounded-lg'}`}
+                style={{ width: photo, height: photo }}
+              />
               <span className="min-w-0 flex-1">
                 <span className={`text-[23px] font-extrabold leading-7 ${!twoLines || item.notes ? 'block truncate' : 'line-clamp-2'}`}>
                   <span>{item.name}</span>
