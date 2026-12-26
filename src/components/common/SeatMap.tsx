@@ -199,7 +199,7 @@ const FlatMap: React.FC<SeatMapProps & { qr?: Map<string, QrMark> }> = ({ tables
                 <span className={`absolute top-1 right-1 w-2 h-2 rounded-full ${c.dot}`} />
                 <span className={`font-black text-sm sm:text-lg leading-none ${c.text}`}>{table.number}</span>
                 {mark && (
-                  <span className={`absolute -top-2.5 left-1/2 -translate-x-1/2 flex items-center gap-0.5 whitespace-nowrap rounded-full px-1.5 py-0.5 text-[9px] font-black shadow-sm ${live ? 'kridha-gold' : 'bg-[#14231c] text-amber-300'}`}>
+                  <span className={`absolute -top-2.5 left-1/2 -translate-x-1/2 flex items-center gap-0.5 whitespace-nowrap rounded-full px-1.5 py-0.5 text-[11px] font-black shadow-sm ${live ? 'kridha-gold' : 'bg-[#14231c] text-amber-300'}`}>
                     <QrCode className="h-2.5 w-2.5" /> {QR_LABEL[mark]}
                   </span>
                 )}

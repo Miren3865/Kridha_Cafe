@@ -113,7 +113,7 @@ export const LoginView: React.FC = () => {
           <p className="hidden md:block text-sm text-stone-500 mt-1 mb-7">Sign in to start your shift.</p>
 
           {error && (
-            <div className="mb-5 p-3 bg-rose-50 ring-1 ring-rose-200 rounded-xl text-rose-700 text-sm flex items-start space-x-2">
+            <div role="alert" className="mb-5 p-3 bg-rose-50 ring-1 ring-rose-200 rounded-xl text-rose-700 text-sm flex items-start space-x-2">
               <ShieldAlert className="w-5 h-5 shrink-0" />
               <span>{error}</span>
             </div>
@@ -121,36 +121,44 @@ export const LoginView: React.FC = () => {
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-[11px] font-bold uppercase tracking-wider text-stone-500 mb-1.5">Email</label>
+              <label htmlFor="login-email" className="block text-xs font-bold uppercase tracking-wider text-stone-600 mb-1.5">Email</label>
               <div className="relative">
                 <Mail className="w-4 h-4 text-amber-700/70 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
+                  id="login-email"
                   type="email"
+                  autoComplete="username"
+                  autoCapitalize="none"
+                  spellCheck={false}
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="Enter your email"
-                  className="w-full pl-10 pr-3 py-3 bg-white ring-1 ring-stone-200 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 transition-all text-stone-900 placeholder:text-stone-400"
+                  className="w-full pl-10 pr-3 py-3.5 bg-white ring-1 ring-stone-200 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 transition-all text-stone-900 placeholder:text-stone-400"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-[11px] font-bold uppercase tracking-wider text-stone-500 mb-1.5">Password</label>
+              <label htmlFor="login-password" className="block text-xs font-bold uppercase tracking-wider text-stone-600 mb-1.5">Password</label>
               <div className="relative">
                 <Key className="w-4 h-4 text-amber-700/70 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
+                  id="login-password"
                   type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Enter your password"
-                  className="w-full pl-10 pr-11 py-3 bg-white ring-1 ring-stone-200 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 transition-all text-stone-900 placeholder:text-stone-400"
+                  className="w-full pl-10 pr-12 py-3.5 bg-white ring-1 ring-stone-200 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 transition-all text-stone-900 placeholder:text-stone-400"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 p-1 text-stone-400 hover:text-stone-700 focus:outline-none"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  aria-pressed={showPassword}
+                  className="absolute right-1.5 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-xl text-stone-500 hover:text-stone-800"
                 >
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
@@ -163,7 +171,7 @@ export const LoginView: React.FC = () => {
               className="kridha-gold btn-interactive w-full mt-3 py-3.5 px-4 font-extrabold rounded-2xl text-sm flex items-center justify-center space-x-2 disabled:opacity-70 disabled:cursor-not-allowed"
             >
               {loading && <span className="animate-spin h-4 w-4 border-2 border-stone-900/30 border-t-stone-900 rounded-full" />}
-              <LogIn className="w-4 h-4" />
+              {!loading && <LogIn className="w-4 h-4" />}
               <span>{loading ? 'Authenticating...' : 'Log In to Café System'}</span>
             </button>
           </form>

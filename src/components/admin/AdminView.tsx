@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useModalClose } from '../../hooks/useModalClose';
 import { CafeLogo } from '../common/CafeLogo';
 import { useCafe } from '../../context/CafeContext';
 import { LanguageSwitch } from '../common/LanguageSwitch';
@@ -52,6 +53,7 @@ export const AdminView: React.FC = () => {
     () => ADMIN_TABS.find((t) => t === localStorage.getItem('adminActiveTab')) ?? 'dashboard'
   );
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  useModalClose(() => setMobileMenuOpen(false), mobileMenuOpen);
   // Wide screens only: the sidebar can shrink to its icons, and stays as it was left.
   const [collapsed, setCollapsed] = useState(() => localStorage.getItem('adminSidebarCollapsed') === '1');
   const toggleCollapsed = () => {
@@ -94,6 +96,7 @@ export const AdminView: React.FC = () => {
     setActiveTab(tab);
     localStorage.setItem('adminActiveTab', tab);
     setMobileMenuOpen(false);
+    window.scrollTo(0, 0); // the new page starts at its top, not where the last one was left
   };
 
   return (
@@ -104,22 +107,27 @@ export const AdminView: React.FC = () => {
           <CafeLogo className="w-10 h-10" ring="ring-2 ring-amber-300/60" />
           <div>
             <span className="kridha-wordmark text-2xl leading-none block">Kridha</span>
-            <span className="text-[9px] text-amber-200/70 block uppercase tracking-[0.3em] font-bold">Admin</span>
+            <span className="text-[11px] text-amber-200/70 block uppercase tracking-[0.3em] font-bold">Admin</span>
           </div>
         </div>
 
         <LanguageSwitch className="ml-auto mr-2.5" />
         <button
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-          className="p-2 rounded-xl bg-white/10 ring-1 ring-white/15 text-amber-100"
+          aria-label={mobileMenuOpen ? 'Close menu' : 'Open menu'}
+          aria-expanded={mobileMenuOpen}
+          className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10 ring-1 ring-white/15 text-amber-100"
         >
           {mobileMenuOpen ? <X className="w-5 h-5" /> : <MenuIcon className="w-5 h-5" />}
         </button>
       </div>
 
+      {/* Phones: a touch beside the open menu closes it */}
+      {mobileMenuOpen && <div aria-hidden onClick={() => setMobileMenuOpen(false)} className="fixed inset-0 z-[35] bg-black/55 backdrop-blur-[2px] md:hidden" />}
+
       {/* Sidebar */}
       <aside
-        className={`kridha-night fixed md:sticky top-0 left-0 z-40 h-[100dvh] md:h-screen w-64 ${c ? 'md:w-[84px]' : ''} text-[#c9d6ce] flex flex-col transition-[transform,width] duration-200 ease-in-out shadow-2xl md:shadow-[8px_0_30px_-18px_rgba(0,0,0,0.6)] ${
+        className={`kridha-night fixed md:sticky top-0 left-0 z-40 h-[100dvh] md:h-screen w-72 md:w-64 ${c ? 'md:w-[84px]' : ''} text-[#c9d6ce] flex flex-col transition-[transform,width] duration-200 ease-in-out shadow-2xl md:shadow-[8px_0_30px_-18px_rgba(0,0,0,0.6)] ${
           mobileMenuOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'
         }`}
       >
@@ -139,7 +147,7 @@ export const AdminView: React.FC = () => {
           <CafeLogo className={c ? 'w-11 h-11' : 'w-12 h-12'} ring="ring-2 ring-amber-300/60" />
           <div className={c ? 'hidden' : ''}>
             <p className="kridha-wordmark text-[2rem] leading-none">Kridha</p>
-            <p className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.25em] text-amber-200/70 mt-1">
+            <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.25em] text-amber-200/70 mt-1">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
               Admin
             </p>
@@ -155,7 +163,7 @@ export const AdminView: React.FC = () => {
             return (
               <React.Fragment key={item.id}>
                 {firstOfGroup && (
-                  <p className={`px-3 pb-1.5 text-[10px] font-bold uppercase tracking-[0.22em] text-[#7f978a] ${index === 0 ? '' : 'pt-4'} ${c ? 'md:hidden' : ''}`}>
+                  <p className={`px-3 pb-1.5 text-[11px] font-bold uppercase tracking-[0.22em] text-[#7f978a] ${index === 0 ? '' : 'pt-4'} ${c ? 'md:hidden' : ''}`}>
                     {item.group}
                   </p>
                 )}
@@ -164,7 +172,8 @@ export const AdminView: React.FC = () => {
                   id={`admin-nav-${item.id}`}
                   onClick={() => handleTabSelect(item.id)}
                   title={c ? item.label : undefined}
-                  className={`group relative w-full flex items-center justify-between ${c ? 'md:justify-center md:px-0' : ''} px-3.5 py-2.5 my-0.5 rounded-2xl text-[13px] transition-all ${
+                  aria-current={isActive ? 'page' : undefined}
+                  className={`group relative w-full flex items-center justify-between ${c ? 'md:justify-center md:px-0' : ''} px-3.5 py-3 md:py-2.5 my-0.5 rounded-2xl text-[13px] transition-all ${
                     isActive
                       ? 'kridha-gold font-extrabold'
                       : 'text-[#b9c9bf] hover:text-white hover:bg-white/[0.06] font-semibold'
@@ -177,7 +186,7 @@ export const AdminView: React.FC = () => {
 
                   {item.badge !== undefined && (
                     <span
-                      className={`${c ? 'md:absolute md:-top-1 md:right-1.5 md:min-w-4 md:px-1 md:py-0 md:text-[9px]' : ''} min-w-5 px-1.5 py-0.5 rounded-full text-[10px] font-black text-center ${
+                      className={`${c ? 'md:absolute md:-top-1 md:right-1.5 md:min-w-4 md:px-1 md:py-0 md:text-[11px]' : ''} min-w-5 px-1.5 py-0.5 rounded-full text-[11px] font-black text-center ${
                         isActive ? 'bg-[#10201a] text-[#f4d58d]' : 'bg-amber-400/90 text-[#10201a]'
                       }`}
                     >
@@ -204,7 +213,7 @@ export const AdminView: React.FC = () => {
                 <p className="text-xs font-bold text-white leading-tight truncate">
                   {currentUser?.name || 'Administrator'}
                 </p>
-                <span className="block text-[10px] text-[#8fa79b] truncate">{currentUser?.email || 'admin@cafe.demo'}</span>
+                <span className="block text-[11px] text-[#8fa79b] truncate">{currentUser?.email || 'admin@cafe.demo'}</span>
               </div>
             </div>
 
@@ -219,6 +228,7 @@ export const AdminView: React.FC = () => {
               }}
               className="p-2 rounded-xl text-[#a9beb2] hover:text-rose-200 hover:bg-rose-500/20 transition-colors"
               title="Sign Out"
+              aria-label="Sign Out"
             >
               <LogOut className="w-4 h-4" />
             </button>
@@ -236,7 +246,7 @@ export const AdminView: React.FC = () => {
             : 'px-3 py-4 sm:p-8 overflow-y-auto'
         }`}
       >
-        {activeTab === 'dashboard' && <AdminDashboard onNavigate={(t) => setActiveTab(t as AdminTab)} />}
+        {activeTab === 'dashboard' && <AdminDashboard onNavigate={(t) => handleTabSelect(t as AdminTab)} />}
         {activeTab === 'pos' && (
           <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
             {posSelectedTable ? (
@@ -256,7 +266,7 @@ export const AdminView: React.FC = () => {
                     <h2 className="text-sm sm:text-base font-extrabold text-stone-900 tracking-tight">
                       Counter PC Order Terminal
                     </h2>
-                    <p className="text-[11px] text-stone-500">
+                    <p className="hidden sm:block text-[11px] text-stone-500">
                       Select any table to place a counter order or manage active tickets
                     </p>
                   </div>
@@ -286,7 +296,7 @@ export const AdminView: React.FC = () => {
                       <ClipboardList className="w-3.5 h-3.5" />
                       <span>Active Orders</span>
                       {counterActiveOrdersCount > 0 && (
-                        <span className="px-1.5 py-0.5 bg-amber-600 text-white rounded-full text-[10px] font-black leading-none">
+                        <span className="px-1.5 py-0.5 bg-amber-600 text-white rounded-full text-[11px] font-black leading-none">
                           {counterActiveOrdersCount}
                         </span>
                       )}

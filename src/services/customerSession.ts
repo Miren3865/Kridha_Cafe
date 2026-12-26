@@ -1,5 +1,5 @@
 /**
- * The customer's visit on their own phone: mobile number for 10 minutes, and the orders placed from
+ * The customer's visit on their own phone: mobile number for 45 minutes, and the orders placed from
  * this phone in the last 24 hours (the café keeps every order by number, see customerHistory.ts).
  */
 import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
@@ -7,7 +7,9 @@ import { db } from '../firebase';
 
 export const CUSTOMER_SESSIONS = 'customerSessions';
 /** After this the customer confirms name and number again. The database rules allow up to one hour. */
-export const SESSION_MS = 10 * 60 * 1000;
+export const SESSION_MS = 45 * 60 * 1000;
+/** An order with no answer yet is looked at as "just sent" for this long; after that it was never placed. */
+const SENT_MS = 10 * 60 * 1000;
 /** How far back "My orders" goes. */
 export const HISTORY_MS = 24 * 60 * 60 * 1000;
 /** The newest orders kept on the phone. */
@@ -103,7 +105,7 @@ export const hasOpenOrder = (): boolean => {
   return loadHistory().some((o) => {
     const age = Date.now() - o.placedAt;
     // no stage yet: just sent, or never placed
-    return told[o.id] ? told[o.id] !== 'completed' && age < FOLLOW_MS : age < SESSION_MS;
+    return told[o.id] ? told[o.id] !== 'completed' && age < FOLLOW_MS : age < SENT_MS;
   });
 };
 

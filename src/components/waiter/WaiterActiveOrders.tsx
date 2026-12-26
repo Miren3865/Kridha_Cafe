@@ -24,6 +24,8 @@ import {
 } from 'lucide-react';
 import { useModalClose } from '../../hooks/useModalClose';
 import { WaiterHeader } from './WaiterHeader';
+import { WaitBadge } from '../common/WaitBadge';
+import { StatusBadge } from '../common/StatusBadge';
 import { downloadKotPdf, KotData, BillData } from '../../utils/kotGenerator';
 import { sendKotToPrinter, sendBillToPrinter } from '../../utils/printerService';
 import { CAFE_UPI_ID, buildUpiLink } from '../../services/customerOrders';
@@ -130,14 +132,15 @@ export const WaiterActiveOrders: React.FC<WaiterActiveOrdersProps> = ({ hideHead
                 >
                   {/* Card Header */}
                   <div className="flex items-start justify-between pb-3 border-b border-stone-100">
-                    <div>
-                      <div className="flex items-center space-x-2">
-                        <span className="font-black text-stone-900 text-lg">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="whitespace-nowrap font-black text-stone-900 text-xl leading-tight">
                           {order.tableNumber}
                         </span>
                         <span className="font-mono font-bold text-xs text-[#B45309] bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200/80">
                           {order.orderNumber}
                         </span>
+                        <span aria-hidden className="h-0 basis-full" />
                         <button
                           type="button"
                           title={`Print KOT on ${settings?.kitchenPrinterName || 'KITCHEN'} printer`}
@@ -158,7 +161,7 @@ export const WaiterActiveOrders: React.FC<WaiterActiveOrdersProps> = ({ hideHead
                             };
                             sendKotToPrinter(kotData, settings);
                           }}
-                          className="px-2 py-0.5 rounded-md text-[10px] font-bold text-stone-600 bg-stone-100 hover:bg-stone-200 border border-stone-200 flex items-center gap-1 transition-colors cursor-pointer"
+                          className="min-h-9 px-3 rounded-lg text-xs font-bold text-stone-700 bg-stone-100 hover:bg-stone-200 border border-stone-200 flex items-center gap-1 transition-colors cursor-pointer"
                         >
                           <Printer className="w-3 h-3" />
                           <span>KOT</span>
@@ -187,13 +190,13 @@ export const WaiterActiveOrders: React.FC<WaiterActiveOrdersProps> = ({ hideHead
                             };
                             sendBillToPrinter(billData, settings);
                           }}
-                          className="px-2 py-0.5 rounded-md text-[10px] font-bold text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 flex items-center gap-1 transition-colors cursor-pointer"
+                          className="min-h-9 px-3 rounded-lg text-xs font-bold text-amber-900 bg-amber-50 hover:bg-amber-100 border border-amber-200 flex items-center gap-1 transition-colors cursor-pointer"
                         >
                           <Receipt className="w-3 h-3" />
                           <span>BILL</span>
                         </button>
                       </div>
-                      <span className="text-[11px] text-stone-500 mt-0.5 block">
+                      <span className="text-xs leading-5 text-stone-600 mt-1.5 block">
                         {order.customerName ? <strong className="text-stone-800 font-bold mr-1.5">Cust: {order.customerName} •</strong> : null}
                         Waiter: {order.waiterName} • Placed {order.createdAt}
                         {order.readyAt && ` • Ready at ${order.readyAt}`}
@@ -201,24 +204,10 @@ export const WaiterActiveOrders: React.FC<WaiterActiveOrdersProps> = ({ hideHead
                       </span>
                     </div>
 
-                    {/* Status Badge & Cancel Order */}
-                    <div className="flex items-center space-x-1.5">
-                      <span className="inline-flex items-center space-x-1 px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200 whitespace-nowrap">
-                        <Clock className="w-3 h-3 text-amber-600" />
-                        <span>ACTIVE</span>
-                      </span>
-
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setOrderToCancel(order);
-                        }}
-                        className="p-1.5 text-stone-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
-                        title="Cancel Order"
-                      >
-                        <XCircle className="w-4 h-4 text-stone-400 hover:text-red-500" />
-                      </button>
+                    {/* How far it is and how long it waits. Cancel is only at the bottom, away from the print buttons */}
+                    <div className="ml-2 flex shrink-0 flex-col items-end gap-1.5">
+                      <StatusBadge status={order.status} />
+                      {order.status !== 'served' && <WaitBadge order={order} since={order.status === 'ready' ? order.readyAt : undefined} />}
                     </div>
                   </div>
 
@@ -237,12 +226,14 @@ export const WaiterActiveOrders: React.FC<WaiterActiveOrdersProps> = ({ hideHead
                               e.stopPropagation(); 
                               toggleItemServed(order.id, idx); 
                             }}
-                            className={`w-5 h-5 shrink-0 rounded flex items-center justify-center transition-colors cursor-pointer ${
+                            className={`w-8 h-8 shrink-0 rounded-lg flex items-center justify-center transition-colors cursor-pointer ${
                               item.served 
                                 ? 'bg-emerald-500 text-white' 
                                 : 'border border-stone-300 bg-white hover:border-emerald-400'
                             }`}
                             title={item.served ? "Item Served" : "Mark as Served"}
+                            aria-label={item.served ? "Item Served" : "Mark as Served"}
+                            aria-pressed={!!item.served}
                           >
                             {item.served && <Check className="w-3.5 h-3.5" />}
                           </button>
@@ -260,12 +251,12 @@ export const WaiterActiveOrders: React.FC<WaiterActiveOrdersProps> = ({ hideHead
                           <div className="min-w-0 flex-1 flex flex-wrap items-center gap-x-2 gap-y-1">
                           <span className={`font-semibold leading-snug break-words min-w-0 ${item.served ? 'line-through text-stone-500' : ''}`}>{item.name}</span>
                           {!item.served && (item.servedCount || 0) > 0 && (
-                            <span className="text-[9px] font-bold text-indigo-600 bg-indigo-50 border border-indigo-200 px-1.5 py-0.5 rounded-full shrink-0 whitespace-nowrap">
+                            <span className="text-[11px] font-bold text-indigo-600 bg-indigo-50 border border-indigo-200 px-1.5 py-0.5 rounded-full shrink-0 whitespace-nowrap">
                               {item.servedCount}/{item.quantity} Served
                             </span>
                           )}
                           {item.notes && (
-                            <span className="text-[10px] text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200 break-words min-w-0">
+                            <span className="text-[11px] text-amber-800 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200 break-words min-w-0">
                               {item.notes}
                             </span>
                           )}
@@ -319,7 +310,7 @@ export const WaiterActiveOrders: React.FC<WaiterActiveOrdersProps> = ({ hideHead
                         ₹{order.total}
                       </span>
                       {!order.paymentMethod && (
-                        <span className="px-2 py-0.5 rounded-full bg-red-50 text-red-700 text-[10px] font-extrabold uppercase whitespace-nowrap">
+                        <span className="px-2 py-0.5 rounded-full bg-red-50 text-red-700 text-[11px] font-extrabold uppercase whitespace-nowrap">
                           Payment pending
                         </span>
                       )}
@@ -329,7 +320,7 @@ export const WaiterActiveOrders: React.FC<WaiterActiveOrdersProps> = ({ hideHead
                       <button
                         type="button"
                         onClick={() => setOrderToCancel(order)}
-                        className="text-xs font-bold text-red-600 hover:text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 px-3 py-1.5 rounded-xl flex items-center space-x-1.5 whitespace-nowrap transition-colors cursor-pointer"
+                        className="text-xs font-bold text-red-600 hover:text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 min-h-11 px-3 rounded-xl flex items-center space-x-1.5 whitespace-nowrap transition-colors cursor-pointer"
                       >
                         <XCircle className="w-3.5 h-3.5" />
                         <span>Cancel Order</span>
@@ -338,7 +329,7 @@ export const WaiterActiveOrders: React.FC<WaiterActiveOrdersProps> = ({ hideHead
                       <button
                         id={`serve-table-btn-${order.orderNumber.replace('#', '')}`}
                         onClick={() => handleServeOrderClick(order)}
-                        className="flex-1 min-w-0 px-4 py-2 rounded-xl font-extrabold text-xs sm:text-sm whitespace-nowrap bg-emerald-600 hover:bg-emerald-700 text-white shadow-md shadow-emerald-600/30 flex items-center justify-center space-x-2 transition-all active:scale-95 cursor-pointer"
+                        className="flex-1 min-w-0 min-h-11 px-4 rounded-xl font-extrabold text-sm whitespace-nowrap bg-emerald-600 hover:bg-emerald-700 text-white shadow-md shadow-emerald-600/30 flex items-center justify-center space-x-2 transition-all active:scale-95 cursor-pointer"
                       >
                         <Utensils className="w-4 h-4" />
                         <span>Serve to {order.tableNumber}</span>
@@ -397,7 +388,7 @@ export const WaiterActiveOrders: React.FC<WaiterActiveOrdersProps> = ({ hideHead
                 <div className="p-4 sm:p-5 overflow-y-auto space-y-4 text-xs sm:text-sm">
                   {/* Bill Items */}
                   <div className="bg-stone-50 rounded-2xl p-3.5 border border-stone-200/80 space-y-2">
-                    <span className="text-[10px] font-extrabold text-stone-400 uppercase tracking-wider block">
+                    <span className="text-[11px] font-extrabold text-stone-400 uppercase tracking-wider block">
                       Order Summary
                     </span>
                     {selectedOrderForPayment.items.map((item, idx) => (
@@ -452,7 +443,7 @@ export const WaiterActiveOrders: React.FC<WaiterActiveOrdersProps> = ({ hideHead
                       >
                         <QrCode className="w-5 h-5 text-amber-600 mb-1" />
                         <span className="font-extrabold text-xs">UPI</span>
-                        <span className="text-[10px] text-stone-400">GPay/PhonePe</span>
+                        <span className="text-[11px] text-stone-400">GPay/PhonePe</span>
                       </button>
 
                       <button
@@ -467,7 +458,7 @@ export const WaiterActiveOrders: React.FC<WaiterActiveOrdersProps> = ({ hideHead
                       >
                         <Banknote className="w-5 h-5 text-amber-600 mb-1" />
                         <span className="font-extrabold text-xs">Cash</span>
-                        <span className="text-[10px] text-stone-400">Currency</span>
+                        <span className="text-[11px] text-stone-400">Currency</span>
                       </button>
 
                       <button
@@ -482,7 +473,7 @@ export const WaiterActiveOrders: React.FC<WaiterActiveOrdersProps> = ({ hideHead
                       >
                         <CreditCard className="w-5 h-5 text-amber-600 mb-1" />
                         <span className="font-extrabold text-xs">Card</span>
-                        <span className="text-[10px] text-stone-400">POS Terminal</span>
+                        <span className="text-[11px] text-stone-400">POS Terminal</span>
                       </button>
                     </div>
                   </div>
@@ -617,7 +608,7 @@ export const WaiterActiveOrders: React.FC<WaiterActiveOrdersProps> = ({ hideHead
           >
             <div className="flex items-start justify-between border-b border-stone-100 pb-3">
               <div>
-                <span className="text-[10px] font-bold text-red-600 uppercase tracking-wider bg-red-50 px-2 py-0.5 rounded border border-red-200">
+                <span className="text-[11px] font-bold text-red-600 uppercase tracking-wider bg-red-50 px-2 py-0.5 rounded border border-red-200">
                   Reduce Quantity
                 </span>
                 <h3 className="text-base sm:text-lg font-black text-stone-900 mt-1.5">
@@ -657,7 +648,7 @@ export const WaiterActiveOrders: React.FC<WaiterActiveOrdersProps> = ({ hideHead
                   <span className="text-3xl font-black text-stone-900 font-mono">
                     {itemRemovalTarget.removeQty}
                   </span>
-                  <span className="block text-[10px] text-stone-400 font-bold uppercase">
+                  <span className="block text-[11px] text-stone-400 font-bold uppercase">
                     To Remove
                   </span>
                 </div>

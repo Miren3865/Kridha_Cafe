@@ -180,7 +180,7 @@ export const AdminUsers: React.FC = () => {
                     <td className="py-3 text-stone-500 font-mono text-xs">{usr.email}</td>
                     <td className="py-3">
                       <span
-                        className={`inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${roleBadge.cls}`}
+                        className={`inline-flex items-center space-x-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${roleBadge.cls}`}
                       >
                         {roleBadge.icon}
                         <span>{roleBadge.label}</span>
@@ -188,7 +188,7 @@ export const AdminUsers: React.FC = () => {
                     </td>
                     <td className="py-3">
                       <span
-                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                        className={`px-2 py-0.5 rounded-full text-[11px] font-bold border ${
                           isActive
                             ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                             : 'bg-stone-100 text-stone-500 border-stone-200'
@@ -240,7 +240,7 @@ export const AdminUsers: React.FC = () => {
                             </button>
                           </>
                         ) : (
-                          <span className="text-[10px] text-stone-400 font-bold uppercase tracking-wider px-2">Protected</span>
+                          <span className="text-[11px] text-stone-400 font-bold uppercase tracking-wider px-2">Protected</span>
                         )}
                       </div>
                     </td>

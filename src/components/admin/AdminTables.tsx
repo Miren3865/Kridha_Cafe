@@ -143,7 +143,7 @@ export const AdminTables: React.FC = () => {
                   <span className={`w-2.5 h-2.5 rounded-full ${table.status === 'available' ? 'bg-emerald-500 animate-emerald-pulse' : 'bg-amber-500 animate-live-pulse'}`} />
                 </div>
                 <span
-                  className={`text-[9px] sm:text-[10px] font-black px-2 py-0.5 rounded-full capitalize border ${getStatusBadge(
+                  className={`text-[11px] sm:text-[11px] font-black px-2 py-0.5 rounded-full capitalize border ${getStatusBadge(
                     table.status
                   )}`}
                 >
@@ -175,7 +175,7 @@ export const AdminTables: React.FC = () => {
               {table.status !== 'available' && (
                 <button
                   onClick={() => updateTable(table.id, { status: 'available', currentOrderId: undefined })}
-                  className="btn-interactive text-[10px] text-emerald-800 font-bold bg-emerald-100/80 px-2 py-1 rounded-lg hover:bg-emerald-200 transition-colors shadow-2xs"
+                  className="btn-interactive text-[11px] text-emerald-800 font-bold bg-emerald-100/80 px-2 py-1 rounded-lg hover:bg-emerald-200 transition-colors shadow-2xs"
                 >
                   Free Table
                 </button>
@@ -201,7 +201,7 @@ export const AdminTables: React.FC = () => {
                   <h3 className="font-extrabold text-stone-900 text-base">
                     {editingTable.name || `Table ${editingTable.number}`}
                   </h3>
-                  <span className="text-[10px] text-stone-400 font-bold uppercase tracking-wider">Fixed Floor Layout</span>
+                  <span className="text-[11px] text-stone-400 font-bold uppercase tracking-wider">Fixed Floor Layout</span>
                 </div>
                 <button
                   type="button"
@@ -216,7 +216,7 @@ export const AdminTables: React.FC = () => {
                 <div>
                   <div className="flex items-center justify-between mb-1">
                     <label className="block font-semibold text-stone-700">Table Number</label>
-                    <span className={`text-[10px] font-black px-2 py-0.5 rounded-full capitalize border ${getStatusBadge(editingTable.status)}`}>
+                    <span className={`text-[11px] font-black px-2 py-0.5 rounded-full capitalize border ${getStatusBadge(editingTable.status)}`}>
                       {editingTable.status === 'occupied' ? 'Order Taken' : editingTable.status}
                     </span>
                   </div>

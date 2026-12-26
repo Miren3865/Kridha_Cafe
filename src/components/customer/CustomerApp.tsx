@@ -121,7 +121,7 @@ const useVisit = () => {
   saved.filter((o) => o.phone === phone && isRecent(o)).forEach((o) => byId.set(o.id, { ...byId.get(o.id), ...o }));
   const myOrders = [...byId.values()].sort((a, b) => b.placedAt - a.placedAt);
 
-  // (orders sent from this phone are followed, and spoken, also after the visit's 10 minutes are over)
+  // (orders sent from this phone are followed, and spoken, also after the visit's time is over)
   const followed = [...new Map([...history, ...myOrders].map((o) => [o.id, o])).values()].sort((a, b) => b.placedAt - a.placedAt);
   /** Orders not complete yet; one that is ready comes first. No stage: the counter is about to take it. */
   const open = useLiveOrders(
@@ -152,8 +152,10 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code: linkCode }) => {
   /** An order is being sent or paid, or a game is on: not the moment to load the page again. */
   const busyScreen = useRef(false);
   const playingRef = useRef(false);
-  playingRef.current = playing;
-  const [offerApp, setOfferApp] = useState(shouldOfferApp);
+  /** The app is offered once an order is placed, not before the menu: a hungry customer orders first. */
+  const [canOfferApp, setCanOfferApp] = useState(shouldOfferApp);
+  const [showApp, setShowApp] = useState(false);
+  playingRef.current = playing || showApp; // both lie over the page and close by themselves on Back
   const openTable = (next: string) => {
     rememberTable(next);
     if (!next) saveVisitTable('');
@@ -191,12 +193,18 @@ export const CustomerApp: React.FC<{ code: string }> = ({ code: linkCode }) => {
           <TableScanner onTable={openTable} />
           {play && <GamesButton onPlay={play} />}
         </>
-      ) : offerApp ? (
-        <InstallScreen onContinue={() => setOfferApp(false)} />
       ) : (
-        <CustomerScreens key={code} code={code} visit={visit} busyRef={busyScreen} playingRef={playingRef} onPlay={play} onScan={() => openTable('')} />
+        <CustomerScreens key={code} code={code} visit={visit} busyRef={busyScreen} playingRef={playingRef} onPlay={play} onScan={() => openTable('')} onGetApp={canOfferApp ? () => setShowApp(true) : undefined} />
       )}
       {playing && <Games stage={visit.open[0]?.stage ?? null} token={visit.open[0]?.order.tokenNumber} onClose={() => setPlaying(false)} />}
+      {showApp && (
+        <InstallScreen
+          onContinue={() => {
+            setShowApp(false);
+            setCanOfferApp(false);
+          }}
+        />
+      )}
       <StatusBanner />
     </>
   );
@@ -207,12 +215,14 @@ const CustomerScreens: React.FC<{
   visit: Visit;
   /** Told when an order is being sent, paid or shown. */
   busyRef: React.RefObject<boolean>;
-  /** True while the games are open over the page. */
+  /** True while the games or the app page are open over the page. */
   playingRef: React.RefObject<boolean>;
   /** Opens the games; missing when no order is on its way. */
   onPlay?: () => void;
   onScan: () => void;
-}> = ({ code, visit, busyRef, playingRef, onPlay, onScan }) => {
+  /** Opens the page to download the app; missing when it is on the phone or was already offered. */
+  onGetApp?: () => void;
+}> = ({ code, visit, busyRef, playingRef, onPlay, onScan, onGetApp }) => {
   const { session, setSession, history, setHistory, readSaved, myOrders, onTheWay } = visit;
   const [showOrders, setShowOrders] = useState(false);
   // undefined while the code is being checked, null if it is not a valid table code
@@ -416,7 +426,7 @@ const CustomerScreens: React.FC<{
     setPayAmount(null);
   };
 
-  // Ask for the number again after 10 minutes, also when the page was left in the background.
+  // Ask for the number again when the visit is over (SESSION_MS), also when the page was left in the background.
   // Never while an order is being sent, paid or shown: only once the customer leaves that screen.
   // Nor while My orders is open with an order on its way: the customer is watching it.
   const busyOrdering = sending || !!requestId || (showOrders && onTheWay.length > 0);
@@ -675,6 +685,7 @@ const CustomerScreens: React.FC<{
           onMore={startAgain}
           onOrders={toOrders}
           onPlay={onPlay}
+          onGetApp={onGetApp}
           bill={(() => {
             const past = history.find((o) => o.id === requestId);
             return past ? { order: past, live: request } : undefined;

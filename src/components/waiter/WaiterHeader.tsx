@@ -40,10 +40,11 @@ export const WaiterHeader: React.FC<WaiterHeaderProps> = ({
       <div className="flex items-center space-x-2.5 min-w-0">
         <CafeLogo src={settings?.logoUrl} className="w-10 h-10" ring="ring-2 ring-amber-300/60" />
         <div className="min-w-0">
-          <h1 className="kridha-wordmark text-lg sm:text-2xl leading-none truncate">
-            {cafeName}
+          <h1 className="kridha-wordmark text-2xl leading-none truncate">
+            <span className="sm:hidden">Kridha</span>
+            <span className="hidden sm:inline">{cafeName}</span>
           </h1>
-          <span className="hidden md:block text-[10px] font-bold uppercase tracking-[0.25em] text-amber-200/70 mt-1">
+          <span className="hidden md:block text-[11px] font-bold uppercase tracking-[0.25em] text-amber-200/70 mt-1">
             Counter PC POS
           </span>
         </div>
@@ -55,7 +56,7 @@ export const WaiterHeader: React.FC<WaiterHeaderProps> = ({
           <button
             type="button"
             onClick={() => onSelectTab('home')}
-            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
+            className={`flex items-center gap-1.5 min-h-10 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
               activeTab === 'home'
                 ? 'kridha-gold-flat'
                 : 'text-[#b9c9bf] hover:text-white hover:bg-white/[0.06]'
@@ -68,7 +69,7 @@ export const WaiterHeader: React.FC<WaiterHeaderProps> = ({
           <button
             type="button"
             onClick={() => onSelectTab('orders')}
-            className={`relative flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
+            className={`relative flex items-center gap-1.5 min-h-10 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
               activeTab === 'orders'
                 ? 'kridha-gold-flat'
                 : 'text-[#b9c9bf] hover:text-white hover:bg-white/[0.06]'
@@ -77,7 +78,7 @@ export const WaiterHeader: React.FC<WaiterHeaderProps> = ({
             <ClipboardList className="w-3.5 h-3.5" />
             <span>Active Orders</span>
             {activeOrdersCount > 0 && (
-              <span className="ml-0.5 px-1.5 py-0.5 bg-[#10201a] text-[#f4d58d] rounded-full text-[10px] font-black leading-none">
+              <span className="ml-0.5 px-1.5 py-0.5 bg-[#10201a] text-[#f4d58d] rounded-full text-[11px] font-black leading-none">
                 {activeOrdersCount}
               </span>
             )}
@@ -86,7 +87,7 @@ export const WaiterHeader: React.FC<WaiterHeaderProps> = ({
           <button
             type="button"
             onClick={() => onSelectTab('tables')}
-            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
+            className={`flex items-center gap-1.5 min-h-10 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
               activeTab === 'tables'
                 ? 'kridha-gold-flat'
                 : 'text-[#b9c9bf] hover:text-white hover:bg-white/[0.06]'
@@ -99,7 +100,7 @@ export const WaiterHeader: React.FC<WaiterHeaderProps> = ({
           <button
             type="button"
             onClick={() => onSelectTab('profile')}
-            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
+            className={`flex items-center gap-1.5 min-h-10 px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all ${
               activeTab === 'profile'
                 ? 'kridha-gold-flat'
                 : 'text-[#b9c9bf] hover:text-white hover:bg-white/[0.06]'
@@ -117,22 +118,22 @@ export const WaiterHeader: React.FC<WaiterHeaderProps> = ({
         <span className="text-sm font-semibold text-[#d9e3dc] hidden sm:inline-block">
           Hello, {currentUser?.name || 'Rahul'}
         </span>
-        <span className="text-sm font-semibold text-[#d9e3dc] sm:hidden">
-          {currentUser?.name?.split(' ')[0] || 'Rahul'}
-        </span>
-        <div
+        <button
+          type="button"
+          aria-label="Profile"
+          aria-expanded={isAvatarMenuOpen}
           onClick={() => setIsAvatarMenuOpen(!isAvatarMenuOpen)}
-          className="w-8 h-8 sm:w-9 sm:h-9 rounded-full kridha-gold font-black flex items-center justify-center text-xs sm:text-sm cursor-pointer hover:scale-105 transition-all"
+          className="w-10 h-10 rounded-full kridha-gold font-black flex items-center justify-center text-xs sm:text-sm cursor-pointer hover:scale-105 transition-all"
         >
           {initials}
-        </div>
+        </button>
 
         {/* Dropdown Menu */}
         {isAvatarMenuOpen && (
           <div className="absolute top-full right-0 mt-2 w-48 bg-white rounded-xl shadow-xl border border-stone-100 overflow-hidden z-50 animate-in slide-in-from-top-2 duration-200">
             <div className="p-3 border-b border-stone-100 text-stone-800">
               <p className="text-xs font-bold truncate">{currentUser?.name || 'Waiter'}</p>
-              <p className="text-[10px] text-stone-500 truncate">{currentUser?.email || 'waiter@brewandbite.com'}</p>
+              <p className="text-[11px] text-stone-500 truncate">{currentUser?.email || 'waiter@brewandbite.com'}</p>
             </div>
             <div className="p-1.5">
               <SoundToggle compact />

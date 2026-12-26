@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { useCafe } from '../../context/CafeContext';
 import { ItemSubtitle } from '../common/ItemSubtitle';
 import { MenuItem, MenuItemCategory, MENU_CATEGORIES } from '../../types';
-import { Plus, Check, X, Edit, Trash2, ToggleLeft, ToggleRight, Coffee, Image as ImageIcon } from 'lucide-react';
+import { Search, Plus, Check, X, Edit, Trash2, ToggleLeft, ToggleRight, Coffee, Image as ImageIcon } from 'lucide-react';
 import { CustomSelect } from '../common/CustomSelect';
 import { useModalClose } from '../../hooks/useModalClose';
 import { getMenuItemImage, getCategoryImageUrl, CATEGORY_IMAGE_MAP, DEFAULT_MENU_IMAGE } from '../../utils/menuImages';
@@ -22,6 +22,7 @@ export const AdminMenu: React.FC = () => {
 
   const [activeCategory, setActiveCategory] = useState<string>('All');
   const [availability, setAvailability] = useState<'all' | 'available' | 'unavailable'>('all');
+  const [search, setSearch] = useState('');
   const [showAddModal, setShowAddModal] = useState(false);
   const [editingItem, setEditingItem] = useState<MenuItem | null>(null);
 
@@ -110,7 +111,9 @@ export const AdminMenu: React.FC = () => {
     { id: 'available', label: 'Available', count: availableCount, active: 'bg-emerald-600 text-white border-emerald-600' },
     { id: 'unavailable', label: 'Not Available', count: categoryItems.length - availableCount, active: 'bg-rose-500 text-white border-rose-500' },
   ] as const;
-  const filteredItems = categoryItems.filter(
+  // a search looks in the whole menu, by the English or the Gujarati name
+  const wanted = search.trim().toLowerCase();
+  const filteredItems = (wanted ? menuItems.filter((item) => `${item.name} ${item.description ?? ''}`.toLowerCase().includes(wanted)) : categoryItems).filter(
     (item) => availability === 'all' || item.available === (availability === 'available')
   );
 
@@ -174,11 +177,11 @@ export const AdminMenu: React.FC = () => {
           <p className="text-xs text-stone-500">Configure catalog prices and categories</p>
         </div>
 
-        <div className="flex flex-col sm:flex-row gap-2">
+        <div className="grid grid-cols-2 sm:flex gap-2">
         <button
           id="add-category-btn"
           onClick={openCategoryModal}
-          className="btn-interactive w-full sm:w-auto px-4 py-2.5 bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-700 hover:to-amber-800 text-white font-black text-xs rounded-xl shadow-md shadow-amber-600/15 flex items-center justify-center space-x-1.5 transition-all whitespace-nowrap"
+          className="btn-interactive w-full sm:w-auto min-h-11 px-3 sm:px-4 bg-gradient-to-r from-amber-700 to-amber-800 hover:from-amber-800 hover:to-amber-900 text-white font-black text-xs rounded-xl shadow-md shadow-amber-600/15 flex items-center justify-center space-x-1.5 transition-all whitespace-nowrap"
         >
           <Plus className="w-4 h-4" />
           <span>Add Category</span>
@@ -186,7 +189,7 @@ export const AdminMenu: React.FC = () => {
         <button
           id="add-menu-item-btn"
           onClick={handleOpenAdd}
-          className="btn-interactive w-full sm:w-auto px-4 py-2.5 bg-gradient-to-r from-amber-600 to-amber-700 hover:from-amber-700 hover:to-amber-800 text-white font-black text-xs rounded-xl shadow-md shadow-amber-600/15 flex items-center justify-center space-x-1.5 transition-all whitespace-nowrap"
+          className="btn-interactive w-full sm:w-auto min-h-11 px-3 sm:px-4 bg-gradient-to-r from-amber-700 to-amber-800 hover:from-amber-800 hover:to-amber-900 text-white font-black text-xs rounded-xl shadow-md shadow-amber-600/15 flex items-center justify-center space-x-1.5 transition-all whitespace-nowrap"
         >
           <Plus className="w-4 h-4" />
           <span>Add Menu Item</span>
@@ -199,7 +202,7 @@ export const AdminMenu: React.FC = () => {
         <div className="flex items-center flex-1 min-w-0">
           <button
             onClick={() => setActiveCategory('All')}
-            className={`btn-interactive shrink-0 px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all border ${activeCategory === 'All'
+            className={`btn-interactive shrink-0 min-h-10 px-3.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all border ${activeCategory === 'All'
                 ? 'bg-amber-100 text-amber-900 border-amber-300 font-bold shadow-2xs'
                 : 'bg-white border-[#EFE7DA] text-stone-600 hover:bg-[#FAF7F2]'
               }`}
@@ -221,7 +224,7 @@ export const AdminMenu: React.FC = () => {
               <button
                 key={cat}
                 onClick={() => setActiveCategory(cat)}
-                className={`btn-interactive px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all border ${
+                className={`btn-interactive min-h-10 px-3.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all border ${
                   isCatActive
                     ? `${activeColor} font-bold shadow-2xs`
                     : 'bg-white border-[#EFE7DA] text-stone-600 hover:bg-[#FAF7F2]'
@@ -236,13 +239,25 @@ export const AdminMenu: React.FC = () => {
 
       </div>
 
+      <label className="flex min-h-12 items-center gap-3 rounded-2xl bg-white px-4 ring-1 ring-stone-200 focus-within:ring-2 focus-within:ring-amber-500">
+        <Search className="h-4 w-4 shrink-0 text-amber-700" />
+        <input
+          type="search"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search item..."
+          aria-label="Search item..."
+          className="w-full bg-transparent text-sm text-stone-900 outline-none placeholder:text-stone-500"
+        />
+      </label>
+
       {/* Availability Filter */}
       <div className="flex flex-wrap gap-2">
         {availabilityFilters.map((f) => (
           <button
             key={f.id}
             onClick={() => setAvailability(f.id)}
-            className={`btn-interactive px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all border ${
+            className={`btn-interactive min-h-10 px-3.5 rounded-full text-xs font-bold whitespace-nowrap transition-all border ${
               availability === f.id ? f.active : 'bg-white border-[#EFE7DA] text-stone-600 hover:bg-[#FAF7F2]'
             }`}
           >
@@ -296,7 +311,7 @@ export const AdminMenu: React.FC = () => {
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-amber-800 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-amber-800 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200">
                       {item.category}
                     </span>
                   </div>
@@ -314,7 +329,7 @@ export const AdminMenu: React.FC = () => {
             <div className="mt-4 pt-3 border-t border-stone-100 flex items-center justify-between">
               <button
                 onClick={() => toggleMenuItemAvailability(item.id)}
-                className={`btn-interactive flex items-center space-x-1.5 text-xs font-bold px-2.5 py-1 rounded-lg transition-colors ${item.available
+                className={`btn-interactive flex items-center space-x-1.5 text-xs font-bold min-h-10 px-3 rounded-lg transition-colors ${item.available
                     ? 'text-emerald-700 bg-emerald-50 hover:bg-emerald-100'
                     : 'text-stone-500 bg-stone-100 hover:bg-stone-200'
                   }`}
@@ -325,7 +340,7 @@ export const AdminMenu: React.FC = () => {
 
               <button
                 onClick={() => handleOpenEdit(item)}
-                className="btn-interactive text-xs font-semibold text-stone-600 hover:text-stone-900 px-2.5 py-1 rounded-lg hover:bg-stone-100 flex items-center space-x-1"
+                className="btn-interactive text-xs font-semibold text-stone-600 hover:text-stone-900 min-h-10 px-3 rounded-lg hover:bg-stone-100 flex items-center space-x-1"
               >
                 <Edit className="w-3.5 h-3.5" />
                 <span>Edit</span>

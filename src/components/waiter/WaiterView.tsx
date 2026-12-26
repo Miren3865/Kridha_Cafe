@@ -75,27 +75,29 @@ export const WaiterView: React.FC = () => {
             <button
               id="waiter-nav-home"
               onClick={() => setActiveTab('home')}
-              className={`btn-interactive flex flex-col items-center justify-center py-1.5 px-4 rounded-2xl transition-all ${activeTab === 'home'
+              aria-current={activeTab === 'home' ? 'page' : undefined}
+              className={`btn-interactive flex flex-col items-center justify-center py-1.5 min-w-20 px-4 rounded-2xl transition-all ${activeTab === 'home'
                   ? 'kridha-gold font-black'
                   : 'text-[#a9beb2] hover:text-white font-semibold'
                 }`}
             >
               <Home className="w-5 h-5 mb-0.5" />
-              <span className="text-[10px]">Home</span>
+              <span className="text-[11px]">Home</span>
             </button>
 
             <button
               id="waiter-nav-orders"
               onClick={() => setActiveTab('orders')}
-              className={`btn-interactive relative flex flex-col items-center justify-center py-1.5 px-4 rounded-2xl transition-all ${activeTab === 'orders'
+              aria-current={activeTab === 'orders' ? 'page' : undefined}
+              className={`btn-interactive relative flex flex-col items-center justify-center py-1.5 min-w-20 px-4 rounded-2xl transition-all ${activeTab === 'orders'
                   ? 'kridha-gold font-black'
                   : 'text-[#a9beb2] hover:text-white font-semibold'
                 }`}
             >
               <ClipboardList className="w-5 h-5 mb-0.5" />
-              <span className="text-[10px]">Orders</span>
+              <span className="text-[11px]">Orders</span>
               {activeOrdersCount > 0 && (
-                <span className="absolute top-1 right-2 w-4 h-4 bg-rose-500 text-white rounded-full text-[9px] font-black flex items-center justify-center shadow-xs animate-live-pulse">
+                <span className="absolute top-0.5 right-3 min-w-5 h-5 px-1 bg-rose-600 text-white rounded-full text-[11px] font-black flex items-center justify-center shadow-xs animate-live-pulse">
                   {activeOrdersCount}
                 </span>
               )}
@@ -104,13 +106,14 @@ export const WaiterView: React.FC = () => {
             <button
               id="waiter-nav-tables"
               onClick={() => setActiveTab('tables')}
-              className={`btn-interactive flex flex-col items-center justify-center py-1.5 px-4 rounded-2xl transition-all ${activeTab === 'tables'
+              aria-current={activeTab === 'tables' ? 'page' : undefined}
+              className={`btn-interactive flex flex-col items-center justify-center py-1.5 min-w-20 px-4 rounded-2xl transition-all ${activeTab === 'tables'
                   ? 'kridha-gold font-black'
                   : 'text-[#a9beb2] hover:text-white font-semibold'
                 }`}
             >
               <Grid className="w-5 h-5 mb-0.5" />
-              <span className="text-[10px]">Tables</span>
+              <span className="text-[11px]">Tables</span>
             </button>
           </nav>
         </>

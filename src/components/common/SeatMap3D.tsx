@@ -117,22 +117,22 @@ export default function SeatMap3D({ tables, qr, onTableClick, interactive = true
       <div ref={mountRef} className="w-full touch-none" style={{ height: 'min(72vh, max(380px, 54vw))' }} />
       {fade === 'in' && <div className="table-enter-fade pointer-events-none absolute inset-0" />}
 
-      <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3">
-        <span className="rounded-full bg-white/80 px-3 py-1.5 text-[11px] font-semibold text-stone-600 shadow-sm ring-1 ring-stone-200 backdrop-blur">
+      <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-end gap-2 p-3 sm:justify-between">
+        <span className="hidden rounded-full sm:inline bg-white/80 px-3 py-1.5 text-[11px] font-semibold text-stone-600 shadow-sm ring-1 ring-stone-200 backdrop-blur">
           Drag to turn · Scroll or pinch to zoom{interactive ? ' · Tap a table' : ''}
         </span>
         <div className="pointer-events-auto flex gap-1.5">
           <button
             type="button"
             onClick={() => engineRef.current?.fly('top')}
-            className="flex items-center gap-1.5 rounded-full bg-white/85 px-3 py-1.5 text-[11px] font-bold text-stone-700 shadow-sm ring-1 ring-stone-200 backdrop-blur hover:bg-white"
+            className="flex items-center gap-1.5 rounded-full min-h-10 bg-white/85 px-3 py-1.5 text-xs font-bold text-stone-700 shadow-sm ring-1 ring-stone-200 backdrop-blur hover:bg-white"
           >
             <MapIcon className="h-3.5 w-3.5 text-amber-700" /> Top
           </button>
           <button
             type="button"
             onClick={() => engineRef.current?.fly('home')}
-            className="flex items-center gap-1.5 rounded-full bg-white/85 px-3 py-1.5 text-[11px] font-bold text-stone-700 shadow-sm ring-1 ring-stone-200 backdrop-blur hover:bg-white"
+            className="flex items-center gap-1.5 rounded-full min-h-10 bg-white/85 px-3 py-1.5 text-xs font-bold text-stone-700 shadow-sm ring-1 ring-stone-200 backdrop-blur hover:bg-white"
           >
             <Eye className="h-3.5 w-3.5 text-amber-700" /> 3D
           </button>
@@ -140,7 +140,7 @@ export default function SeatMap3D({ tables, qr, onTableClick, interactive = true
             type="button"
             onClick={() => engineRef.current?.spin()}
             title="Turn round once"
-            className="flex items-center gap-1.5 rounded-full bg-white/85 px-3 py-1.5 text-[11px] font-bold text-stone-700 shadow-sm ring-1 ring-stone-200 backdrop-blur hover:bg-white"
+            className="flex items-center gap-1.5 rounded-full min-h-10 bg-white/85 px-3 py-1.5 text-xs font-bold text-stone-700 shadow-sm ring-1 ring-stone-200 backdrop-blur hover:bg-white"
           >
             <RotateCcw className="h-3.5 w-3.5 text-amber-700" /> 360°
           </button>

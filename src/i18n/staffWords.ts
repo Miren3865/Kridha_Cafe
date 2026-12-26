@@ -756,4 +756,18 @@ This phone has an older menu page open. The name shows after the page is opened 
 The customer has just left the menu. | ગ્રાહક હમણાં જ મેનુમાંથી નીકળી ગયા. | ग्राहक अभी मेनू से निकल गए।
 Open table | ટેબલ ખોલો | टेबल खोलें
 Close | બંધ કરો | बंद करें
+Show more | વધુ બતાવો | और दिखाएं
+No sales in this period | આ સમયમાં કોઈ વેચાણ નથી | इस अवधि में कोई बिक्री नहीं
+Last 7 days | છેલ્લા 7 દિવસ | पिछले 7 दिन
+^ completed orders | ^ પૂરા થયેલા ઓર્ડર | ^ पूरे हुए ऑर्डर
+^ of ^ free | ^/^ ખાલી | ^/^ खाली
+^ min | ^ મિનિટ | ^ मिनट
+Waiting time | રાહ જોવાનો સમય | इंतज़ार का समय
+Remove ~ from this order? | ~ આ ઓર્ડરમાંથી કાઢવી છે? | ~ इस ऑर्डर से हटाएं?
+Show password | પાસવર્ડ બતાવો | पासवर्ड दिखाएं
+Hide password | પાસવર્ડ છુપાવો | पासवर्ड छिपाएं
+Open menu | મેનુ ખોલો | मेन्यू खोलें
+Close menu | મેનુ બંધ કરો | मेन्यू बंद करें
+Clear all filters | બધા ફિલ્ટર સાફ કરો | सभी फिल्टर साफ करें
+Profile | પ્રોફાઇલ | प्रोफ़ाइल
 `;

@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { Clock, CheckCircle2, XCircle } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { ChevronDown, Clock, CheckCircle2, XCircle } from 'lucide-react';
 import { useCafe } from '../../context/CafeContext';
 import { PAYMENT_WINDOW_MS } from '../../services/customerOrders';
 
@@ -17,6 +17,14 @@ export const PaymentPendingPanel: React.FC = () => {
     return () => clearInterval(timer);
   }, []);
 
+  // folded to its title so the page behind it can be used; a new payment opens it again
+  const [open, setOpen] = useState(true);
+  const known = useRef(0);
+  useEffect(() => {
+    if (awaitingPayments.length > known.current) setOpen(true);
+    known.current = awaitingPayments.length;
+  }, [awaitingPayments.length]);
+
   if (awaitingPayments.length === 0) return null;
 
   const run = async (id: string, action: (id: string) => Promise<void>) => {
@@ -29,12 +37,18 @@ export const PaymentPendingPanel: React.FC = () => {
   };
 
   return (
-    <div className="fixed bottom-4 right-4 z-[90] w-[22rem] max-w-[calc(100vw-2rem)] max-h-[70vh] overflow-y-auto rounded-2xl border border-amber-300 bg-amber-50 shadow-xl">
-      <div className="sticky top-0 bg-amber-100 px-4 py-2.5 flex items-center gap-2 text-amber-900 font-extrabold text-xs">
+    <div className={`fixed bottom-4 right-4 z-[90] ${open ? 'w-[22rem]' : ''} max-w-[calc(100vw-2rem)] max-h-[70vh] overflow-y-auto rounded-2xl border border-amber-300 bg-amber-50 shadow-xl`}>
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        className="sticky top-0 z-10 flex min-h-11 w-full items-center gap-2 bg-amber-100 px-4 text-left text-xs font-extrabold text-amber-900"
+      >
         <Clock className="w-4 h-4" />
         <span>PAYMENT PENDING ({awaitingPayments.length})</span>
-      </div>
-      <div className="p-3 space-y-2">
+        <ChevronDown className={`ml-auto h-4 w-4 transition-transform ${open ? '' : 'rotate-180'}`} />
+      </button>
+      {open && <div className="p-3 space-y-2">
         {awaitingPayments.map((request) => {
           const table = tables.find((t) => t.id === request.tableId);
           const startedAt = request.createdAt?.toMillis() ?? now;
@@ -68,7 +82,7 @@ export const PaymentPendingPanel: React.FC = () => {
                       { confirmText: 'Yes, money received' }
                     )
                   }
-                  className="flex-1 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold flex items-center justify-center gap-1"
+                  className="flex-1 min-h-10 rounded-lg bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold flex items-center justify-center gap-1"
                 >
                   <CheckCircle2 className="w-4 h-4" /> Mark Paid
                 </button>
@@ -82,7 +96,7 @@ export const PaymentPendingPanel: React.FC = () => {
                       { isDestructive: true, confirmText: 'Remove order' }
                     )
                   }
-                  className="px-3 py-2 rounded-lg border border-stone-300 hover:bg-stone-100 disabled:opacity-50 text-stone-700 font-bold flex items-center gap-1"
+                  className="min-h-10 px-3 rounded-lg border border-stone-300 hover:bg-stone-100 disabled:opacity-50 text-stone-700 font-bold flex items-center gap-1"
                 >
                   <XCircle className="w-4 h-4" /> Not Paid
                 </button>
@@ -90,7 +104,7 @@ export const PaymentPendingPanel: React.FC = () => {
             </div>
           );
         })}
-      </div>
+      </div>}
     </div>
   );
 };

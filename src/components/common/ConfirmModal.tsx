@@ -30,6 +30,9 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
       onClick={onCancel}
     >
       <div 
+        role="alertdialog"
+        aria-modal="true"
+        aria-label={title}
         className="bg-white rounded-3xl shadow-2xl shadow-stone-900/10 border border-stone-200/80 w-full max-w-sm overflow-hidden animate-modal-spring"
         onClick={(e) => e.stopPropagation()}
       >
@@ -47,8 +50,9 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
         
         <div className="p-4 bg-stone-50/80 flex items-center justify-end space-x-3 border-t border-stone-100">
           <button
+            autoFocus
             onClick={onCancel}
-            className="btn-interactive px-4 py-2.5 rounded-xl text-sm font-bold text-stone-600 hover:bg-stone-200/80 transition-colors"
+            className="btn-interactive min-h-11 px-4 py-2.5 rounded-xl text-sm font-bold text-stone-600 hover:bg-stone-200/80 transition-colors"
           >
             {cancelText}
           </button>
@@ -57,8 +61,8 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
               onConfirm();
               onCancel();
             }}
-            className={`btn-interactive px-5 py-2.5 rounded-xl text-sm font-black text-white shadow-md ${
-              isDestructive ? 'bg-rose-500 hover:bg-rose-600 shadow-rose-500/20' : 'bg-amber-600 hover:bg-amber-700 shadow-amber-600/20'
+            className={`btn-interactive min-h-11 px-5 py-2.5 rounded-xl text-sm font-black text-white shadow-md ${
+              isDestructive ? 'bg-rose-600 hover:bg-rose-700 shadow-rose-500/20' : 'bg-amber-700 hover:bg-amber-800 shadow-amber-600/20'
             }`}
           >
             {confirmText}

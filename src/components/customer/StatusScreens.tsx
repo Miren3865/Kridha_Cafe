@@ -1,7 +1,7 @@
 /** What the customer sees after sending an order: placed, not placed, or still sending. */
 import React, { useEffect } from 'react';
 import { motion } from 'motion/react';
-import { ClipboardList, Plus, XCircle } from 'lucide-react';
+import { ChevronRight, Download, ClipboardList, Plus, XCircle } from 'lucide-react';
 import { ActionButton, DISPLAY_FONT } from './ui';
 import { BoardStage } from '../../utils/boardStages';
 import { OrderTracker } from './OrderTracker';
@@ -88,7 +88,8 @@ export const OrderPlacedScreen: React.FC<{
   onPlay?: () => void;
   /** The order as this phone remembers it, for the PDF bill. */
   bill?: BillPdfInput;
-}> = ({ tableName, paid, tokenNumber, orderNumber, stage, onMore, onOrders, onPlay, bill }) => {
+  onGetApp?: () => void;
+}> = ({ tableName, paid, tokenNumber, orderNumber, stage, onMore, onOrders, onPlay, bill, onGetApp }) => {
   // the chime plays with the tick animation
   useEffect(() => {
     const timer = setTimeout(playSuccess, 250);
@@ -139,6 +140,16 @@ export const OrderPlacedScreen: React.FC<{
       {onPlay && <GamesCard onPlay={onPlay} />}
       {bill && orderNumber && <DownloadBillButton {...bill} />}
       <Actions onMore={onMore} onOrders={onOrders} />
+      {onGetApp && (
+        <button type="button" onClick={onGetApp} className="flex min-h-14 w-full items-center gap-3 rounded-2xl bg-white px-4 py-3 text-left ring-1 ring-paper-884">
+          <Download className="h-5 w-5 shrink-0 text-glow-532" />
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-extrabold text-night-227">Get the Kridha app</span>
+            <span className="block text-xs text-night-511">Next time your name and number are not asked again</span>
+          </span>
+          <ChevronRight className="h-5 w-5 shrink-0 text-night-511" />
+        </button>
+      )}
     </motion.div>
   </div>
   );

@@ -158,7 +158,7 @@ export const AdminExpenses: React.FC = () => {
                       {exp.name}
                     </td>
                     <td className="py-3">
-                      <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${getCategoryStyle(exp.category)}`}>
+                      <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${getCategoryStyle(exp.category)}`}>
                         {exp.category}
                       </span>
                     </td>

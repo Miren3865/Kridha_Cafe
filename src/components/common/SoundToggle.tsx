@@ -23,7 +23,7 @@ export const SoundToggle: React.FC<{ compact?: boolean }> = ({ compact }) => {
         <span className="flex items-center gap-2.5">
           <Icon className="w-4 h-4 text-amber-700" /> Sounds
         </span>
-        <span className={`text-[10px] font-black px-2 py-0.5 rounded-full ${on ? 'bg-emerald-100 text-emerald-700' : 'bg-stone-100 text-stone-500'}`}>
+        <span className={`text-[11px] font-black px-2 py-0.5 rounded-full ${on ? 'bg-emerald-100 text-emerald-700' : 'bg-stone-100 text-stone-500'}`}>
           {on ? 'ON' : 'OFF'}
         </span>
       </button>

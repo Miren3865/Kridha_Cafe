@@ -9,14 +9,26 @@ import {
   Download,
   Flame,
 } from 'lucide-react';
+import { getCalendarDate } from '../../utils/dateUtils';
+
+const PERIOD = { Daily: 'Today', Weekly: 'Last 7 days', Monthly: 'This Month' } as const;
 
 export const AdminReports: React.FC = () => {
   const { orders, expenses } = useCafe();
   const [timeframe, setTimeframe] = useState<'Daily' | 'Weekly' | 'Monthly'>('Daily');
 
-  const completed = orders.filter((o) => o.status === 'completed');
+  // today, the last 7 days with today, or this calendar month
+  const today = getCalendarDate();
+  const now = new Date();
+  const from =
+    timeframe === 'Daily' ? today
+    : timeframe === 'Weekly' ? getCalendarDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6))
+    : `${today.slice(0, 7)}-01`;
+  const inPeriod = (date?: string) => !!date && date >= from && date <= today;
+
+  const completed = orders.filter((o) => o.status === 'completed' && inPeriod(o.date));
   const totalSales = completed.reduce((sum, o) => sum + o.total, 0);
-  const totalExpenses = expenses.reduce((sum, e) => sum + e.amount, 0);
+  const totalExpenses = expenses.filter((e) => inPeriod(e.date)).reduce((sum, e) => sum + e.amount, 0);
   const netProfit = totalSales - totalExpenses;
 
   // Best selling items ranking
@@ -55,13 +67,14 @@ export const AdminReports: React.FC = () => {
             <button
               key={tf}
               onClick={() => setTimeframe(tf)}
-              className={`px-3.5 py-1.5 text-xs ${
+              aria-pressed={timeframe === tf}
+              className={`min-h-9 px-3.5 py-1.5 text-xs ${
                 timeframe === tf
                   ? 'kridha-gold-flat'
                   : ''
               }`}
             >
-              {tf}
+              {PERIOD[tf]}
             </button>
           ))}
         </div>
@@ -77,10 +90,10 @@ export const AdminReports: React.FC = () => {
             <TrendingUp className="w-4 h-4 text-emerald-600" />
           </div>
           <div className="text-2xl font-black text-emerald-950">
-            ₹{(timeframe === 'Monthly' ? totalSales * 4.2 : totalSales).toLocaleString()}
+            ₹{totalSales.toLocaleString('en-IN')}
           </div>
-          <span className="text-[11px] text-emerald-700/70 mt-1 inline-block">
-            {timeframe} gross revenue
+          <span className="text-[11px] text-emerald-800 mt-1 inline-block">
+            {`${completed.length} completed orders`}
           </span>
         </div>
 
@@ -92,9 +105,9 @@ export const AdminReports: React.FC = () => {
             <Receipt className="w-4 h-4 text-rose-600" />
           </div>
           <div className="text-2xl font-black text-rose-950">
-            ₹{(timeframe === 'Monthly' ? totalExpenses * 3.8 : totalExpenses).toLocaleString()}
+            ₹{totalExpenses.toLocaleString('en-IN')}
           </div>
-          <span className="text-[11px] text-rose-700/70 mt-1 inline-block">
+          <span className="text-[11px] text-rose-800 mt-1 inline-block">
             Ingredients, utility, maintenance
           </span>
         </div>
@@ -106,8 +119,8 @@ export const AdminReports: React.FC = () => {
             </span>
             <Award className="w-4 h-4 text-amber-600" />
           </div>
-          <div className="text-2xl font-black text-amber-950">
-            ₹{(timeframe === 'Monthly' ? netProfit * 4.4 : netProfit).toLocaleString()}
+          <div className={`text-2xl font-black ${netProfit < 0 ? 'text-rose-700' : 'text-amber-950'}`}>
+            {netProfit < 0 ? '-' : ''}₹{Math.abs(netProfit).toLocaleString('en-IN')}
           </div>
           <span className="text-[11px] text-amber-800/80 font-semibold mt-1 inline-block">
             Estimated surplus margin
@@ -154,7 +167,7 @@ export const AdminReports: React.FC = () => {
               ))
             ) : (
               <p className="text-stone-400 italic p-3 text-sm border border-dashed border-stone-200 rounded-xl bg-stone-50 text-center">
-                No sales data available yet.
+                No sales in this period
               </p>
             )}
           </div>

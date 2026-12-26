@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { ArrowRight, CircleCheck, Download, EllipsisVertical, Share, SquarePlus } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { ArrowLeft, CircleCheck, Download, EllipsisVertical, Share, SquarePlus } from 'lucide-react';
 import { continueInBrowser, installApp, isIPhone, useCanInstall, useJustInstalled } from '../../services/customerPwa';
 import { LanguageSwitch } from '../common/LanguageSwitch';
 import { CAFE_FRONT } from './PhoneGate';
@@ -16,7 +16,7 @@ const ANDROID_STEPS = [
   { Icon: CircleCheck, text: 'Tap "Install"' },
 ];
 
-/** After scanning a table in the browser: download the app, or go on here. */
+/** Over the placed order, in a browser: download the app, or go back to the order. The phone's Back closes it too. */
 export const InstallScreen: React.FC<{ onContinue: () => void }> = ({ onContinue }) => {
   const canInstall = useCanInstall();
   const installed = useJustInstalled();
@@ -34,12 +34,22 @@ export const InstallScreen: React.FC<{ onContinue: () => void }> = ({ onContinue
       setShowSteps(true);
     }
   };
-  const goOn = () => {
-    continueInBrowser();
-    onContinue();
-  };
+  const close = useRef(onContinue);
+  close.current = onContinue;
+  useEffect(() => {
+    if (!window.history.state?.kridhaApp) window.history.pushState({ ...window.history.state, kridhaApp: true }, '');
+    const back = (e: PopStateEvent) => {
+      e.stopImmediatePropagation(); // the page behind stays where it is
+      continueInBrowser();
+      close.current();
+    };
+    window.addEventListener('popstate', back, true);
+    return () => window.removeEventListener('popstate', back, true);
+  }, []);
+  const goOn = () => window.history.back();
 
   return (
+    <div role="dialog" aria-modal="true" aria-label="Order with the Kridha app" className="fixed inset-0 z-[70] overflow-y-auto">
     <Shell>
       <div className="relative flex min-h-dvh flex-col bg-night-227 text-white">
         <div className="absolute inset-x-0 top-0 h-[55dvh] overflow-hidden" aria-hidden>
@@ -83,12 +93,13 @@ export const InstallScreen: React.FC<{ onContinue: () => void }> = ({ onContinue
               </ActionButton>
             )}
             <ActionButton type="button" tone="dark" onClick={goOn}>
-              <span>Continue to order here</span>
-              <ArrowRight className="h-5 w-5" />
+              <ArrowLeft className="h-5 w-5" />
+              <span>Back to my order</span>
             </ActionButton>
           </div>
         </div>
       </div>
     </Shell>
+    </div>
   );
 };

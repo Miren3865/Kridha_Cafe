@@ -258,7 +258,7 @@ const Column: React.FC<{ stage: Stage; orders: Order[]; room: number; lang: stri
         </span>
         <Heading stage={stage} lang={lang} />
         {pages.length > 1 && (
-          <span className="absolute bottom-1 right-4 text-[18px] font-black leading-5 text-[#14231c]">{page + 1}/{pages.length}</span>
+          <span className="shrink-0 rounded-full bg-[#14231c] px-3.5 text-[24px] font-black leading-[40px] text-white" translate="no">{page + 1}/{pages.length}</span>
         )}
       </div>
       {pages.length === 0 && (
@@ -287,9 +287,11 @@ const Notches: React.FC<{ color: string; className: string }> = ({ color, classN
   </>
 );
 
-const TokenTile: React.FC<{ order: Order; half: boolean; arrives: boolean; stage: Stage }> = ({ order, half, arrives, stage }) => (
+const TokenTile: React.FC<{ order: Order; half: boolean; arrives: boolean; stage: Stage }> = ({ order, half, arrives, stage }) => {
+  const [jumpsIn] = useState(arrives); // decided once, or the ones already here would jump in too
+  return (
   <article
-    className={`${stage.id === 'ready' ? 'tv-ready' : 'shadow-lg'} relative flex min-w-0 shrink-0 overflow-hidden rounded-3xl bg-white text-[#14231c] ${arrives ? 'tv-arrive' : ''} ${half ? 'flex-col' : ''}`}
+    className={`${stage.id === 'ready' ? 'tv-ready' : 'shadow-lg'} relative flex min-w-0 shrink-0 overflow-hidden rounded-3xl bg-white text-[#14231c] ${jumpsIn ? 'tv-arrive' : ''} ${half ? 'flex-col' : ''}`}
     style={{ height: TILE }}
   >
     <div className={`kridha-night flex items-center justify-center ${half ? 'h-[96px] w-full' : 'w-[210px] shrink-0 flex-col'}`}>
@@ -307,19 +309,21 @@ const TokenTile: React.FC<{ order: Order; half: boolean; arrives: boolean; stage
       </span>
     </div>
   </article>
-);
+  );
+};
 
 /** An order as a café ticket: dark head with a gold token, the items with their photos, a tear-off total. */
 const OrderCard: React.FC<{ part: Part; stage: Stage; arrives: boolean }> = ({ part, stage, arrives }) => {
   const { menuItems } = useCafe();
   const { order, from, to, last, height, row } = part;
+  const [jumpsIn] = useState(arrives);
   // what fits in this order's rows
   const photo = row > SHORT_ROW ? row - 12 : 0;
   const twoLines = row >= 60;
   const quantity = order.items.reduce((n, item) => n + item.quantity, 0);
   return (
     <article
-      className={`relative flex shrink-0 flex-col overflow-hidden rounded-[28px] bg-white text-[#14231c] shadow-[0_16px_30px_-14px_rgba(20,35,28,0.55)] ${arrives ? 'tv-arrive' : ''}`}
+      className={`relative flex shrink-0 flex-col overflow-hidden rounded-[28px] bg-white text-[#14231c] shadow-[0_16px_30px_-14px_rgba(20,35,28,0.55)] ${jumpsIn ? 'tv-arrive' : ''}`}
       style={{ height }}
     >
       <div className="kridha-night flex shrink-0 items-center gap-4 px-3" style={{ height: CARD_HEAD, borderBottom: `7px solid ${stage.color}` }}>

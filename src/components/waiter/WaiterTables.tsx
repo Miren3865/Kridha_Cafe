@@ -149,10 +149,10 @@ export const WaiterTables: React.FC<WaiterTablesProps> = ({ onSelectTable, hideH
   return (
     <div className="flex-1 overflow-y-auto p-3 sm:p-5 space-y-4 pb-20 md:pb-6 bg-[#F8F6F0] min-h-0">
       {!hideHeader && <WaiterHeader />}
-      <div className="flex items-center justify-between">
-        <div>
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
           <h2 className="text-xl font-extrabold text-stone-900 tracking-tight">Café Floor Tables</h2>
-          <p className="text-xs text-stone-500">Click a table to start order, serve, or collect payment</p>
+          <p className="hidden sm:block text-xs text-stone-500">Click a table to start order, serve, or collect payment</p>
         </div>
         {/* View toggle */}
         <div className="kridha-switch">
@@ -298,7 +298,7 @@ export const WaiterTables: React.FC<WaiterTablesProps> = ({ onSelectTable, hideH
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <span className="font-extrabold text-stone-900 text-lg sm:text-2xl leading-none pt-1">{table.name}</span>
                     <span
-                      className={`inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-full text-[10px] sm:text-xs font-bold border whitespace-nowrap ${badge.bg}`}
+                      className={`inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-full text-[11px] sm:text-xs font-bold border whitespace-nowrap ${badge.bg}`}
                     >
                       <span className={`w-2 h-2 rounded-full shrink-0 ${badge.dot}`} />
                       <span>{badge.label}</span>
@@ -317,7 +317,7 @@ export const WaiterTables: React.FC<WaiterTablesProps> = ({ onSelectTable, hideH
                       <span>Take Order</span>
                     </span>
                   ) : activeOrders.length > 1 ? (
-                    <div className="flex flex-wrap items-center gap-1.5 text-[10px] sm:text-xs font-bold w-full">
+                    <div className="flex flex-wrap items-center gap-1.5 text-[11px] sm:text-xs font-bold w-full">
                       {kitchenCount > 0 && (
                         <span className="text-amber-700 bg-amber-50 px-2 py-1 rounded-md border border-amber-200 flex items-center space-x-1">
                           <Clock className="w-3 h-3 text-amber-600" />
@@ -384,17 +384,17 @@ export const WaiterTables: React.FC<WaiterTablesProps> = ({ onSelectTable, hideH
 
             {/* Items */}
             <div className="bg-stone-50 rounded-2xl p-3 border border-stone-100 shadow-inner max-h-[50vh] overflow-y-auto">
-              <span className="font-black text-stone-400 uppercase tracking-widest text-[10px] mb-1.5 block">
+              <span className="font-black text-stone-400 uppercase tracking-widest text-[11px] mb-1.5 block">
                 Ordered Items
               </span>
               <div className="space-y-4">
                 {activeOrdersInModal.map((order) => (
                   <div key={order.id}>
                     <div className="flex justify-between items-center mb-1 border-b border-stone-200 pb-1">
-                      <span className="font-black text-stone-500 text-[10px] uppercase">
+                      <span className="font-black text-stone-500 text-[11px] uppercase">
                         Order {order.orderNumber}
                       </span>
-                      <span className="text-[10px] font-bold text-stone-400 uppercase">
+                      <span className="text-[11px] font-bold text-stone-400 uppercase">
                         {order.status}
                       </span>
                     </div>
@@ -438,12 +438,12 @@ export const WaiterTables: React.FC<WaiterTablesProps> = ({ onSelectTable, hideH
                               {!item.served && (
                                 <>
                                   {(item.servedCount || 0) > 0 && (
-                                    <span className="text-[9px] font-bold text-indigo-600 bg-indigo-50 border border-indigo-200 px-1.5 py-0.5 rounded-full">
+                                    <span className="text-[11px] font-bold text-indigo-600 bg-indigo-50 border border-indigo-200 px-1.5 py-0.5 rounded-full">
                                       {item.servedCount}/{item.quantity} Served
                                     </span>
                                   )}
                                   {((item.prepared || 0) - (item.servedCount || 0)) > 0 && (
-                                    <span className="text-[9px] font-bold text-emerald-600 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded-full">
+                                    <span className="text-[11px] font-bold text-emerald-600 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded-full">
                                       {((item.prepared || 0) - (item.servedCount || 0))} Ready
                                     </span>
                                   )}
@@ -552,7 +552,7 @@ export const WaiterTables: React.FC<WaiterTablesProps> = ({ onSelectTable, hideH
                       >
                         <QrCode className="w-5 h-5 text-amber-600 mb-1" />
                         <span className="font-extrabold text-xs">UPI</span>
-                        <span className="text-[10px] text-stone-400">QR Code</span>
+                        <span className="text-[11px] text-stone-400">QR Code</span>
                       </button>
 
                       <button
@@ -565,7 +565,7 @@ export const WaiterTables: React.FC<WaiterTablesProps> = ({ onSelectTable, hideH
                       >
                         <Banknote className="w-5 h-5 text-amber-600 mb-1" />
                         <span className="font-extrabold text-xs">Cash</span>
-                        <span className="text-[10px] text-stone-400">Cash Box</span>
+                        <span className="text-[11px] text-stone-400">Cash Box</span>
                       </button>
 
                       <button
@@ -578,7 +578,7 @@ export const WaiterTables: React.FC<WaiterTablesProps> = ({ onSelectTable, hideH
                       >
                         <CreditCard className="w-5 h-5 text-amber-600 mb-1" />
                         <span className="font-extrabold text-xs">Card</span>
-                        <span className="text-[10px] text-stone-400">POS Swipe</span>
+                        <span className="text-[11px] text-stone-400">POS Swipe</span>
                       </button>
                     </div>
                   </div>

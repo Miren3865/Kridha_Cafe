@@ -6,11 +6,23 @@ import {
   Coins,
   ArrowUpRight,
 } from 'lucide-react';
+import { StatusBadge } from '../common/StatusBadge';
+import { OrderRows } from './AdminOrders';
+import { TableStatus } from '../../types';
 import { getCalendarDate } from '../../utils/dateUtils';
 
 interface AdminDashboardProps {
   onNavigate: (tab: string) => void;
 }
+
+/** Every table's colour and word on the dashboard. */
+const TABLE_LOOK: Record<TableStatus, { label: string; box: string }> = {
+  available: { label: 'Free', box: 'bg-stone-50 text-emerald-700 ring-1 ring-stone-200' },
+  occupied: { label: 'Active', box: 'bg-stone-900 text-amber-300' },
+  preparing: { label: 'Active', box: 'bg-stone-900 text-amber-300' },
+  ready: { label: 'Ready', box: 'bg-emerald-600 text-white' },
+  served: { label: 'Served', box: 'bg-indigo-100 text-indigo-800 ring-1 ring-indigo-200' },
+};
 
 export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) => {
   const { orders, expenses, tables } = useCafe();
@@ -38,24 +50,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
   const todayExpenses = expenses.filter(e => !e.date || e.date === today).reduce((sum, e) => sum + e.amount, 0);
   const estimatedNet = todaySales - todayExpenses;
 
-  // Hourly Sales Data for Chart (8 AM to 8 PM)
-  const hourlyLabels = [
-    '8 AM',
-    '9 AM',
-    '10 AM',
-    '11 AM',
-    '12 PM',
-    '1 PM',
-    '2 PM',
-    '3 PM',
-    '4 PM',
-    '5 PM',
-    '6 PM',
-    '7 PM',
-    '8 PM',
-  ];
-
-  const hourlySales = new Array(13).fill(0);
+  // Sales by the hour: 8 AM to 8 PM, and longer when something was sold earlier or later
+  const byHour = new Array(24).fill(0);
   completedOrders.forEach((o) => {
     const timeStr = o.completedAt || o.createdAt;
     if (!timeStr) return;
@@ -74,15 +70,22 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
       }
     }
 
-    if (hour >= 8 && hour <= 20) {
-      hourlySales[hour - 8] += o.total;
-    }
+    if (hour >= 0 && hour <= 23) byHour[hour] += o.total;
+  });
+  const soldAt = byHour.flatMap((amount, h) => (amount ? [h] : []));
+  const firstHour = Math.min(8, ...soldAt);
+  const hourlySales = byHour.slice(firstHour, Math.max(20, ...soldAt) + 1);
+  const hourlyLabels = hourlySales.map((_, i) => {
+    const h = firstHour + i;
+    return `${h % 12 || 12} ${h < 12 ? 'AM' : 'PM'}`;
   });
   const maxSaleHour = Math.max(...hourlySales, 1);
 
   const itemsPerPage = 5;
   const totalPages = Math.ceil(orders.length / itemsPerPage);
-  const paginatedOrders = orders.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
+  // newest first: the bill number only goes up
+  const newestFirst = [...orders].sort((a, b) => (b.billNumber ?? (Number(b.orderNumber) || 0)) - (a.billNumber ?? (Number(a.orderNumber) || 0)));
+  const paginatedOrders = newestFirst.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
 
   return (
     <div className="space-y-6 animate-page-enter">
@@ -152,9 +155,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
               </button>
             </div>
 
-            <div className="overflow-x-auto">
+            <OrderRows orders={paginatedOrders} />
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left">
-                <thead className="bg-stone-50 text-[10px] uppercase tracking-wider text-stone-400 font-bold">
+                <thead className="bg-stone-50 text-[11px] uppercase tracking-wider text-stone-400 font-bold">
                   <tr>
                     <th className="px-5 py-3">Order</th>
                     <th className="px-5 py-3">Table</th>
@@ -185,36 +189,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
                         </td>
                         <td className="px-5 py-4 font-semibold text-stone-900">₹{ord.total}</td>
                         <td className="px-5 py-4">
-                          {ord.status === 'ready' && (
-                            <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-green-100 text-green-700 uppercase">
-                              Ready
-                            </span>
-                          )}
-                          {ord.status === 'served' && (
-                            <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-800 uppercase">
-                              Served
-                            </span>
-                          )}
-                          {ord.status === 'preparing' && (
-                            <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-orange-100 text-orange-700 uppercase">
-                              Preparing
-                            </span>
-                          )}
-                          {ord.status === 'new' && (
-                            <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-blue-100 text-blue-700 uppercase">
-                              New
-                            </span>
-                          )}
-                          {ord.status === 'completed' && (
-                            <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-stone-100 text-stone-600 uppercase">
-                              Done
-                            </span>
-                          )}
-                          {ord.status === 'cancelled' && (
-                            <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-red-50 text-red-600 uppercase">
-                              Cancelled
-                            </span>
-                          )}
+                          <StatusBadge status={ord.status} />
                         </td>
                       </tr>
                     );
@@ -225,7 +200,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
 
             <div className="p-4 border-t border-stone-100 flex items-center justify-between bg-stone-50/50 mt-auto">
               <span className="text-xs text-stone-500 font-medium">
-                Showing {(currentPage - 1) * itemsPerPage + 1} to {Math.min(currentPage * itemsPerPage, orders.length)} of {orders.length} orders
+                Showing {orders.length ? (currentPage - 1) * itemsPerPage + 1 : 0} to {Math.min(currentPage * itemsPerPage, orders.length)} of {orders.length} orders
               </span>
               <div className="flex items-center space-x-2">
                 <button
@@ -252,7 +227,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
           {/* Table Availability Card */}
                       <div className="bg-white p-5 rounded-2xl border border-stone-200 shadow-sm">
               <div className="flex items-center justify-between mb-4">
-                <h2 className="font-bold text-stone-800">Table Availability</h2>
+                <div>
+                  <h2 className="font-bold text-stone-800">Table Availability</h2>
+                  <p className="mt-0.5 text-xs font-semibold text-emerald-700">{`${tables.filter((t) => t.status === 'available').length} of ${tables.length} free`}</p>
+                </div>
                 <button
                   onClick={() => onNavigate('tables')}
                   className="text-[11px] font-bold text-[#B45309] uppercase tracking-wider hover:underline"
@@ -261,56 +239,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
                 </button>
               </div>
 
-              <div className="grid grid-cols-3 gap-3">
-                {tables.slice(0, 6).map((tbl) => {
-                  const isReady = tbl.status === 'ready';
-                  const isServed = tbl.status === 'served';
-                  const isActive = tbl.status === 'occupied' || tbl.status === 'preparing';
-
-                  if (isReady) {
-                    return (
-                      <div
-                        key={tbl.id}
-                        className="aspect-square rounded-xl border border-emerald-500 bg-emerald-50 flex flex-col items-center justify-center p-2"
-                      >
-                        <p className="text-[10px] font-bold text-emerald-800">{tbl.number}</p>
-                        <p className="text-[10px] font-bold text-emerald-700 uppercase mt-1">Ready</p>
-                      </div>
-                    );
-                  }
-
-                  if (isServed) {
-                    return (
-                      <div
-                        key={tbl.id}
-                        className="aspect-square rounded-xl border border-indigo-300 bg-indigo-50 flex flex-col items-center justify-center p-2"
-                      >
-                        <p className="text-[10px] font-bold text-indigo-900">{tbl.number}</p>
-                        <p className="text-[10px] font-bold text-indigo-700 uppercase mt-1">Served</p>
-                      </div>
-                    );
-                  }
-
-                  if (isActive) {
-                    return (
-                      <div
-                        key={tbl.id}
-                        className="aspect-square rounded-xl border border-stone-200 bg-stone-900 text-white flex flex-col items-center justify-center p-2"
-                      >
-                        <p className="text-[10px] font-bold text-stone-400">{tbl.number}</p>
-                        <p className="text-[10px] font-bold text-orange-400 uppercase mt-1">Active</p>
-                      </div>
-                    );
-                  }
-
+              <div className="grid grid-cols-4 gap-2 sm:grid-cols-7 lg:grid-cols-4">
+                {tables.map((tbl) => {
+                  const look = TABLE_LOOK[tbl.status] ?? TABLE_LOOK.available;
                   return (
-                    <div
+                    <button
                       key={tbl.id}
-                      className="aspect-square rounded-xl border border-stone-100 bg-stone-50 flex flex-col items-center justify-center p-2"
+                      type="button"
+                      onClick={() => onNavigate('pos')}
+                      className={`flex min-h-16 flex-col items-center justify-center rounded-xl p-1.5 transition-transform hover:-translate-y-0.5 ${look.box}`}
                     >
-                      <p className="text-[10px] font-bold text-stone-400">{tbl.number}</p>
-                      <p className="text-[10px] font-bold text-green-600 uppercase mt-1">Free</p>
-                    </div>
+                      <span className="text-base font-black leading-5" translate="no">{tbl.number}</span>
+                      <span className="mt-0.5 text-[11px] font-bold leading-4">{look.label}</span>
+                    </button>
                   );
                 })}
               </div>
@@ -334,14 +275,14 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
           </button>
         </div>
 
-        <div className="h-44 sm:h-48 flex items-end gap-2 sm:gap-4 pt-6 pb-2 px-1">
+        <div className="h-44 sm:h-48 flex items-end gap-1 sm:gap-4 pt-6 pb-2 px-1">
           {hourlyLabels.map((hour, idx) => {
             const amount = hourlySales[idx];
             const heightPercent = Math.round((amount / maxSaleHour) * 100);
 
             return (
               <div key={hour} className="flex-1 flex flex-col items-center group relative h-full justify-end cursor-pointer">
-                <div className="absolute -top-7 hidden group-hover:flex bg-amber-950/90 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-md whitespace-nowrap shadow-md z-10 animate-modal-spring pointer-events-none">
+                <div className={`absolute -top-6 bg-amber-950/90 text-white text-[11px] font-bold px-1.5 py-0.5 rounded-md whitespace-nowrap shadow-md z-10 pointer-events-none ${amount === maxSaleHour ? 'flex' : 'hidden group-hover:flex'}`}>
                   ₹{amount}
                 </div>
                 <div
@@ -351,8 +292,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onNavigate }) =>
                   }}
                   className="w-full bg-gradient-to-t from-amber-500 via-orange-400 to-amber-300 group-hover:from-amber-600 group-hover:to-orange-500 rounded-t-lg transition-all duration-300 shadow-2xs animate-bar-grow group-hover:scale-y-105"
                 />
-                <span className="text-[10px] sm:text-xs text-stone-400 font-medium mt-2 whitespace-nowrap group-hover:text-amber-800 transition-colors">
-                  {hour}
+                <span className="text-[11px] sm:text-xs text-stone-500 font-medium mt-2 whitespace-nowrap group-hover:text-amber-800 transition-colors">
+                  <span className={idx % 3 ? 'hidden sm:inline' : ''}>{hour}</span>
+                  {idx % 3 !== 0 && <span className="sm:hidden" aria-hidden>&nbsp;</span>}
                 </span>
               </div>
             );

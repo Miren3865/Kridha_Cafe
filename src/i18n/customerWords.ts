@@ -17,7 +17,9 @@ Order could not be sent. Please order at the counter. | ઓર્ડર મો�
 Order with the Kridha app | Kridha એપથી ઓર્ડર કરો | Kridha ऐप से ऑर्डर करें
 Give your name and number just once. After that, scan your table in the app and the menu opens right away. | નામ અને નંબર ફક્ત એક જ વાર આપો. પછી એપમાં ટેબલ સ્કેન કરો એટલે સીધું મેનુ ખૂલશે. | नाम और नंबर सिर्फ़ एक बार दें। उसके बाद ऐप में टेबल स्कैन करते ही सीधे मेनू खुलेगा।
 Download app | એપ ડાઉનલોડ કરો | ऐप डाउनलोड करें
-Continue to order here | અહીં જ ઓર્ડર કરો | यहीं ऑर्डर करें
+Back to my order | મારા ઓર્ડર પર પાછા જાઓ | मेरे ऑर्डर पर वापस जाएं
+Get the Kridha app | Kridha એપ મેળવો | Kridha ऐप पाएं
+Next time your name and number are not asked again | આવતી વખતે નામ અને નંબર ફરી નહીં પૂછાય | अगली बार नाम और नंबर फिर नहीं पूछे जाएंगे
 The app is being added | એપ ઉમેરાઈ રહી છે | ऐप जोड़ा जा रहा है
 Open Kridha from your home screen, then scan the QR code on your table. Your name and number are asked only the first time. | હોમ સ્ક્રીન પરથી Kridha ખોલો, પછી ટેબલ પરનો QR કોડ સ્કેન કરો. નામ અને નંબર ફક્ત પહેલી વાર પૂછાશે. | होम स्क्रीन से Kridha खोलें, फिर टेबल का QR कोड स्कैन करें। नाम और नंबर सिर्फ़ पहली बार पूछे जाएंगे।
 Tap the Share button of your browser | બ્રાઉઝરનું Share બટન દબાવો | ब्राउज़र का Share बटन दबाएं

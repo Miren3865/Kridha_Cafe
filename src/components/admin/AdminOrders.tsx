@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useCafe } from '../../context/CafeContext';
 import { Order } from '../../types';
 import {
@@ -6,6 +6,7 @@ import {
   UtensilsCrossed, Hash, Table, CheckCircle2, ChefHat,
   ShoppingBag, Banknote, Smartphone, Printer, Receipt,
 } from 'lucide-react';
+import { StatusBadge } from '../common/StatusBadge';
 import { useModalClose } from '../../hooks/useModalClose';
 import { getCalendarDate } from '../../utils/dateUtils';
 import { getOrderItemImage } from '../../utils/menuImages';
@@ -14,30 +15,52 @@ import { sendKotToPrinter, sendBillToPrinter } from '../../utils/printerService'
 
 // ─── Helpers ───────────────────────────────────────────────────────────────
 
-const statusMeta: Record<string, { label: string; bg: string; text: string; dot: string }> = {
-  new: { label: 'New', bg: 'bg-blue-50', text: 'text-blue-700', dot: 'bg-blue-500' },
-  preparing: { label: 'Preparing', bg: 'bg-orange-50', text: 'text-orange-700', dot: 'bg-orange-500 animate-pulse' },
-  ready: { label: 'Ready', bg: 'bg-emerald-50', text: 'text-emerald-700', dot: 'bg-emerald-500 animate-ping' },
-  served: { label: 'Served', bg: 'bg-indigo-50', text: 'text-indigo-700', dot: 'bg-indigo-500' },
-  completed: { label: 'Completed', bg: 'bg-stone-100', text: 'text-stone-600', dot: 'bg-stone-400' },
-  cancelled: { label: 'Cancelled', bg: 'bg-red-50', text: 'text-red-600', dot: 'bg-red-400' },
-};
-
 const paymentIcon: Record<string, React.ReactNode> = {
   upi: <Smartphone className="w-3.5 h-3.5 text-amber-600" />,
   cash: <Banknote className="w-3.5 h-3.5 text-amber-600" />,
   card: <CreditCard className="w-3.5 h-3.5 text-amber-600" />,
 };
 
-const StatusBadge: React.FC<{ status: string; size?: 'sm' | 'md' }> = ({ status, size = 'sm' }) => {
-  const meta = statusMeta[status] || statusMeta.new;
-  return (
-    <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-bold uppercase tracking-wide ${meta.bg} ${meta.text} ${size === 'md' ? 'text-xs' : 'text-[10px]'}`}>
-      <span className={`w-1.5 h-1.5 rounded-full ${meta.dot}`} />
-      {meta.label}
-    </span>
+/** Orders shown at once in the long lists; "Show more" adds as many again. */
+export const LIST_STEP = 50;
+export const ShowMore: React.FC<{ shown: number; total: number; onMore: () => void }> = ({ shown, total, onMore }) =>
+  shown >= total ? null : (
+    <div className="flex items-center justify-center gap-3 border-t border-stone-100 p-4">
+      <span className="text-xs font-semibold text-stone-500" translate="no">{shown} / {total}</span>
+      <button type="button" onClick={onMore} className="btn-interactive min-h-10 rounded-xl bg-amber-100 px-5 text-sm font-bold text-amber-900 hover:bg-amber-200">
+        Show more
+      </button>
+    </div>
   );
-};
+
+/** Phones: an order as a row that fits the screen, with its status and total in view (the table needs a wide screen). */
+export const OrderRows: React.FC<{ orders: Order[]; onOpen?: (order: Order) => void }> = ({ orders, onOpen }) => (
+  <ul className="md:hidden">
+    {orders.map((o, i) => (
+      <li key={o.id} className={i ? 'border-t border-stone-100' : ''}>
+        <button type="button" disabled={!onOpen} onClick={() => onOpen?.(o)} className="flex w-full items-start gap-3 px-4 py-3.5 text-left active:bg-amber-50">
+          <span className="min-w-0 flex-1">
+            <span className="flex items-baseline gap-2">
+              <span className="text-[15px] font-extrabold text-stone-900">{o.tableNumber}</span>
+              <span className="font-mono text-xs font-bold text-amber-800" translate="no">#{o.orderNumber}</span>
+            </span>
+            {o.customerName && <span className="block truncate text-xs font-bold text-amber-700">{o.customerName}</span>}
+            <span className="mt-0.5 line-clamp-2 text-xs leading-5 text-stone-600">{o.items.map((it) => `${it.quantity}× ${it.name}`).join(', ')}</span>
+            <span className="mt-1 block text-[11px] font-semibold text-stone-500" translate="no">
+              {o.date ? new Date(o.date).toLocaleDateString('en-GB') : ''}{o.createdAt && !o.createdAt.includes('T') ? ` · ${o.createdAt}` : ''}
+            </span>
+          </span>
+          <span className="flex shrink-0 flex-col items-end gap-1.5">
+            <span className={`text-base font-black ${o.status === 'cancelled' ? 'text-stone-400 line-through' : 'text-stone-900'}`}>₹{o.total.toLocaleString('en-IN')}</span>
+            <StatusBadge status={o.status} />
+            {o.paymentMethod && <span className="text-[11px] font-bold uppercase text-stone-500">{o.paymentMethod}</span>}
+            {o.checkPayment && o.status !== 'cancelled' && <span className="rounded-md bg-rose-50 px-1.5 py-0.5 text-[11px] font-bold text-rose-700">Check UPI</span>}
+          </span>
+        </button>
+      </li>
+    ))}
+  </ul>
+);
 
 // ─── Order Detail Modal ─────────────────────────────────────────────────────
 
@@ -87,7 +110,7 @@ const OrderDetailModal: React.FC<{ order: Order; onClose: () => void }> = ({ ord
 
               <div className="flex items-start justify-between pr-10">
                 <div>
-                  <p className="text-[10px] uppercase tracking-widest text-amber-800 font-bold mb-1">Order Receipt</p>
+                  <p className="text-[11px] uppercase tracking-widest text-amber-800 font-bold mb-1">Order Receipt</p>
                   <h2 className="text-3xl font-black tracking-tight text-stone-900">{order.orderNumber}</h2>
                   <p className="text-sm text-stone-500 mt-0.5">{dateStr} · {order.createdAt || '—'}</p>
                 </div>
@@ -105,7 +128,7 @@ const OrderDetailModal: React.FC<{ order: Order; onClose: () => void }> = ({ ord
                   <div key={label} className="bg-white rounded-2xl px-3 py-2.5 border border-amber-200/90 shadow-2xs">
                     <div className="flex items-center gap-1.5 text-stone-500 mb-1">
                       {icon}
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-stone-500">{label}</span>
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-stone-500">{label}</span>
                     </div>
                     <p className="text-xs font-black text-stone-900 truncate">{value}</p>
                   </div>
@@ -118,7 +141,7 @@ const OrderDetailModal: React.FC<{ order: Order; onClose: () => void }> = ({ ord
 
               {/* Items — grouped by batch */}
               <div>
-                <p className="text-[10px] uppercase tracking-widest text-stone-400 font-bold mb-3 flex items-center gap-1.5">
+                <p className="text-[11px] uppercase tracking-widest text-stone-400 font-bold mb-3 flex items-center gap-1.5">
                   <UtensilsCrossed className="w-3.5 h-3.5" /> Items Ordered
                 </p>
 
@@ -128,7 +151,7 @@ const OrderDetailModal: React.FC<{ order: Order; onClose: () => void }> = ({ ord
                       {batchNum > 1 && (
                         <div className="flex items-center gap-2 mb-2">
                           <div className="h-px flex-1 bg-amber-200" />
-                          <span className="text-[9px] font-bold text-amber-600 uppercase tracking-wider px-2 py-0.5 bg-amber-50 rounded-full border border-amber-200">
+                          <span className="text-[11px] font-bold text-amber-600 uppercase tracking-wider px-2 py-0.5 bg-amber-50 rounded-full border border-amber-200">
                             Addition {batchNum - 1}
                           </span>
                           <div className="h-px flex-1 bg-amber-200" />
@@ -143,7 +166,7 @@ const OrderDetailModal: React.FC<{ order: Order; onClose: () => void }> = ({ ord
                               className={`flex items-center justify-between px-4 py-3 ${idx < batches[batchNum].length - 1 ? 'border-b border-stone-50' : ''}`}
                             >
                               <div className="flex items-center gap-3">
-                                <span className="w-6 h-6 rounded-lg bg-amber-100 text-amber-700 text-[10px] font-black flex items-center justify-center flex-shrink-0">
+                                <span className="w-6 h-6 rounded-lg bg-amber-100 text-amber-700 text-[11px] font-black flex items-center justify-center flex-shrink-0">
                                   {item.quantity}
                                 </span>
                                 <div className="w-8 h-8 rounded-lg bg-white border border-stone-200 p-0.5 shrink-0 flex items-center justify-center shadow-2xs overflow-hidden">
@@ -158,13 +181,13 @@ const OrderDetailModal: React.FC<{ order: Order; onClose: () => void }> = ({ ord
                                     <p className="text-sm font-semibold text-stone-800">{item.name}</p>
                                     {item.notes && <p className="text-sm font-semibold text-orange-700">{item.notes}</p>}
                                   </div>
-                                  {item.category && <p className="text-[10px] text-stone-400 mt-0.5">{item.category}</p>}
+                                  {item.category && <p className="text-[11px] text-stone-400 mt-0.5">{item.category}</p>}
                                 </div>
                               </div>
                               <div className="text-right">
                                 <p className="text-sm font-bold text-stone-900 font-mono">₹{item.price * item.quantity}</p>
                                 {item.quantity > 1 && (
-                                  <p className="text-[10px] text-stone-400 font-mono">₹{item.price} each</p>
+                                  <p className="text-[11px] text-stone-400 font-mono">₹{item.price} each</p>
                                 )}
                               </div>
                             </div>
@@ -179,7 +202,7 @@ const OrderDetailModal: React.FC<{ order: Order; onClose: () => void }> = ({ ord
               {/* Notes */}
               {order.notes && (
                 <div className="bg-amber-50 border border-amber-200 rounded-2xl px-4 py-3">
-                  <p className="text-[10px] uppercase tracking-wider text-amber-600 font-bold mb-1">Special Notes</p>
+                  <p className="text-[11px] uppercase tracking-wider text-amber-600 font-bold mb-1">Special Notes</p>
                   <p className="text-sm text-amber-900">{order.notes}</p>
                 </div>
               )}
@@ -187,7 +210,7 @@ const OrderDetailModal: React.FC<{ order: Order; onClose: () => void }> = ({ ord
               {/* Bill summary */}
               <div className="bg-white border border-stone-100 rounded-2xl overflow-hidden">
                 <div className="px-4 py-3 border-b border-stone-50">
-                  <p className="text-[10px] uppercase tracking-widest text-stone-400 font-bold">Bill Summary</p>
+                  <p className="text-[11px] uppercase tracking-widest text-stone-400 font-bold">Bill Summary</p>
                 </div>
                 <div className="px-4 py-3 space-y-2">
                   <div className="flex justify-between text-sm text-stone-600">
@@ -209,7 +232,7 @@ const OrderDetailModal: React.FC<{ order: Order; onClose: () => void }> = ({ ord
 
               {/* Timeline */}
               <div>
-                <p className="text-[10px] uppercase tracking-widest text-stone-400 font-bold mb-3 flex items-center gap-1.5">
+                <p className="text-[11px] uppercase tracking-widest text-stone-400 font-bold mb-3 flex items-center gap-1.5">
                   <Clock className="w-3.5 h-3.5" /> Timeline
                 </p>
                 <div className="space-y-2">
@@ -227,7 +250,7 @@ const OrderDetailModal: React.FC<{ order: Order; onClose: () => void }> = ({ ord
                         </div>
                         <div className="pb-2">
                           <p className="text-xs font-semibold text-stone-700">{event.label}</p>
-                          <p className="text-[10px] text-stone-400">{event.time || '—'}</p>
+                          <p className="text-[11px] text-stone-400">{event.time || '—'}</p>
                         </div>
                       </div>
                     ))}
@@ -320,6 +343,9 @@ export const AdminOrders: React.FC = () => {
   const [toDate, setToDate] = useState<string>('');
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
 
+  const [shown, setShown] = useState(LIST_STEP);
+  useEffect(() => setShown(LIST_STEP), [search, statusFilter, fromDate, toDate]);
+
   const hasActiveFilters = fromDate || toDate || search || statusFilter !== 'all';
 
   const clearFilters = () => {
@@ -385,6 +411,7 @@ export const AdminOrders: React.FC = () => {
                 <button
                   onClick={clearFilters}
                   title="Clear all filters"
+                  aria-label="Clear all filters"
                   className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-red-50 border border-red-200 text-red-600 text-xs font-semibold hover:bg-red-100 transition-colors whitespace-nowrap"
                 >
                   <X className="w-3.5 h-3.5" />
@@ -405,7 +432,7 @@ export const AdminOrders: React.FC = () => {
                 className="text-xs text-stone-800 bg-transparent w-full focus:outline-hidden"
               />
               {search && (
-                <button onClick={() => setSearch('')} className="text-stone-400 hover:text-stone-600">
+                <button onClick={() => setSearch('')} aria-label="Clear search" className="text-stone-400 hover:text-stone-600">
                   <X className="w-3.5 h-3.5" />
                 </button>
               )}
@@ -414,7 +441,7 @@ export const AdminOrders: React.FC = () => {
         </div>
 
         {/* Status chips with distinct pastel colors */}
-        <div className="flex space-x-2 overflow-x-auto py-2 -my-2 px-2 -mx-2 no-scrollbar">
+        <div className="flex space-x-2 overflow-x-auto py-1 px-2 -mx-2 no-scrollbar">
           {(
             [
               { id: 'all', label: `All Orders (${orders.length})`, active: 'bg-amber-100 text-amber-900 border-amber-300' },
@@ -426,7 +453,7 @@ export const AdminOrders: React.FC = () => {
             <button
               key={st.id}
               onClick={() => setStatusFilter(st.id)}
-              className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap border ${statusFilter === st.id
+              className={`min-h-10 px-3.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap border ${statusFilter === st.id
                   ? `${st.active} shadow-2xs`
                   : 'bg-white border-stone-200 text-stone-600 hover:bg-[#F7F4EE]'
                 }`}
@@ -462,9 +489,11 @@ export const AdminOrders: React.FC = () => {
               )}
             </div>
           ) : (
-            <div className="overflow-x-auto">
+            <>
+            <OrderRows orders={filteredOrders.slice(0, shown)} onOpen={setSelectedOrder} />
+            <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left text-xs sm:text-sm">
-                <thead className="bg-stone-50 text-[10px] uppercase tracking-wider text-stone-400 font-bold border-b border-stone-100">
+                <thead className="bg-stone-50 text-[11px] uppercase tracking-wider text-stone-400 font-bold border-b border-stone-100">
                   <tr>
                     <th className="px-5 py-3">Date</th>
                     <th className="px-5 py-3">Order</th>
@@ -478,7 +507,7 @@ export const AdminOrders: React.FC = () => {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-stone-100 text-stone-800">
-                  {filteredOrders.map((ord) => (
+                  {filteredOrders.slice(0, shown).map((ord) => (
                     <tr
                       key={ord.id}
                       onClick={() => setSelectedOrder(ord)}
@@ -495,7 +524,7 @@ export const AdminOrders: React.FC = () => {
                         {ord.customerName && <div className="text-[11px] text-amber-700 font-bold">{ord.customerName}</div>}
                       </td>
                       <td className="px-5 py-4 text-stone-600">{ord.waiterName}</td>
-                      <td className="px-5 py-4 text-stone-400 max-w-xs truncate text-xs">
+                      <td className="px-5 py-4 text-stone-600 max-w-xs truncate text-xs">
                         {ord.items.map((i) => `${i.quantity}× ${i.name}`).join(', ')}
                       </td>
                       <td className="px-5 py-4">
@@ -504,7 +533,7 @@ export const AdminOrders: React.FC = () => {
                       <td className="px-5 py-4 uppercase text-[11px] font-mono text-stone-500">
                         {ord.paymentMethod || '—'}
                         {ord.checkPayment && ord.status !== 'cancelled' && (
-                          <div className="mt-1 w-fit whitespace-nowrap rounded-md border border-rose-200 bg-rose-50 px-1.5 py-0.5 font-sans text-[10px] font-bold normal-case text-rose-700">
+                          <div className="mt-1 w-fit whitespace-nowrap rounded-md border border-rose-200 bg-rose-50 px-1.5 py-0.5 font-sans text-[11px] font-bold normal-case text-rose-700">
                             Check UPI
                           </div>
                         )}
@@ -513,7 +542,7 @@ export const AdminOrders: React.FC = () => {
                         ₹{ord.total}
                       </td>
                       <td className="px-4 py-4">
-                        <span className="opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1 text-amber-600 text-xs font-semibold whitespace-nowrap">
+                        <span className="flex items-center gap-1 text-amber-700 text-xs font-semibold whitespace-nowrap">
                           <Eye className="w-3.5 h-3.5" /> View
                         </span>
                       </td>
@@ -522,6 +551,8 @@ export const AdminOrders: React.FC = () => {
                 </tbody>
               </table>
             </div>
+            <ShowMore shown={Math.min(shown, filteredOrders.length)} total={filteredOrders.length} onMore={() => setShown((n) => n + LIST_STEP)} />
+            </>
           )}
         </div>
       </div>

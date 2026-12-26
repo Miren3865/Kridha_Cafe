@@ -1058,7 +1058,7 @@ export const WaiterOrderTaking: React.FC<WaiterOrderTakingProps> = ({
                   <Printer className="w-4 h-4 text-stone-600" />
                   <div>
                     <span className="text-xs font-bold text-stone-800 block">Direct Bill &amp; KOT Print</span>
-                    <span className="text-[10px] text-stone-500 block">
+                    <span className="text-[11px] text-stone-500 block">
                       {settings?.billPrinterName || 'BILL'} + {settings?.kitchenPrinterName || 'KITCHEN'} (TVS RP 3200 LITE)
                     </span>
                   </div>

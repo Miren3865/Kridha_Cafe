@@ -190,17 +190,17 @@ export const WaiterHome: React.FC<WaiterHomeProps> = ({
         <div className="bg-emerald-600 text-white rounded-2xl p-4 shadow-md flex flex-col space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-2.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-white animate-ping" />
+              <span className="w-2.5 h-2.5 shrink-0 rounded-full bg-white animate-pulse" />
               <div>
                 <p className="font-extrabold text-sm">
                   {readyOrders.length} {readyOrders.length === 1 ? 'Order' : 'Orders'} Ready for Serving!
                 </p>
-                <p className="text-[11px] text-emerald-100">Deliver food & beverages to the table</p>
+                <p className="text-xs text-emerald-50">Deliver food & beverages to the table</p>
               </div>
             </div>
             <button
               onClick={onNavigateToOrders}
-              className="text-xs bg-white/20 hover:bg-white/30 text-white px-2.5 py-1 rounded-lg font-bold flex items-center space-x-1"
+              className="min-h-10 shrink-0 text-xs bg-white/20 hover:bg-white/30 text-white px-3 rounded-lg font-bold flex items-center space-x-1"
             >
               <span>View All</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -212,7 +212,7 @@ export const WaiterHome: React.FC<WaiterHomeProps> = ({
               <button
                 key={ro.id}
                 onClick={() => handleServeFromModal(ro.id)}
-                className="px-3 py-1.5 bg-white text-emerald-900 hover:bg-emerald-50 font-bold text-xs rounded-xl shadow-xs flex items-center space-x-1.5 transition-all active:scale-95"
+                className="min-h-11 px-4 bg-white text-emerald-900 hover:bg-emerald-50 font-bold text-sm rounded-xl shadow-xs flex items-center space-x-1.5 transition-all active:scale-95"
               >
                 <Utensils className="w-3.5 h-3.5 text-emerald-600" />
                 <span>Serve to {ro.tableNumber}</span>
@@ -224,12 +224,12 @@ export const WaiterHome: React.FC<WaiterHomeProps> = ({
 
       {/* Tables Section */}
       <div>
-        <div className="flex items-center justify-between mb-3">
-          <div>
+        <div className="flex items-center justify-between gap-3 mb-3">
+          <div className="min-w-0">
             <h3 className="text-xs font-bold uppercase tracking-wider text-stone-500">
               Café Tables
             </h3>
-            <p className="text-[11px] text-stone-400">Click a table to take order, serve, or settle payment</p>
+            <p className="hidden sm:block text-xs text-stone-500">Click a table to take order, serve, or settle payment</p>
           </div>
 
           <div className="flex items-center gap-2">
@@ -272,7 +272,7 @@ export const WaiterHome: React.FC<WaiterHomeProps> = ({
 
         {/* Tables Grid */}
         {view === 'grid' && (
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 animate-page-enter">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4 animate-page-enter">
           {tables.map((table, idx) => {
             const activeOrders = getActiveOrdersForTable(table.id);
 
@@ -314,7 +314,7 @@ export const WaiterHome: React.FC<WaiterHomeProps> = ({
                 id={`table-card-${table.number}`}
                 style={{ animationDelay: `${(idx % 9) * 40}ms` }}
                 onClick={() => handleTableCardClick(table)}
-                className={`card-interactive bg-white rounded-3xl border p-5 sm:p-6 cursor-pointer transition-all shadow-sm flex flex-col justify-between min-h-[180px] sm:min-h-[200px] ${isReady
+                className={`card-interactive bg-white rounded-3xl border p-4 sm:p-6 cursor-pointer transition-all shadow-sm flex flex-col justify-between min-h-[150px] sm:min-h-[200px] ${isReady
                   ? 'border-emerald-500 ring-2 ring-emerald-500/30 bg-emerald-50/20 shadow-emerald-500/10'
                   : isServed
                     ? 'border-indigo-300 ring-1 ring-indigo-400/20 bg-indigo-50/10'
@@ -335,7 +335,7 @@ export const WaiterHome: React.FC<WaiterHomeProps> = ({
                   </div>
 
                   <span
-                    className={`inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-full text-[10px] sm:text-xs font-bold border whitespace-nowrap ${badge.bg}`}
+                    className={`inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-full text-[11px] sm:text-xs font-bold border whitespace-nowrap ${badge.bg}`}
                   >
                     <span className={`w-2 h-2 rounded-full shrink-0 ${badge.dot}`} />
                     <span>{badge.label}</span>
@@ -352,7 +352,7 @@ export const WaiterHome: React.FC<WaiterHomeProps> = ({
                   )}
 
                   {table.status !== 'available' && activeOrders.length > 1 ? (
-                    <div className="flex flex-wrap items-center gap-1.5 text-[10px] sm:text-xs font-bold w-full">
+                    <div className="flex flex-wrap items-center gap-1.5 text-[11px] sm:text-xs font-bold w-full">
                       {kitchenCount > 0 && (
                         <span className="text-amber-700 bg-amber-50 px-2 py-1 rounded-md border border-amber-200 flex items-center space-x-1">
                           <Clock className="w-3 h-3 text-amber-600" />
@@ -418,17 +418,17 @@ export const WaiterHome: React.FC<WaiterHomeProps> = ({
 
             {/* Items summary */}
             <div className="bg-stone-50 rounded-2xl p-3 border border-stone-100 shadow-inner max-h-[50vh] overflow-y-auto">
-              <span className="font-black text-stone-400 uppercase tracking-widest text-[10px] mb-1.5 block">
+              <span className="font-black text-stone-400 uppercase tracking-widest text-[11px] mb-1.5 block">
                 Ordered Items
               </span>
               <div className="space-y-4">
                 {activeModalOrders.map((order) => (
                   <div key={order.id}>
                     <div className="flex justify-between items-center mb-1 border-b border-stone-200 pb-1">
-                      <span className="font-black text-stone-500 text-[10px] uppercase">
+                      <span className="font-black text-stone-500 text-[11px] uppercase">
                         Order {order.orderNumber}
                       </span>
-                      <span className="text-[10px] font-bold text-stone-400 uppercase">
+                      <span className="text-[11px] font-bold text-stone-400 uppercase">
                         {order.status}
                       </span>
                     </div>
@@ -443,7 +443,7 @@ export const WaiterHome: React.FC<WaiterHomeProps> = ({
                                 }
                               }}
                               disabled={(item.prepared || 0) < item.quantity && !item.served}
-                              className={`w-5 h-5 rounded-md border shadow-sm flex items-center justify-center transition-all ${item.served
+                              className={`w-8 h-8 shrink-0 rounded-lg border shadow-sm flex items-center justify-center transition-all ${item.served
                                   ? 'bg-emerald-500 border-emerald-500 text-white shadow-emerald-500/20'
                                   : ((item.prepared || 0) < item.quantity
                                     ? 'bg-stone-100 border-stone-200 cursor-not-allowed opacity-50'
@@ -471,12 +471,12 @@ export const WaiterHome: React.FC<WaiterHomeProps> = ({
                               {!item.served && (
                                 <>
                                   {(item.servedCount || 0) > 0 && (
-                                    <span className="text-[9px] font-bold text-indigo-600 bg-indigo-50 border border-indigo-200 px-1.5 py-0.5 rounded-full">
+                                    <span className="text-[11px] font-bold text-indigo-600 bg-indigo-50 border border-indigo-200 px-1.5 py-0.5 rounded-full">
                                       {item.servedCount}/{item.quantity} Served
                                     </span>
                                   )}
                                   {((item.prepared || 0) - (item.servedCount || 0)) > 0 && (
-                                    <span className="text-[9px] font-bold text-emerald-600 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded-full">
+                                    <span className="text-[11px] font-bold text-emerald-600 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded-full">
                                       {((item.prepared || 0) - (item.servedCount || 0))} Ready
                                     </span>
                                   )}
@@ -489,7 +489,12 @@ export const WaiterHome: React.FC<WaiterHomeProps> = ({
                               ₹{item.price * item.quantity}
                             </span>
                             <button
-                              onClick={() => removeItemFromOrder(order.id, idx)}
+                              onClick={() =>
+                                showConfirm('Remove Item', `Remove ${item.name} from this order?`, () => removeItemFromOrder(order.id, idx), {
+                                  isDestructive: true,
+                                  confirmText: 'Remove',
+                                })
+                              }
                               className="p-1 text-stone-400 hover:text-red-500 hover:bg-red-50 rounded-md transition-colors"
                               title="Remove Item"
                             >
@@ -640,7 +645,7 @@ export const WaiterHome: React.FC<WaiterHomeProps> = ({
                       >
                         <QrCode className="w-5 h-5 text-amber-600 mb-1" />
                         <span className="font-extrabold text-xs">UPI</span>
-                        <span className="text-[10px] text-stone-400">QR Code</span>
+                        <span className="text-[11px] text-stone-400">QR Code</span>
                       </button>
 
                       <button
@@ -653,7 +658,7 @@ export const WaiterHome: React.FC<WaiterHomeProps> = ({
                       >
                         <Banknote className="w-5 h-5 text-amber-600 mb-1" />
                         <span className="font-extrabold text-xs">Cash</span>
-                        <span className="text-[10px] text-stone-400">Cash Box</span>
+                        <span className="text-[11px] text-stone-400">Cash Box</span>
                       </button>
 
                       <button
@@ -666,7 +671,7 @@ export const WaiterHome: React.FC<WaiterHomeProps> = ({
                       >
                         <CreditCard className="w-5 h-5 text-amber-600 mb-1" />
                         <span className="font-extrabold text-xs">Card</span>
-                        <span className="text-[10px] text-stone-400">POS Swipe</span>
+                        <span className="text-[11px] text-stone-400">POS Swipe</span>
                       </button>
                     </div>
                   </div>

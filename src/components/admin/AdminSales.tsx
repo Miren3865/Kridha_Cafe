@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { useCafe } from '../../context/CafeContext';
 import { Order } from '../../types';
 import {
@@ -7,10 +7,10 @@ import {
   QrCode,
   Banknote,
   Calendar,
-  Filter,
   ArrowDownUp,
   Download,
 } from 'lucide-react';
+import { LIST_STEP, OrderRows, ShowMore } from './AdminOrders';
 import { getCalendarDate, getYesterdayDate } from '../../utils/dateUtils';
 
 type DateFilter = 'All Time' | 'Today' | 'Yesterday' | 'This Week' | 'This Month' | 'Custom Date';
@@ -19,7 +19,8 @@ export const AdminSales: React.FC = () => {
   const { orders } = useCafe();
   const [selectedFilter, setSelectedFilter] = useState<DateFilter>('All Time');
   const [customDate, setCustomDate] = useState(getCalendarDate());
-  const [isFiltersOpen, setIsFiltersOpen] = useState(false);
+  const [shown, setShown] = useState(LIST_STEP);
+  useEffect(() => setShown(LIST_STEP), [selectedFilter, customDate]);
 
   const todayStr = getCalendarDate();
   const yesterdayStr = getYesterdayDate();
@@ -80,50 +81,22 @@ export const AdminSales: React.FC = () => {
           <p className="text-xs text-stone-500">Revenue, payment channels, and audit records</p>
         </div>
 
-        <div className="relative">
+      </div>
+
+      <div className="-mx-3 flex gap-2 overflow-x-auto px-3 py-1 no-scrollbar sm:mx-0 sm:flex-wrap sm:px-0">
+        {(['All Time', 'Today', 'Yesterday', 'This Week', 'This Month', 'Custom Date'] as const).map((filter) => (
           <button
-            onClick={() => setIsFiltersOpen(!isFiltersOpen)}
-            className="flex items-center space-x-2 px-4 py-2 bg-white border border-stone-200 rounded-xl text-sm font-bold text-stone-700 shadow-xs hover:bg-stone-50 transition-colors"
+            key={filter}
+            type="button"
+            aria-pressed={selectedFilter === filter}
+            onClick={() => setSelectedFilter(filter)}
+            className={`min-h-10 shrink-0 whitespace-nowrap rounded-full px-4 text-xs font-bold transition-colors ${
+              selectedFilter === filter ? 'kridha-gold-flat' : 'bg-white text-stone-700 ring-1 ring-stone-200 hover:bg-amber-50'
+            }`}
           >
-            <Filter className="w-4 h-4 text-stone-400" />
-            <span>Filters</span>
+            {filter}
           </button>
-
-          {isFiltersOpen && (
-            <>
-              {/* Invisible overlay for click-outside to close */}
-              <div 
-                className="fixed inset-0 z-40"
-                onClick={() => setIsFiltersOpen(false)}
-              />
-              
-              <div className="absolute right-0 mt-2 w-64 bg-white border border-stone-200 rounded-2xl shadow-xl z-50 overflow-hidden">
-                <div className="p-3 border-b border-stone-100">
-                  <p className="text-[10px] uppercase tracking-widest text-stone-400 font-bold mb-2 px-2">Date Range</p>
-                  <div className="flex flex-col space-y-1">
-                    {(['All Time', 'Today', 'Yesterday', 'This Week', 'This Month', 'Custom Date'] as const).map((filter) => (
-                      <button
-                        key={filter}
-                        onClick={() => {
-                          setSelectedFilter(filter);
-                          if (filter !== 'Custom Date') setIsFiltersOpen(false);
-                        }}
-                        className={`text-left px-3 py-2 rounded-lg text-xs font-semibold transition-all ${
-                          selectedFilter === filter
-                            ? 'bg-amber-50 text-amber-700'
-                            : 'text-stone-600 hover:bg-stone-50'
-                        }`}
-                      >
-                        {filter}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-              </div>
-            </>
-          )}
-        </div>
+        ))}
       </div>
 
       {/* If custom date is picked */}
@@ -204,7 +177,9 @@ export const AdminSales: React.FC = () => {
           </div>
         </div>
 
-        <div className="overflow-x-auto">
+        {filteredOrders.length === 0 && <p className="py-10 text-center text-sm font-semibold text-stone-500">No sales in this period</p>}
+        <div className="-mx-4"><OrderRows orders={filteredOrders.slice(0, shown)} /></div>
+        <div className={`overflow-x-auto ${filteredOrders.length ? 'hidden md:block' : 'hidden'}`}>
           <table className="w-full text-left text-xs sm:text-sm">
             <thead>
               <tr className="border-b border-stone-200 text-stone-400 font-semibold uppercase text-[11px] tracking-wider">
@@ -218,7 +193,7 @@ export const AdminSales: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-stone-100 text-stone-800">
-              {filteredOrders.map((ord) => {
+              {filteredOrders.slice(0, shown).map((ord) => {
                 const dateDisplay = ord.date
                   ? new Date(ord.date).toLocaleDateString('en-GB')
                   : new Date().toLocaleDateString('en-GB');
@@ -233,7 +208,7 @@ export const AdminSales: React.FC = () => {
                     <td className="py-3 text-stone-600">{ord.waiterName}</td>
                     <td className="py-3">
                       <span
-                        className={`inline-flex items-center space-x-1 px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider border ${
+                        className={`inline-flex items-center space-x-1 px-2 py-0.5 rounded-md text-[11px] font-bold uppercase tracking-wider border ${
                           ord.paymentMethod === 'upi'
                             ? 'bg-teal-50 text-teal-800 border-teal-200'
                             : ord.paymentMethod === 'card'
@@ -256,6 +231,7 @@ export const AdminSales: React.FC = () => {
             </tbody>
           </table>
         </div>
+        <ShowMore shown={Math.min(shown, filteredOrders.length)} total={filteredOrders.length} onMore={() => setShown((n) => n + LIST_STEP)} />
       </div>
     </div>
   );

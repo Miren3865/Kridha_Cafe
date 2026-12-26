@@ -283,7 +283,7 @@ const CustomerPanel: React.FC<{
               ['Spent', money(c.spent)],
             ].map(([k, v]) => (
               <div key={k} className="rounded-xl bg-white/[0.07] px-3 py-2.5 ring-1 ring-white/10">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-white/50">{k}</p>
+                <p className="text-[11px] font-bold uppercase tracking-wider text-white/50">{k}</p>
                 <p className="mt-0.5 text-lg font-black">{v}</p>
               </div>
             ))}
@@ -363,7 +363,7 @@ const StatusPill: React.FC<{ order: Order }> = ({ order }) => {
   };
   const label = order.status === 'completed' ? 'Paid' : order.status === 'cancelled' ? 'Cancelled' : 'In progress';
   return (
-    <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ring-1 ${map[order.status] ?? 'bg-amber-50 text-amber-800 ring-amber-200'}`}>
+    <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ring-1 ${map[order.status] ?? 'bg-amber-50 text-amber-800 ring-amber-200'}`}>
       {label}
     </span>
   );
