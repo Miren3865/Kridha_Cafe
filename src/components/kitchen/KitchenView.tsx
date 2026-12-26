@@ -3,6 +3,7 @@ import {
   ArrowRight, Check, ChefHat, Clock, LogOut, MousePointerClick, StickyNote, VolumeX,
 } from 'lucide-react';
 import { useCafe } from '../../context/CafeContext';
+import { useStaffHome } from '../../hooks/useStaffPath';
 import { LanguageSwitch } from '../common/LanguageSwitch';
 import { WaitBadge } from '../common/WaitBadge';
 import { getOrderItemImage, lightImage } from '../../utils/menuImages';
@@ -357,6 +358,7 @@ const useOrderAlert = (orders: Order[]) => {
  */
 export const KitchenView: React.FC = () => {
   const { currentUser, logout, orders, showConfirm } = useCafe();
+  useStaffHome('/kitchen');
   const soundReady = useOrderAlert(orders);
 
   const [now, setNow] = useState(() => new Date());

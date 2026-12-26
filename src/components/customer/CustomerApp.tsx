@@ -123,17 +123,20 @@ const useVisit = () => {
 
   // (orders sent from this phone are followed, and spoken, also after the visit's time is over)
   const followed = [...new Map([...history, ...myOrders].map((o) => [o.id, o])).values()].sort((a, b) => b.placedAt - a.placedAt);
-  /** Orders not complete yet; one that is ready comes first. No stage: the counter is about to take it. */
-  const open = useLiveOrders(
+  const live = useLiveOrders(
     followed.filter((o) => Date.now() - o.placedAt < FOLLOW_MS).slice(0, FOLLOW_MAX).map((o) => o.id)
-  )
+  );
+  /** Orders not complete yet; one that is ready comes first. No stage: the counter is about to take it. */
+  const open = live
     .flatMap((order) => {
       const stage = customerStage(order);
       const sent = order.status === 'pending' && Date.now() - (order.createdAt?.toMillis() ?? Date.now()) < CUSTOMER_ORDER_MAX_AGE_MS;
       return (stage && stage !== 'completed') || sent ? [{ order, stage }] : [];
     })
     .sort((a, b) => Number(b.stage === 'ready') - Number(a.stage === 'ready'));
-  useOrderPush(open.map((o) => o.order.id));
+  // paying in a UPI app puts this page to sleep: the café must be able to reach the phone by then
+  const paying = live.filter((o) => o.status === 'awaiting_payment');
+  useOrderPush([...open.map((o) => o.order.id), ...paying.map((o) => o.id)]);
 
   /** This number's orders in the kitchen, for the bar on the menu. */
   const onTheWay = open.flatMap(({ order, stage }) => (stage && byId.has(order.id) ? [{ order, stage }] : []));

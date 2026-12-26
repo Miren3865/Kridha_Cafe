@@ -3,8 +3,8 @@
  * both in the language chosen on this phone. Works while the page runs; once the phone has stopped or
  * closed it, the notification comes from the café instead (orderPush.ts, public/order-sw.js).
  */
-import { getLang, t, toHindi } from '../../i18n';
-import { BoardStage, STAGES } from '../../utils/boardStages';
+import { Lang, getLang, t, toHindi } from '../../i18n';
+import type { BoardStage } from '../../utils/boardStages';
 import { worker } from '../../services/orderPush';
 import { playFile, playSuccess, soundRuns, wakeSound } from './sounds';
 
@@ -13,6 +13,18 @@ const MESSAGE: Record<BoardStage, string> = {
   preparing: 'Your order is being prepared.',
   ready: 'Your order is ready.',
   completed: 'Your order is complete. Thank you for visiting Kridha.',
+};
+
+/** The notification's heading, the same as when the café sends it (TEXTS in public/order-sw.js). */
+const HEADING: Record<Lang, Record<BoardStage, string>> = {
+  en: { new: 'Order received', preparing: 'Preparing', ready: 'Ready to serve', completed: 'Complete' },
+  gu: {
+    new: 'ઓર્ડર મળી ગયો',
+    preparing: 'આપનો ઓર્ડર તૈયાર થઈ રહ્યો છે',
+    ready: 'આપનો ઓર્ડર પીરસવા માટે તૈયાર છે',
+    completed: 'ઓર્ડર પૂરો થયો',
+  },
+  hi: { new: 'ऑर्डर मिल गया', preparing: 'ऑर्डर तैयार हो रहा है', ready: 'ऑर्डर तैयार है', completed: 'ऑर्डर पूरा हुआ' },
 };
 
 /** In English; the page translates it like any other text. */
@@ -161,7 +173,6 @@ export const onStatusAlert = (show: (alert: StatusAlert) => void) => {
 };
 
 export const announceStage = (orderId: string, stage: BoardStage, token?: number) => {
-  const info = STAGES.find((s) => s.id === stage)!;
   const text = [tokenLine(token), MESSAGE[stage]].filter(Boolean).map(t).join(' ');
   // a new order has its own chime, with the tick
   if (stage !== 'new') {
@@ -170,5 +181,5 @@ export const announceStage = (orderId: string, stage: BoardStage, token?: number
   }
   showBanner({ key: Date.now(), stage, token });
   setTimeout(() => void speak(stage), 900); // after the chime; the token number is only shown, not spoken
-  void notify(orderId, stage, (getLang() === 'gu' && info.titleGu) || t(info.title), text);
+  void notify(orderId, stage, HEADING[getLang()][stage], text);
 };

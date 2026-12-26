@@ -1,0 +1,3 @@
+{
+  "rewrites": [{ "source": "/:area(admin|waiter|kitchen|tv)/:page*", "destination": "/index.html" }]
+}

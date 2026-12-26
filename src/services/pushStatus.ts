@@ -6,14 +6,23 @@ import type { BoardStage } from '../utils/boardStages';
 const sent = new Map<string, BoardStage>();
 
 export const pushStatus = async (orderId: string, stage: BoardStage, token?: number) => {
-  if (stage === 'new' || sent.get(orderId) === stage || !auth.currentUser) return;
+  if (sent.get(orderId) === stage || !auth.currentUser) return;
   sent.set(orderId, stage);
   try {
-    const res = await fetch('/api/push', {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${await auth.currentUser.getIdToken()}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ orderId, stage, token }),
-    });
+    const user = auth.currentUser;
+    const send = async () =>
+      fetch('/api/push', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${await user.getIdToken()}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ orderId, stage, token }),
+      });
+    let res = await send().catch(() => null);
+    if (!res) {
+      // the internet dropped for a moment: once more, unless the order has moved on since
+      await new Promise((resolve) => setTimeout(resolve, 4000));
+      if (sent.get(orderId) !== stage) return;
+      res = await send();
+    }
     if (!res.ok) console.warn('Customer notification not sent:', res.status);
   } catch (err) {
     console.warn('Customer notification not sent:', err);

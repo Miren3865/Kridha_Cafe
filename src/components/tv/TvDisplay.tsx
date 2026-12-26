@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Check, Clock, LogOut, Maximize } from 'lucide-react';
 import { useCafe } from '../../context/CafeContext';
+import { useStaffHome } from '../../hooks/useStaffPath';
 import { useLang } from '../../i18n';
 import { Order } from '../../types';
 import { getCalendarDate, getYesterdayDate } from '../../utils/dateUtils';
@@ -70,6 +71,7 @@ const toPages = (orders: Order[], room: number, normalRow: number): Part[][] => 
  */
 export const TvDisplay: React.FC = () => {
   const { orders, recentOrders, logout } = useCafe();
+  useStaffHome('/tv');
   const lang = useLang();
 
   const [now, setNow] = useState(() => new Date());

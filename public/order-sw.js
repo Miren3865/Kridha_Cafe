@@ -5,12 +5,13 @@ self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 // a tap opens the customer's menu page again
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
-  const url = e.notification.data && e.notification.data.url;
+  const url = new URL((e.notification.data && e.notification.data.url) || '/?app=1', self.location.origin).href;
   e.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((pages) => {
-      const page = pages.find((p) => p.url === url) || pages[0];
-      if (page) return page.focus();
-      return url ? self.clients.openWindow(url) : undefined;
+      // the staff app can be open in this browser too: only the customer's own page will do
+      const own = pages.filter((p) => p.url === url || /[?&](t|app|table)=/.test(p.url));
+      const page = own.find((p) => p.url === url) || own[0];
+      return page ? page.focus() : self.clients.openWindow(url);
     })
   );
 });
@@ -18,19 +19,22 @@ self.addEventListener('notificationclick', (e) => {
 // A status sent by the café (api/push.js): it arrives also when the app and the page are closed.
 const TEXTS = {
   en: {
-    token: 'Token number # .',
+    token: 'Token number #.',
+    new: ['Order received', 'We have received your order.'],
     preparing: ['Preparing', 'Your order is being prepared.'],
     ready: ['Ready to serve', 'Your order is ready.'],
     completed: ['Complete', 'Your order is complete. Thank you for visiting Kridha.'],
   },
   gu: {
-    token: 'ટોકન નંબર # .',
+    token: 'ટોકન નંબર #.',
+    new: ['ઓર્ડર મળી ગયો', 'તમારો ઓર્ડર અમને મળી ગયો છે.'],
     preparing: ['આપનો ઓર્ડર તૈયાર થઈ રહ્યો છે', 'તમારો ઓર્ડર તૈયાર થઈ રહ્યો છે.'],
     ready: ['આપનો ઓર્ડર પીરસવા માટે તૈયાર છે', 'તમારો ઓર્ડર તૈયાર છે.'],
     completed: ['ઓર્ડર પૂરો થયો', 'તમારો ઓર્ડર પૂરો થયો છે. Kridha માં પધારવા બદલ આભાર.'],
   },
   hi: {
-    token: 'टोकन नंबर # .',
+    token: 'टोकन नंबर #।',
+    new: ['ऑर्डर मिल गया', 'आपका ऑर्डर हमें मिल गया है।'],
     preparing: ['ऑर्डर तैयार हो रहा है', 'आपका ऑर्डर तैयार हो रहा है।'],
     ready: ['ऑर्डर तैयार है', 'आपका ऑर्डर तैयार है।'],
     completed: ['ऑर्डर पूरा हुआ', 'आपका ऑर्डर पूरा हो गया है। Kridha में आने के लिए धन्यवाद।'],
@@ -51,7 +55,7 @@ self.addEventListener('push', (e) => {
       // the open page has already told this step: replace it without a second ring
       const again = shown.some((n) => n.data && n.data.stage === order.stage);
       return self.registration.showNotification(title, {
-        body: [order.token == null ? '' : TEXTS[lang].token.replace('# ', order.token), text].filter(Boolean).join(' '),
+        body: [order.token == null ? '' : TEXTS[lang].token.replace('#', order.token), text].filter(Boolean).join(' '),
         lang,
         icon: '/logo-round.png',
         tag,

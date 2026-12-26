@@ -11,6 +11,7 @@ import {
   serviceNote,
 } from '../services/customerOrders';
 import { saveVisit } from '../services/customerHistory';
+import { pushStatus } from '../services/pushStatus';
 import { checkPaytmPayment, loadPaytmMid, samePaise } from '../services/paymentCheck';
 import { CreateOrderParams, MenuItem, Order, OrderItem, Table } from '../types';
 
@@ -126,6 +127,7 @@ export function useCustomerOrderStation(options: Options) {
     });
     latest.current.onPlaced(order);
     void saveVisit(order, request.createdAt?.toMillis());
+    void pushStatus(request.id, 'new', order.tokenNumber);
     if (paidVia === 'customer')
       latest.current.addToast(`QR order from ${table.name}. Check ₹${totalOf(items)} came in your UPI app.`, 'info');
     else latest.current.addToast(`Paid QR order received from ${table.name}`, 'success');
@@ -170,6 +172,7 @@ export function useCustomerOrderStation(options: Options) {
       });
       latest.current.onPlaced(order);
       void saveVisit(order, request.createdAt?.toMillis());
+      void pushStatus(request.id, 'new', order.tokenNumber);
       latest.current.addToast(`QR order received from ${table.name}`, 'info');
       await updateDoc(doc(db, CUSTOMER_ORDERS, request.id), {
         orderNumber: order.orderNumber,

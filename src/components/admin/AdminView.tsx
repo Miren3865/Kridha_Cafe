@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useModalClose } from '../../hooks/useModalClose';
+import { goBack, goTo, useOpenTable, useStaffPath, useTableInPath } from '../../hooks/useStaffPath';
 import { CafeLogo } from '../common/CafeLogo';
 import { useCafe } from '../../context/CafeContext';
 import { LanguageSwitch } from '../common/LanguageSwitch';
@@ -16,7 +17,6 @@ import { AdminSettings } from './AdminSettings';
 import { WaiterHome } from '../waiter/WaiterHome';
 import { WaiterActiveOrders } from '../waiter/WaiterActiveOrders';
 import { WaiterOrderTaking } from '../waiter/WaiterOrderTaking';
-import { Table } from '../../types';
 import {
   LayoutDashboard,
   ClipboardList,
@@ -47,11 +47,16 @@ const ADMIN_TABS = ['dashboard', 'pos', 'orders', 'kitchen', 'customers', 'sales
 type AdminTab = (typeof ADMIN_TABS)[number];
 
 export const AdminView: React.FC = () => {
-  const { currentUser, logout, orders, currentRole, showConfirm } = useCafe();
-  const [activeTab, setActiveTab] = useState<AdminTab>(
-    // a PC may remember a page that no longer exists
-    () => ADMIN_TABS.find((t) => t === localStorage.getItem('adminActiveTab')) ?? 'dashboard'
-  );
+  const { currentUser, logout, orders, tables, showConfirm } = useCafe();
+  const [page, sub, tableId] = useStaffPath('admin') ?? [];
+  const inAddress = ADMIN_TABS.find((t) => t === page);
+  // without a page in the address: the one this PC had open last (it may no longer exist)
+  const activeTab: AdminTab = inAddress ?? ADMIN_TABS.find((t) => t === localStorage.getItem('adminActiveTab')) ?? 'dashboard';
+  useEffect(() => {
+    if (!inAddress) goTo(`/admin/${activeTab}`, true);
+    localStorage.setItem('adminActiveTab', activeTab);
+    window.scrollTo(0, 0); // the new page starts at its top, not where the last one was left
+  }, [inAddress, activeTab]);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   useModalClose(() => setMobileMenuOpen(false), mobileMenuOpen);
   // Wide screens only: the sidebar can shrink to its icons, and stays as it was left.
@@ -63,8 +68,10 @@ export const AdminView: React.FC = () => {
     });
   };
   const c = collapsed;
-  const [posSubTab, setPosSubTab] = useState<'floor' | 'orders'>('floor');
-  const [posSelectedTable, setPosSelectedTable] = useState<Table | null>(null);
+  const posSubTab = sub === 'orders' ? 'orders' : 'floor';
+  const setPosSubTab = (tab: 'floor' | 'orders') => goTo(tab === 'orders' ? '/admin/pos/orders' : '/admin/pos');
+  const posSelectedTable = useTableInPath(activeTab === 'pos' && sub === 'table' ? tableId : undefined, tables);
+  const openPosTable = useOpenTable('/admin/pos');
 
   // Badge indicators
   const activeOrdersCount = orders.filter(
@@ -93,10 +100,8 @@ export const AdminView: React.FC = () => {
   ];
 
   const handleTabSelect = (tab: AdminTab) => {
-    setActiveTab(tab);
-    localStorage.setItem('adminActiveTab', tab);
+    goTo(`/admin/${tab}`);
     setMobileMenuOpen(false);
-    window.scrollTo(0, 0); // the new page starts at its top, not where the last one was left
   };
 
   return (
@@ -252,11 +257,8 @@ export const AdminView: React.FC = () => {
             {posSelectedTable ? (
               <WaiterOrderTaking
                 table={posSelectedTable}
-                onBack={() => setPosSelectedTable(null)}
-                onOrderSent={() => {
-                  setPosSelectedTable(null);
-                  setPosSubTab('orders');
-                }}
+                onBack={() => goBack('/admin/pos')}
+                onOrderSent={() => goTo('/admin/pos/orders', true)}
               />
             ) : (
               <>
@@ -307,7 +309,7 @@ export const AdminView: React.FC = () => {
                 {posSubTab === 'floor' ? (
                   <WaiterHome
                     hideHeader
-                    onSelectTable={(tbl) => setPosSelectedTable(tbl)}
+                    onSelectTable={openPosTable}
                     onNavigateToOrders={() => setPosSubTab('orders')}
                     onNavigateToTables={() => handleTabSelect('tables')}
                     onNavigateToProfile={() => handleTabSelect('settings')}

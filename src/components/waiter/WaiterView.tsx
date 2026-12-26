@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect } from 'react';
 import { useCafe } from '../../context/CafeContext';
-import { Table } from '../../types';
+import { goBack, goTo, useOpenTable, useStaffPath, useTableInPath } from '../../hooks/useStaffPath';
 import { WaiterHome } from './WaiterHome';
 import { WaiterActiveOrders } from './WaiterActiveOrders';
 import { WaiterTables } from './WaiterTables';
@@ -9,23 +9,27 @@ import { WaiterOrderTaking } from './WaiterOrderTaking';
 import { WaiterHeader, CounterTab } from './WaiterHeader';
 import { Home, ClipboardList, Grid } from 'lucide-react';
 
+const TABS: CounterTab[] = ['home', 'orders', 'tables', 'profile'];
+const setActiveTab = (tab: CounterTab) => goTo(`/waiter/${tab}`);
+
 export const WaiterView: React.FC = () => {
-  const { isMobileFrame, orders } = useCafe();
-  const [activeTab, setActiveTab] = useState<CounterTab>('home');
-  const [activeTableForOrder, setActiveTableForOrder] = useState<Table | null>(null);
+  const { isMobileFrame, orders, tables } = useCafe();
+  const [page, tableId] = useStaffPath('waiter') ?? [];
+  const activeTab = TABS.find((t) => t === page) ?? 'home';
+  const known = page === activeTab || (page === 'table' && !!tableId);
+  useEffect(() => {
+    if (!known) goTo('/waiter/home', true);
+  }, [known]);
+  const activeTableForOrder = useTableInPath(page === 'table' ? tableId : undefined, tables);
+  const handleSelectTable = useOpenTable('/waiter');
 
   // Active orders badge count (including served & ready)
   const activeOrdersCount = orders.filter(
     (o) => o.status === 'new' || o.status === 'preparing' || o.status === 'ready' || o.status === 'served'
   ).length;
 
-  const handleSelectTable = (table: Table) => {
-    setActiveTableForOrder(table);
-  };
-
   const handleOrderSent = () => {
-    setActiveTableForOrder(null);
-    setActiveTab('orders'); // Jump straight to active orders so waiter sees it!
+    goTo('/waiter/orders', true); // Jump straight to active orders so waiter sees it!
   };
 
   // The actual waiter UI content
@@ -35,7 +39,7 @@ export const WaiterView: React.FC = () => {
       {activeTableForOrder ? (
         <WaiterOrderTaking
           table={activeTableForOrder}
-          onBack={() => setActiveTableForOrder(null)}
+          onBack={() => goBack('/waiter/home')}
           onOrderSent={handleOrderSent}
         />
       ) : (

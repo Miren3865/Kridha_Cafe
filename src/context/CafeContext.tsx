@@ -36,6 +36,7 @@ import { registerMenu } from '../i18n';
 import { KitchenStage, itemStage, orderStatusFromItems, withStage } from '../utils/kitchenStages';
 import { orderStage } from '../utils/boardStages';
 import { pushStatus } from '../services/pushStatus';
+import { goTo } from '../hooks/useStaffPath';
 
 
 interface CafeContextType {
@@ -284,7 +285,9 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
         orderStatus: change.type === 'removed' ? 'cancelled' : order.status,
         stage: orderStage(order),
       }).catch(saveFailed);
-      if (change.type === 'modified' && order.status !== 'cancelled') void pushStatus(order.qrRequestId, orderStage(order), order.tokenNumber);
+      const stage = orderStage(order);
+      // "received" is sent once, when the order is placed (useCustomerOrderStation.ts)
+      if (change.type === 'modified' && order.status !== 'cancelled' && stage !== 'new') void pushStatus(order.qrRequestId, stage, order.tokenNumber);
     });
   };
 
@@ -610,6 +613,7 @@ export const CafeProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const logout = () => {
     import('../services/auth').then(({ logoutUser }) => {
       logoutUser().then(() => {
+        goTo('/', true); // whoever signs in next starts on their own first page
         setIsLoggedIn(false);
         setCurrentUser(null);
         addToast('You have successfully logged out', 'info');

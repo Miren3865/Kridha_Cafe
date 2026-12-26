@@ -172,13 +172,15 @@ export const useLiveOrders = (ids: string[]): CustomerOrder[] => {
           if (!snap.exists()) return;
           const order = { ...(snap.data() as CustomerOrder), id };
           const stage = customerStage(order);
+          // just accepted: its token number follows a moment later, and belongs in the message
+          const noToken = stage === 'new' && order.tokenNumber === undefined;
           const told = last.current!;
           const before = told[id];
           // not for an order seen for the first time, nor one that finished while the page was closed
           const missed = stage === 'completed' && !heard.current.has(id);
-          if (stage && before !== undefined && place(stage) > place(before) && !missed) announceStage(id, stage, order.tokenNumber);
+          if (stage && !noToken && before !== undefined && place(stage) > place(before) && !missed) announceStage(id, stage, order.tokenNumber);
           heard.current.add(id);
-          if (before !== stage) {
+          if (before !== stage && !(noToken && before !== undefined)) {
             told[id] = stage;
             saveTold(told);
           }
